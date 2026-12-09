@@ -29,8 +29,11 @@ classdef NodeTest < matlab.unittest.TestCase
 
         function testLinkedValuesOfDifferentTypesIsAnError(testCase)
         % Values of different types cannot be concatenated into one
-        % array. The error must say so, rather than fail on the way to
-        % saying it.
+        % array. The error says so and carries the concatenation error
+        % as its cause.
+        %
+        % try/catch instead of verifyError, because verifyError returns
+        % the exception only from R2024a.
 
             nodes = [ ...
                 ommtest.helper.UntypedLinkNodeFixture( ...
@@ -38,8 +41,17 @@ classdef NodeTest < matlab.unittest.TestCase
                 ommtest.helper.UntypedLinkNodeFixture( ...
                     "link", openminds.core.ContactInformation("email", "ada@example.org"))];
 
-            testCase.verifyError(@() nodes.link, ...
-                'openMINDS:Node:HeterogeneousLinkedValues')
+            try
+                values = nodes.link; %#ok<NASGU>
+                testCase.verifyFail( ...
+                    "Indexing a linked property with values of different types did not throw an error.")
+            catch ME
+                testCase.assertEqual(ME.identifier, ...
+                    'openMINDS:Node:HeterogeneousLinkedValues')
+                testCase.assertNotEmpty(ME.cause, ...
+                    "The error does not carry the concatenation error as its cause.")
+                testCase.verifyEqual(ME.cause{1}.identifier, 'MATLAB:UnableToConvert')
+            end
         end
     end
 end
