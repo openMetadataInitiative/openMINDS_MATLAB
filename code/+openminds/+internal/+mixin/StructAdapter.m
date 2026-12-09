@@ -118,14 +118,17 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                     end
                 end
 
-                % A list of embedded values whose elements do not share
-                % the same properties decodes to a cell of structs, which
-                % no property accepts. Each such element is built into an
-                % instance of the property's class, and the array is
-                % assigned on its own, because set does not take an object
-                % array inside its value cell.
+                % A list of objects whose elements do not share the same
+                % fields, embedded or linked, decodes to a cell of structs,
+                % which no property accepts. Each such element is built
+                % into an instance of the property's class, and the array
+                % is assigned on its own, because set does not take an
+                % object array inside its value cell.
                 isStructCell = cellfun(@(c) iscell(c) && ~isempty(c) && all(cellfun(@isstruct, c)), propertyValues);
-                % Iterate a row: a for loop over an empty column would run once.
+                % A for loop iterates over columns, and find returns a
+                % column for the column propertyValues, so the loop
+                % iterates a row: over the column it would run once, with
+                % all indices at the same time, or with none.
                 for iProp = reshape(find(isStructCell), 1, [])
                     instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
                     if ~isempty(instances)
