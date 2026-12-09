@@ -77,18 +77,25 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
             numInstances = numel(S);
             allowedPropertyNames = [obj(1).PropertyNames];
-            metaType = openminds.introspection.fromClassName(class(obj));
+            knownFieldNames = [string(allowedPropertyNames), ...
+                openminds.internal.utility.jsonLdKeywordFields()];
 
             for i = 1:numInstances
                 C = struct2cell(S(i));
+                fieldNames = reshape(string(fieldnames(S(i))), 1, []);
 
                 % A property whose schema name is not a valid MATLAB
                 % identifier arrives under the spelling jsondecode gives
-                % that name, not under the property name.
-                fieldNames = cellstr(metaType.getPropertyNamesFromFieldNames( ...
-                    reshape(string(fieldnames(S(i))), 1, [])));
+                % that name, not under the property name. Only a field
+                % that names no property or keyword can be such a
+                % spelling, and describing the type costs a registry
+                % lookup per instance, so the type is described only then.
+                if ~all(ismember(fieldNames, knownFieldNames))
+                    metaType = openminds.introspection.fromClassName(class(obj));
+                    fieldNames = metaType.getPropertyNamesFromFieldNames(fieldNames);
+                end
 
-                [fieldNames, iA] = intersect(fieldNames, allowedPropertyNames, 'stable');
+                [fieldNames, iA] = intersect(cellstr(fieldNames), allowedPropertyNames, 'stable');
 
                 propertyValues = C(iA);
     

@@ -179,11 +179,18 @@ function names = droppedPropertyNames(node, instance)
 %   deserializer can say what was lost. Only the node itself is checked;
 %   fields dropped inside embedded values are not detected.
 
-    metaType = openminds.introspection.fromInstance(instance);
-    fields = metaType.getPropertyNamesFromFieldNames(string(fieldnames(node))');
     known = [string(instance.PropertyNames), ...
         openminds.internal.utility.jsonLdKeywordFields()];
+    fields = string(fieldnames(node))';
     names = setdiff(fields, known, 'stable');
+
+    % A field that names no property may be the decoded spelling of a
+    % renamed property. The type is described only for such a node,
+    % because describing it costs a registry lookup.
+    if ~isempty(names)
+        metaType = openminds.introspection.fromInstance(instance);
+        names = setdiff(metaType.getPropertyNamesFromFieldNames(fields), known, 'stable');
+    end
 end
 
 function identifier = nodeIdentifier(node)
