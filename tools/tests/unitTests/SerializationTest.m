@@ -282,22 +282,22 @@ classdef SerializationTest < matlab.unittest.TestCase
                 'An embedded scalar should not be written as a list.')
         end
 
-        function testReferenceInMixedTypePropertyIsWrittenAsLink(testCase)
-        % A reference to a node that is not here, of a type that is not
-        % known, is written as its identifier wherever it is linked, and
-        % is never emitted as a document of its own.
+        function testEmbeddedReferenceOfUnknownTypeKeepsItsIdentifier(testCase)
+        % An embedded value is written inline without its identifier. A
+        % reference whose type is not known has nothing but its
+        % identifier and no type to look up, so in an embedded position
+        % it is written as its identifier.
 
             identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
-            datasetVersion = openminds.core.DatasetVersion("shortName", "with-reference");
-            datasetVersion.digitalIdentifier = openminds.internal.MixedTypeReference(identifier);
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
 
             serializer = openminds.internal.serializer.JsonLdSerializer( ...
-                'RecursionDepth', 3, 'PrettyPrint', false);
-            documents = serializer.serialize(datasetVersion);
+                'RecursionDepth', 1, 'PrettyPrint', false);
+            documents = serializer.serialize(subjectState);
 
-            testCase.verifyClass(documents, 'char', ...
-                'The reference must not become a document of its own.')
-            testCase.verifySubstring(documents, sprintf('"digitalIdentifier":{"@id":"%s"}', identifier))
+            testCase.verifySubstring(documents, ...
+                sprintf('"relativeTimeIndication":{"@id":"%s"}', identifier))
         end
 
         function testRenamedPropertyIsWrittenUnderItsSchemaName(testCase)
