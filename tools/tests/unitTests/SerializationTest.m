@@ -308,6 +308,21 @@ classdef SerializationTest < matlab.unittest.TestCase
             SerializationTest.verifyPropertyKeyOrder(testCase, expanded, instance, '/')
         end
 
+        function testFilteredRenamedPropertyIsWrittenUnderSchemaName(testCase)
+        % PropertyFilter names properties by their MATLAB names. A renamed
+        % property it keeps is still written under its schema name.
+
+            [instance, propertyName, schemaName] = instanceWithRenamedProperty();
+            testCase.assumeNotEmpty(instance, ...
+                'This model version has no property the schema names differently.')
+
+            jsonText = string(instance.serialize("PropertyFilter", propertyName));
+
+            testCase.verifySubstring(jsonText, sprintf('"%s":', schemaName))
+            testCase.verifyEmpty(strfind(jsonText, sprintf('"%s"', propertyName)), ...
+                'The name the type declares must not appear in the document.')
+        end
+
         function testEmbeddedRenamedPropertyIsWrittenUnderSchemaName(testCase)
         % An embedded value is written under the property names of its own
         % type. No schema of the current model embeds a type with a
