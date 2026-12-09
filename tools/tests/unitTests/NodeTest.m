@@ -32,8 +32,8 @@ classdef NodeTest < matlab.unittest.TestCase
         % array. The error says so and carries the concatenation error
         % as its cause.
         %
-        % try/catch instead of verifyError, because verifyError returns
-        % the exception only from R2024a.
+        % try/catch instead of verifyError, because verifyError does not
+        % give access to the exception and its cause must be inspected.
 
             nodes = [ ...
                 ommtest.helper.UntypedLinkNodeFixture( ...
