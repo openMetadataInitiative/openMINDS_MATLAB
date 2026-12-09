@@ -817,21 +817,29 @@ classdef CollectionTest < matlab.unittest.TestCase
 
         function testTypedControlledTermReferenceNotInLibraryStaysLink(testCase)
             % The library has no controlled term with this name, so the
-            % reference stays a link, and adding it warns.
+            % reference stays a link. The collection warns about it once:
+            % not again for a second instance linking to it, and not again
+            % when the links are updated.
             testCase.setControlledInstancePreference(true)
             referenceIRI = "https://openminds.om-i.org/instances/species/notInTheLibrary";
-            subject = openminds.core.Subject("lookupLabel", "S");
-            subject.species = openminds.controlledterms.Species( ...
+            firstSubject = openminds.core.Subject("lookupLabel", "S1");
+            firstSubject.species = openminds.controlledterms.Species( ...
+                "id", referenceIRI, "IsReference", true);
+            secondSubject = openminds.core.Subject("lookupLabel", "S2");
+            secondSubject.species = openminds.controlledterms.Species( ...
                 "id", referenceIRI, "IsReference", true);
 
-            collection = testCase.verifyWarning(@() openminds.Collection(subject), ...
+            collection = testCase.verifyWarning(@() openminds.Collection(firstSubject), ...
                 "openMINDS:Collection:ControlledInstanceNotFound");
-            filePath = "typed-reference-not-in-library.jsonld";
-            testCase.verifyWarning(@() collection.save(filePath), ...
-                "openMINDS:Collection:ControlledInstanceNotFound");
+            testCase.verifyWarningFree(@() collection.add(secondSubject));
+            testCase.verifyWarningFree(@() collection.updateLinks());
 
-            testCase.verifyEqual(length(collection), 1);
-            testCase.verifyTrue(contains(fileread(filePath), referenceIRI));
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:Collection:ControlledInstanceNotFound"));
+            document = testCase.saveCollection(collection, "typed-reference-not-in-library.jsonld");
+
+            testCase.verifyEqual(length(collection), 2);
+            testCase.verifyTrue(contains(document, referenceIRI));
         end
 
         function testTypedLibraryReferenceNotInLibraryStaysLink(testCase)

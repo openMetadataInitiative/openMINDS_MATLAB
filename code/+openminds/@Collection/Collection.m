@@ -82,6 +82,19 @@ classdef Collection < handle
         MetadataStore openminds.interface.MetadataStore = openminds.internal.FileMetadataStore.empty
     end
 
+    properties (Access = private)
+        % LibraryLookups - Map from the identifier of a reference to a
+        % controlled instance to the instance the library has for it, or
+        % [] when it has none. Each identifier is looked up once per
+        % collection, whichever instances link to it and however often
+        % the links are updated.
+        LibraryLookups containers.Map
+
+        % WarnedIdentifiers - Identifiers of references that a warning
+        % was issued for, so that each is warned about once per collection
+        WarnedIdentifiers (1,:) string = string.empty
+    end
+
     methods % Constructor
         function obj = Collection(instance, options)
         % Create an instance of an openMINDS collection
@@ -136,6 +149,7 @@ classdef Collection < handle
                 obj.Nodes = containers.Map;
                 obj.TypeMap = containers.Map;
             end
+            obj.LibraryLookups = containers.Map('KeyType', 'char', 'ValueType', 'any');
 
             obj.initializeFromInstances(instance)
 
@@ -559,37 +573,11 @@ classdef Collection < handle
                 if instance.isReference()
                     % The node for a reference is the instance from the
                     % library, so that it has the properties of the
-                    % controlled instance and not only its identifier. The
-                    % linking instance keeps the reference, and its link is
-                    % written with the reference's identifier, so the
-                    % reference stays a link, and no node is added, when the
-                    % library has no instance of the reference's type under
-                    % that identifier.
-                    [libraryInstance, isInLibrary] = getLibraryInstance(instance.id);
-                    if ~isInLibrary
-                        warning('openMINDS:Collection:ControlledInstanceNotFound', ...
-                            ['The controlled instance "%s" could not be taken from ', ...
-                            'the instance library, so the link is kept as a ', ...
-                            'reference.'], instance.id)
+                    % controlled instance and not only its identifier.
+                    instance = obj.takeFromLibrary(instance);
+                    if isempty(instance)
                         return
                     end
-                    if ~isa(libraryInstance, class(instance))
-                        % The IRI names an instance of another type, which
-                        % the linking property may not allow.
-                        warning('openMINDS:Collection:ControlledInstanceTypeMismatch', ...
-                            ['The instance library has "%s" as an instance of %s, ', ...
-                            'not of %s, so the link is kept as a reference.'], ...
-                            instance.id, class(libraryInstance), class(instance))
-                        return
-                    end
-                    if ~strcmp(libraryInstance.id, instance.id)
-                        % The library has the instance under another
-                        % identifier, as for an IRI in the
-                        % openminds.ebrains.eu namespace or a name in
-                        % another case. The link stays valid as it is.
-                        return
-                    end
-                    instance = libraryInstance;
                 end
             elseif instance.isReference()
                 % Any other reference, which is of a known type, stands
@@ -676,6 +664,58 @@ classdef Collection < handle
     end
 
     methods (Access = private)
+        function libraryInstance = takeFromLibrary(obj, reference)
+        % takeFromLibrary - The library instance to add as the node for a reference
+        %
+        %   Returns [] when the reference stays a link. The linking
+        %   instance keeps the reference, and its link is written with the
+        %   reference's identifier, so the library instance can be the
+        %   node only when the library has it under that identifier and as
+        %   an instance of the reference's class.
+
+            identifier = char(reference.id);
+            if isKey(obj.LibraryLookups, identifier)
+                libraryInstance = obj.LibraryLookups(identifier);
+            else
+                libraryInstance = getLibraryInstance(identifier);
+                obj.LibraryLookups(identifier) = libraryInstance;
+            end
+
+            if isempty(libraryInstance)
+                obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceNotFound', ...
+                    ['The controlled instance "%s" could not be taken from ', ...
+                    'the instance library, so the link is kept as a ', ...
+                    'reference.'], identifier)
+            elseif ~isa(libraryInstance, class(reference))
+                % The IRI names an instance of another type, which the
+                % linking property may not allow.
+                obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceTypeMismatch', ...
+                    ['The instance library has "%s" as an instance of %s, ', ...
+                    'not of %s, so the link is kept as a reference.'], ...
+                    identifier, class(libraryInstance), class(reference))
+                libraryInstance = [];
+            elseif ~strcmp(libraryInstance.id, identifier)
+                % The library has the instance under another identifier,
+                % as for an IRI in the openminds.ebrains.eu namespace or a
+                % name in another case. The link stays valid as it is.
+                libraryInstance = [];
+            end
+        end
+
+        function warnOnce(obj, identifier, warningIdentifier, message, varargin)
+        % warnOnce - Issue a warning about a reference unless one was issued for its identifier
+        %
+        %   addNode runs for every instance that links to a reference,
+        %   and again for every node each time the links are updated, as
+        %   save does.
+
+            if ismember(string(identifier), obj.WarnedIdentifiers)
+                return
+            end
+            obj.WarnedIdentifiers(end+1) = string(identifier);
+            warning(warningIdentifier, message, varargin{:})
+        end
+
         function initializeFromInstances(obj, instance)
         % Initialize collection from a set of metadata instances
             if ~isempty(instance) && ~isempty(instance{1})
