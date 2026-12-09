@@ -325,6 +325,9 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
                 sourceValue = num2cell(sourceValue);
             end
 
+            % An empty element adds no instance, as an empty value does.
+            sourceValue = sourceValue(~cellfun(@isempty, sourceValue));
+
             % A cell may hold arrays or other sets; flatten to one instance
             % per element before validating.
             isNested = cellfun(@(v) iscell(v) || numel(v) > 1 ...

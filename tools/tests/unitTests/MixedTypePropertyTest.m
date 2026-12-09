@@ -136,6 +136,18 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifyClass(target.contributor(1), testCase.OrganizationClass)
         end
 
+        function testEmptyElementOfCellAddsNoInstance(testCase)
+            contribution = openminds.core.Contribution();
+
+            contribution.contributor = {openminds.core.Person.empty};
+            testCase.verifyEmpty(contribution.contributor)
+
+            contribution.contributor = {openminds.core.Person("givenName", "Ada"), ...
+                openminds.core.Organization.empty};
+            testCase.verifyLength(contribution.contributor, 1)
+            testCase.verifyClass(contribution.contributor(1), testCase.PersonClass)
+        end
+
         function testTypeNotAllowedIsRefused(testCase)
             contribution = openminds.core.Contribution();
 
