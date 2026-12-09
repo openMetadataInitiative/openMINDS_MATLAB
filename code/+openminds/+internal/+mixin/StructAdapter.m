@@ -120,25 +120,17 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
                 % A list of objects whose elements do not share the same
                 % fields, embedded or linked, decodes to a cell of structs,
-                % which no property accepts. Each such element is built
-                % into an instance of the property's class, and the array
-                % is assigned on its own, because set does not take an
-                % object array inside its value cell.
-                isStructCell = cellfun(@(c) iscell(c) && ~isempty(c) && all(cellfun(@isstruct, c)), propertyValues);
-                % A for loop iterates over columns, and find returns a
-                % column for the column propertyValues, so the loop
-                % iterates a row: over the column it would run once, with
-                % all indices at the same time, or with none.
+                % which a property declared with a single openMINDS type
+                % does not accept. Each element is built into an instance
+                % of that type.
+                isStructCell = cellfun(@(c) iscell(c) && all(cellfun(@isstruct, c)), propertyValues);
+                % find returns a column here; for iterates over columns, so make it a row.
                 for iProp = reshape(find(isStructCell), 1, [])
                     instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
                     if ~isempty(instances)
-                        obj(i).(propertyNames{iProp}) = instances;
-                    else
-                        isStructCell(iProp) = false;
+                        propertyValues{iProp} = instances;
                     end
                 end
-                propertyNames = propertyNames(~isStructCell);
-                propertyValues = propertyValues(~isStructCell);
 
                 set(obj(i), propertyNames', propertyValues');
                 
