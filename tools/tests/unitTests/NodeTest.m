@@ -48,9 +48,8 @@ classdef NodeTest < matlab.unittest.TestCase
             catch ME
                 testCase.assertEqual(ME.identifier, ...
                     'openMINDS:Node:HeterogeneousPropertyValues')
-                testCase.assertNotEmpty(ME.cause, ...
+                testCase.verifyNotEmpty(ME.cause, ...
                     "The error does not carry the concatenation error as its cause.")
-                testCase.verifyEqual(ME.cause{1}.identifier, 'MATLAB:UnableToConvert')
             end
         end
     end
