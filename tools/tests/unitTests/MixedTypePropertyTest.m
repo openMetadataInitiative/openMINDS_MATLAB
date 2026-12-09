@@ -140,7 +140,7 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             contribution = openminds.core.Contribution();
 
             testCase.verifyError(@() assignAt(contribution, 1, openminds.core.Subject()), ...
-                ?MException)
+                'OPENMINDS_MATLAB:PropertyValidators:MustBeTypeOf')
         end
 
         function testGapInListIsRefused(testCase)
@@ -192,6 +192,17 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
     end
 
     methods (Test) % Saving and loading
+        function testHeterogeneousListSurvivesSaveAndLoad(testCase)
+            contribution = testCase.saveAndLoad( ...
+                testCase.contributionWith(testCase.personAndOrganization()));
+
+            testCase.verifyLength(contribution.contributor, 2)
+            testCase.verifyClass(contribution.contributor(1), testCase.PersonClass)
+            testCase.verifyClass(contribution.contributor(2), testCase.OrganizationClass)
+            testCase.verifyEqual(contribution.contributor(1).givenName, "Ada")
+            testCase.verifyEqual(contribution.contributor(2).name, "Bletchley Park")
+        end
+
         function testListSavedAsArrayOfSetsLoadsAsOneSet(testCase)
             % The file was written with openMINDS_MATLAB 0.12.0, which
             % stores a mixed type property as an array of sets holding one
