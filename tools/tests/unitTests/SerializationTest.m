@@ -293,11 +293,73 @@ classdef SerializationTest < matlab.unittest.TestCase
             subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
 
             serializer = openminds.internal.serializer.JsonLdSerializer( ...
-                'RecursionDepth', 1, 'PrettyPrint', false);
+                'PrettyPrint', false);
             documents = serializer.serialize(subjectState);
 
             testCase.verifySubstring(documents, ...
                 sprintf('"relativeTimeIndication":{"@id":"%s"}', identifier))
+        end
+
+        function testEmbeddedListKeepsIdentifierOfReferenceOnly(testCase)
+        % In an embedded list, a value is written inline without its
+        % identifier, and a reference of unknown type beside it is written
+        % as its identifier.
+
+            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
+            assessment = openminds.sands.miscellaneous.QualitativeRelationAssessment();
+            parcellationEntityVersion = openminds.sands.ParcellationEntityVersion();
+            parcellationEntityVersion.relationAssessment = { ...
+                assessment, openminds.internal.MixedTypeReference(identifier)};
+
+            serializer = openminds.internal.serializer.JsonLdSerializer( ...
+                'PrettyPrint', false);
+            documents = serializer.serialize(parcellationEntityVersion);
+
+            testCase.verifySubstring(documents, sprintf( ...
+                '"relationAssessment":[{"@type":"%s"},{"@id":"%s"}]', ...
+                assessment.X_TYPE, identifier))
+        end
+
+        function testEmbeddedReferenceKeepsIdentifierInExpandedSyntax(testCase)
+        % The expanded property name syntax writes each property under its
+        % full IRI. An embedded reference of unknown type is still written
+        % as its identifier.
+
+            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
+
+            serializer = openminds.internal.serializer.JsonLdSerializer( ...
+                'PropertyNameSyntax', 'expanded', 'PrettyPrint', false);
+            documents = serializer.serialize(subjectState);
+
+            expectedPattern = sprintf('"https?://[^"]+/relativeTimeIndication":\\{"@id":"%s"\\}', ...
+                regexptranslate('escape', identifier));
+            testCase.verifyMatches(documents, expectedPattern)
+        end
+
+        function testEmbeddedReferenceSurvivesSaveAndLoad(testCase)
+        % A collection holding a node with an embedded reference of
+        % unknown type, saved and loaded again, has the same nodes, and
+        % the embedded value is again a reference with that identifier.
+
+            testCase.applyFixture(matlab.unittest.fixtures.WorkingFolderFixture)
+
+            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
+            subjectState = openminds.core.SubjectState("lookupLabel", "with-reference");
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
+            collection = openminds.Collection(subjectState);
+            filePath = fullfile(pwd, "embedded-reference.jsonld");
+            collection.save(filePath)
+
+            loaded = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(loaded), length(collection))
+            loadedSubjectState = loaded.list("SubjectState");
+            testCase.assertNumElements(loadedSubjectState, 1)
+            relativeTimeIndication = loadedSubjectState.relativeTimeIndication;
+            testCase.verifyClass(relativeTimeIndication, "openminds.internal.MixedTypeReference")
+            testCase.verifyEqual(string(relativeTimeIndication.id), identifier)
         end
 
         function testReferenceOfUnknownTypeIsNotADocument(testCase)
