@@ -29,20 +29,27 @@ classdef CollectionTest < matlab.unittest.TestCase
 
         function testCycleLoadsFromDocument(testCase)
         % The same cycle read from a document, which is how a graph
-        % written by another tool arrives.
+        % written by another tool arrives. Each node must link the other
+        % node of the collection: a link left as a reference would not
+        % form a cycle, and the collection would have two nodes without
+        % one.
 
-            document = sprintf(['{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, ', ...
+            document = ['{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, ', ...
                 '"@graph": [', ...
                 '{"@id": "_:type-a", "@type": "https://openminds.om-i.org/types/ContentType", ', ...
                 '"name": "a/type", "isBasedOn": [{"@id": "_:type-b"}]}, ', ...
                 '{"@id": "_:type-b", "@type": "https://openminds.om-i.org/types/ContentType", ', ...
-                '"name": "b/type", "isBasedOn": [{"@id": "_:type-a"}]}]}']);
+                '"name": "b/type", "isBasedOn": [{"@id": "_:type-a"}]}]}'];
             filePath = fullfile(pwd, "cycle.jsonld");
-            fid = fopen(filePath, "w"); fwrite(fid, document, "char"); fclose(fid);
+            writelines(document, filePath)
 
             collection = openminds.Collection(filePath);
 
             testCase.verifyEqual(length(collection), 2)
+            contentTypes = collection.list("ContentType");
+            testCase.assertNumElements(contentTypes, 2)
+            testCase.verifySameHandle(contentTypes(1).isBasedOn, contentTypes(2))
+            testCase.verifySameHandle(contentTypes(2).isBasedOn, contentTypes(1))
         end
     end
 
