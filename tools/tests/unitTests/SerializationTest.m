@@ -300,6 +300,23 @@ classdef SerializationTest < matlab.unittest.TestCase
                 sprintf('"relativeTimeIndication":{"@id":"%s"}', identifier))
         end
 
+        function testReferenceOfUnknownTypeIsNotADocument(testCase)
+        % A document is written under the type of its instance. A
+        % reference whose type is not known has none, so passing one to
+        % be serialized is an error, alone or among other instances.
+
+            reference = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+            person = openminds.core.Person("givenName", "Ada");
+            errorId = "openMINDS:Serializer:ReferenceOfUnknownType";
+
+            testCase.verifyError(@() reference.serialize(), errorId)
+
+            serializer = openminds.internal.serializer.JsonLdSerializer( ...
+                'OutputMode', 'single');
+            testCase.verifyError(@() serializer.serialize({person, reference}), errorId)
+        end
+
         function testRenamedPropertyIsWrittenUnderItsSchemaName(testCase)
         % A schema may spell a property name in a way MATLAB cannot, and
         % the type then declares it under another name. The document must

@@ -15,7 +15,10 @@ classdef (Abstract) Serializer < openminds.base.Transformer
 %   emitted as documents of their own, subject to the configured recursion
 %   depth. A linked instance that is itself a reference is written as one
 %   and not queued. Embedded instances are written inline and carry no
-%   identifier.
+%   identifier, except a reference of unknown type, which is written as
+%   its identifier. A reference of unknown type passed to serialize is an
+%   error: a document is written under the type of its instance, and such
+%   a reference has none.
 %
 %   USAGE:
 %   ------
@@ -303,6 +306,7 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             if ~iscell(instances)
                 instances = num2cell(instances);
             end
+            obj.assertRootsHaveKnownType(instances)
 
             obj.reset()
             obj.PendingDocuments = {};
@@ -317,6 +321,23 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             end
 
             processedStructs = [processedStructs, obj.drainPendingDocuments()];
+        end
+
+        function assertRootsHaveKnownType(~, instances)
+        % Every document is written under the type of its instance, and a
+        % reference whose type is not known has none to write. Its
+        % document could not be read back as a node, so it is refused
+        % before anything is built.
+
+            for i = 1:numel(instances)
+                if ~openminds.interface.LinkResolver.isTypeKnown(instances{i})
+                    error("openMINDS:Serializer:ReferenceOfUnknownType", ...
+                        ['The reference "%s" has no known type, so it cannot ', ...
+                         'be written as a document. Serialize the instance ', ...
+                         'it refers to, or resolve the reference first ', ...
+                         'with the resolve method.'], instances{i}.id)
+                end
+            end
         end
 
         function linkedStructs = drainPendingDocuments(obj)
