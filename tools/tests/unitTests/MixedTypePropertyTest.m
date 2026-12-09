@@ -192,6 +192,21 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
                 'openMINDS:MixedTypeSet:GapInList')
         end
 
+        function testSecondDimensionIsRefused(testCase)
+            contribution = testCase.contributionWith(testCase.twoPersons());
+
+            testCase.verifyError(@() assignAtRowAndColumn(contribution, 2, 1, ...
+                openminds.core.Person("givenName", "Grace")), 'openMINDS:MixedTypeSet:NotAList')
+            testCase.verifyLength(contribution.contributor, 2)
+        end
+
+        function testStructureWithoutIdOrTypeIsRefused(testCase)
+            contribution = openminds.core.Contribution();
+
+            testCase.verifyError(@() assignAt(contribution, 1, struct("name", "x")), ...
+                'openMINDS:MixedTypeSet:UnsupportedStructure')
+        end
+
         function testAssigningThroughEmptyPropertyIsRefused(testCase)
             datasetVersion = openminds.core.DatasetVersion();
 
@@ -482,6 +497,10 @@ end
 
 function givenName = readGivenNameThrough(contribution)
     givenName = contribution.contributor.givenName;
+end
+
+function assignAtRowAndColumn(contribution, row, column, instance)
+    contribution.contributor(row, column) = instance;
 end
 
 function assignIdentifierThrough(datasetVersion, identifier)
