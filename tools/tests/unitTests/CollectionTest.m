@@ -51,6 +51,45 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifySameHandle(contentTypes(1).isBasedOn, contentTypes(2))
             testCase.verifySameHandle(contentTypes(2).isBasedOn, contentTypes(1))
         end
+
+        function testSavedCycleLoadsWired(testCase)
+        % A collection with two nodes that link each other, saved and
+        % loaded again, has both nodes, each linking the other. Loading
+        % wires the links to the loaded nodes, so adding them walks the
+        % cycle.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            first.isBasedOn = second;
+            second.isBasedOn = first;
+            filePath = fullfile(pwd, "cycle.jsonld");
+            openminds.Collection(first).save(filePath)
+
+            collection = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(collection), 2)
+            contentTypes = collection.list("ContentType");
+            testCase.assertNumElements(contentTypes, 2)
+            testCase.verifySameHandle(contentTypes(1).isBasedOn, contentTypes(2))
+            testCase.verifySameHandle(contentTypes(2).isBasedOn, contentTypes(1))
+        end
+
+        function testSavedSelfLinkLoadsWired(testCase)
+        % A node that links itself is the shortest cycle. Saved and
+        % loaded again, it is one node whose link is that node.
+
+            node = openminds.core.ContentType("name", "self/type");
+            node.isBasedOn = node;
+            filePath = fullfile(pwd, "self-link.jsonld");
+            openminds.Collection(node).save(filePath)
+
+            collection = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(collection), 1)
+            contentType = collection.list("ContentType");
+            testCase.assertNumElements(contentType, 1)
+            testCase.verifySameHandle(contentType.isBasedOn, contentType)
+        end
     end
 
     methods (Test)
