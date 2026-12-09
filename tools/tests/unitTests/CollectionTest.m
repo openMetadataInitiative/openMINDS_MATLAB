@@ -3,8 +3,14 @@ classdef CollectionTest < matlab.unittest.TestCase
 
     properties (Constant, Access = private)
         HomoSapiensIRI = "https://openminds.om-i.org/instances/species/homoSapiens"
-        LegacyHomoSapiensIRI = "https://openminds.ebrains.eu/instances/species/homoSapiens"
         MissingLicenseIRI = "https://openminds.om-i.org/instances/licenses/no-such-license"
+    end
+
+    properties (TestParameter)
+        % Identifiers that the instance library resolves to HomoSapiensIRI
+        OtherHomoSapiensIRI = struct( ...
+            "legacyNamespace", "https://openminds.ebrains.eu/instances/species/homoSapiens", ...
+            "otherCase", "https://openminds.om-i.org/instances/species/HomoSapiens")
     end
 
     methods (TestMethodSetup)
@@ -900,22 +906,27 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(contains(document, "Homo sapiens"));
         end
 
-        function testLegacyNamespaceReferenceStaysLink(testCase)
-            % The library holds the instance under its openminds.om-i.org
-            % identifier. The subject links to it by its
-            % openminds.ebrains.eu identifier, so a node under the other
-            % identifier would leave the link dangling. The reference
-            % stays a link.
+        function testReferenceUnderOtherIdentifierStaysLink(testCase, OtherHomoSapiensIRI)
+            % The library holds the instance under HomoSapiensIRI. The
+            % subject links to it by another identifier, so a node under
+            % the library's identifier is not the node the link names. The
+            % reference stays a link, and adding it warns, naming the
+            % library's identifier.
             testCase.setControlledInstancePreference(true)
             subject = openminds.core.Subject("lookupLabel", "S");
             subject.species = openminds.controlledterms.Species( ...
-                "id", testCase.LegacyHomoSapiensIRI, "IsReference", true);
+                "id", OtherHomoSapiensIRI, "IsReference", true);
 
-            collection = openminds.Collection(subject);
-            document = testCase.saveCollection(collection, "legacy-namespace-reference.jsonld");
+            collection = testCase.verifyWarning(@() openminds.Collection(subject), ...
+                "openMINDS:Collection:ControlledInstanceIdentifierMismatch");
+            warningMessage = lastwarn();
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:Collection:ControlledInstanceIdentifierMismatch"));
+            document = testCase.saveCollection(collection, "reference-under-other-identifier.jsonld");
 
+            testCase.verifySubstring(warningMessage, testCase.HomoSapiensIRI);
             testCase.verifyEqual(length(collection), 1);
-            testCase.verifyTrue(contains(document, testCase.LegacyHomoSapiensIRI));
+            testCase.verifyTrue(contains(document, OtherHomoSapiensIRI));
             testCase.verifyFalse(contains(document, testCase.HomoSapiensIRI));
         end
 
