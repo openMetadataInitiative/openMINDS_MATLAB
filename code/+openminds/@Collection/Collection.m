@@ -65,12 +65,13 @@ classdef Collection < handle
         TypeMap {mustBeA(TypeMap, ["dictionary", "containers.Map"])} = containers.Map %#ok<MCHDP> Constructor will overwrite
     end
 
-    properties (Access = private)
-        % Identifiers of the nodes being added, from the outermost call
-        % down. A node is registered in Nodes only after its linked nodes,
-        % so this is what tells a cycle back to one of them from a node
-        % that is new.
-        AddingIdentifiers (1,:) string = string.empty
+    properties (Access = private, Transient)
+        % The nodes being added, from the outermost call down. A node is
+        % registered in Nodes only after its linked nodes, so this is what
+        % tells a cycle back to one of them from a node that is new. Nodes
+        % are compared by handle, because a different node can carry the
+        % same identifier.
+        AddingNodes (1,:) cell = {}
     end
 
     properties (SetAccess = protected)
@@ -557,11 +558,11 @@ classdef Collection < handle
 
             % A link back to a node that is still being added is a cycle.
             % That node is not in Nodes yet, so it is recognised here.
-            if ismember(string(instance.id), obj.AddingIdentifiers)
+            if obj.isBeingAdded(instance)
                 return
             end
-            obj.AddingIdentifiers(end+1) = string(instance.id);
-            addingCleanup = onCleanup(@() obj.finishAdding(instance.id));
+            obj.AddingNodes{end+1} = instance;
+            addingCleanup = onCleanup(@() obj.finishAdding(instance));
 
             % Add subnodes first
             obj.addSubNodes(instance)
@@ -606,9 +607,20 @@ classdef Collection < handle
             end
         end
 
-        function finishAdding(obj, identifier)
+        function tf = isBeingAdded(obj, instance)
+        % Whether this node object is one of the nodes being added.
+            tf = any(obj.matchAddingNodes(instance));
+        end
+
+        function finishAdding(obj, instance)
         % Forget a node once its linked nodes have been added.
-            obj.AddingIdentifiers(obj.AddingIdentifiers == string(identifier)) = [];
+            obj.AddingNodes(obj.matchAddingNodes(instance)) = [];
+        end
+
+        function isMatch = matchAddingNodes(obj, instance)
+        % Mark the entries of AddingNodes that are this node object. The
+        % == of handle objects compares identity, not property values.
+            isMatch = cellfun(@(node) node == instance, obj.AddingNodes);
         end
 
         function identifier = getBlankNodeIdentifier(obj)

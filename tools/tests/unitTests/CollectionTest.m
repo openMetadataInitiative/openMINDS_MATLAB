@@ -90,6 +90,25 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.assertNumElements(contentType, 1)
             testCase.verifySameHandle(contentType.isBasedOn, contentType)
         end
+
+        function testNodeSharingIdentifierWithNodeBeingAddedIsWalked(testCase)
+        % A node is skipped as a cycle only if it is the same object as a
+        % node being added. A different object with the same identifier
+        % is walked, so the nodes it links are added.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            sameIdentifier = openminds.core.ContentType("name", "same-identifier/type");
+            last = openminds.core.ContentType("name", "last/type");
+            sameIdentifier.id = first.id;
+            first.isBasedOn = second;
+            second.isBasedOn = sameIdentifier;
+            sameIdentifier.isBasedOn = last;
+
+            collection = openminds.Collection(first);
+
+            testCase.verifyTrue(collection.contains(last))
+        end
     end
 
     methods (Test)
