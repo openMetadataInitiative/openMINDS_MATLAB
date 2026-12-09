@@ -83,16 +83,10 @@ classdef Collection < handle
     end
 
     properties (Access = private)
-        % LibraryLookups - Map from the identifier of a reference to a
-        % controlled instance to the instance the library has for it, or
-        % [] when it has none. Each identifier is looked up once per
-        % collection, whichever instances link to it and however often
-        % the links are updated.
+        % LibraryLookups - Map from the class and identifier of a
+        % reference to a controlled instance to the library instance that
+        % is its node, or [] when the reference stays a link
         LibraryLookups containers.Map
-
-        % WarnedIdentifiers - Identifiers of references that a warning
-        % was issued for, so that each is warned about once per collection
-        WarnedIdentifiers (1,:) string = string.empty
     end
 
     methods % Constructor
@@ -672,24 +666,30 @@ classdef Collection < handle
         %   reference's identifier, so the library instance can be the
         %   node only when the library has it under that identifier and as
         %   an instance of the reference's class.
+        %
+        %   addNode runs for every instance that links to a reference, and
+        %   again for every node each time the links are updated, as save
+        %   does. The outcome is kept in LibraryLookups, so each reference
+        %   is looked up, and warned about, once per collection.
 
-            identifier = char(reference.id);
-            if isKey(obj.LibraryLookups, identifier)
-                libraryInstance = obj.LibraryLookups(identifier);
-            else
-                libraryInstance = getLibraryInstance(identifier);
-                obj.LibraryLookups(identifier) = libraryInstance;
+            lookupKey = sprintf('%s %s', class(reference), reference.id);
+            if isKey(obj.LibraryLookups, lookupKey)
+                libraryInstance = obj.LibraryLookups(lookupKey);
+                return
             end
 
+            identifier = char(reference.id);
+            libraryInstance = getLibraryInstance(identifier);
+
             if isempty(libraryInstance)
-                obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceNotFound', ...
+                warning('openMINDS:Collection:ControlledInstanceNotFound', ...
                     ['The instance library has no instance with the identifier ', ...
                     '"%s", so the link is kept as a reference to a node that ', ...
                     'is not in the collection.'], identifier)
             elseif ~isa(libraryInstance, class(reference))
                 % The IRI names an instance of another type, which the
                 % linking property may not allow.
-                obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceTypeMismatch', ...
+                warning('openMINDS:Collection:ControlledInstanceTypeMismatch', ...
                     ['The instance library has "%s" as an instance of %s, ', ...
                     'not of %s, so the link is kept as a reference to a node ', ...
                     'that is not in the collection.'], ...
@@ -700,7 +700,7 @@ classdef Collection < handle
                 % as for an IRI in the openminds.ebrains.eu namespace or a
                 % name in another case. A node under that identifier is
                 % not the node the link names.
-                obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceIdentifierMismatch', ...
+                warning('openMINDS:Collection:ControlledInstanceIdentifierMismatch', ...
                     ['The instance library has the controlled instance "%s" ', ...
                     'under the identifier "%s", so the link is kept as a ', ...
                     'reference to a node that is not in the collection. ', ...
@@ -708,20 +708,8 @@ classdef Collection < handle
                     identifier, libraryInstance.id, libraryInstance.id)
                 libraryInstance = [];
             end
-        end
 
-        function warnOnce(obj, identifier, warningIdentifier, message, varargin)
-        % warnOnce - Issue a warning about a reference unless one was issued for its identifier
-        %
-        %   addNode runs for every instance that links to a reference,
-        %   and again for every node each time the links are updated, as
-        %   save does.
-
-            if ismember(string(identifier), obj.WarnedIdentifiers)
-                return
-            end
-            obj.WarnedIdentifiers(end+1) = string(identifier);
-            warning(warningIdentifier, message, varargin{:})
+            obj.LibraryLookups(lookupKey) = libraryInstance;
         end
 
         function initializeFromInstances(obj, instance)
