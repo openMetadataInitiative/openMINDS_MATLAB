@@ -325,9 +325,10 @@ classdef SerializationTest < matlab.unittest.TestCase
 
         function testEmbeddedRenamedPropertyIsWrittenUnderSchemaName(testCase)
         % An embedded value is written under the property names of its own
-        % type. No schema of the current model embeds a type with a
-        % renamed property, so the document is built by hand: one embedded
-        % value held alone and one held in a list.
+        % type, in both property name syntaxes. No schema of the current
+        % model embeds a type with a renamed property, so the document is
+        % built by hand: one embedded value held alone and one held in a
+        % list.
 
             [instance, propertyName, schemaName] = instanceWithRenamedProperty();
             testCase.assumeNotEmpty(instance, ...
@@ -342,14 +343,22 @@ classdef SerializationTest < matlab.unittest.TestCase
                 "single", embeddedDocument, ...
                 "list", {{embeddedDocument}});
 
-            serializer = ommtest.helper.DocumentJsonLdSerializer();
-            jsonText = string(serializer.serializeDocuments({document}));
+            compactKeyPattern = sprintf('"%s":', regexptranslate('escape', schemaName));
+            expandedKeyPattern = sprintf('"https?://[^"]+/%s":', ...
+                regexptranslate('escape', schemaName));
+            keyPatterns = struct("compact", compactKeyPattern, "expanded", expandedKeyPattern);
 
-            schemaKeyCount = count(jsonText, sprintf('"%s":', schemaName));
-            testCase.verifyEqual(schemaKeyCount, 2, ...
-                'Both embedded values should carry the schema name.')
-            testCase.verifyEmpty(strfind(jsonText, sprintf('"%s"', propertyName)), ...
-                'The name the type declares must not appear in the document.')
+            for syntax = ["compact", "expanded"]
+                serializer = ommtest.helper.DocumentJsonLdSerializer( ...
+                    "PropertyNameSyntax", syntax);
+                jsonText = string(serializer.serializeDocuments({document}));
+
+                schemaKeyCount = numel(regexp(jsonText, keyPatterns.(syntax)));
+                testCase.verifyEqual(schemaKeyCount, 2, sprintf( ...
+                    'Both embedded values should carry the schema name in %s syntax.', syntax))
+                testCase.verifyEmpty(regexp(jsonText, sprintf('["/]%s"', propertyName), 'once'), sprintf( ...
+                    'The name the type declares must not appear in the document in %s syntax.', syntax))
+            end
         end
     end
 
