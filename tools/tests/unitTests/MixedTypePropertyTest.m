@@ -150,6 +150,13 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
                 'openMINDS:MixedTypeSet:GapInList')
         end
 
+        function testAssigningThroughEmptyPropertyIsRefused(testCase)
+            datasetVersion = openminds.core.DatasetVersion();
+
+            testCase.verifyError(@() assignIdentifierThrough(datasetVersion, "https://doi.org/10.1234/abc"), ...
+                'openMINDS:MixedTypeSet:AssigningIntoEmptyList')
+        end
+
         function testListOfMixedTypesRefusesDeeperIndexing(testCase)
             % One dot on a list gives one value per element, as for an
             % array. Indexing further into each of them is refused.
@@ -270,6 +277,10 @@ end
 
 function assignAt(contribution, index, instance)
     contribution.contributor(index) = instance;
+end
+
+function assignIdentifierThrough(datasetVersion, identifier)
+    datasetVersion.digitalIdentifier.identifier = identifier;
 end
 
 function recordLast(store, eventData)
