@@ -286,7 +286,8 @@ classdef SerializationTest < matlab.unittest.TestCase
         % A schema may spell a property name in a way MATLAB cannot, and
         % the type then declares it under another name. The document must
         % carry the schema name, in both property name syntaxes, or the
-        % property is not one the schema has.
+        % property is not one the schema has. Keys are ordered by the name
+        % they are written under.
 
             [instance, propertyName, schemaName] = instanceWithRenamedProperty();
             testCase.assumeNotEmpty(instance, ...
@@ -296,6 +297,7 @@ classdef SerializationTest < matlab.unittest.TestCase
             testCase.verifySubstring(compact, sprintf('"%s":', schemaName))
             testCase.verifyEmpty(strfind(compact, sprintf('"%s"', propertyName)), ...
                 'The name the type declares must not appear in the document.')
+            SerializationTest.verifyPropertyKeyOrder(testCase, compact, instance, '"')
 
             serializer = openminds.internal.serializer.JsonLdSerializer( ...
                 "PropertyNameSyntax", "expanded");
@@ -303,6 +305,7 @@ classdef SerializationTest < matlab.unittest.TestCase
             expandedKeyPattern = sprintf('"https?://[^"]+/%s":', ...
                 regexptranslate('escape', schemaName));
             testCase.verifyMatches(expanded, expandedKeyPattern)
+            SerializationTest.verifyPropertyKeyOrder(testCase, expanded, instance, '/')
         end
 
         function testEmbeddedRenamedPropertyIsWrittenUnderSchemaName(testCase)
@@ -332,6 +335,26 @@ classdef SerializationTest < matlab.unittest.TestCase
                 'Both embedded values should carry the schema name.')
             testCase.verifyEmpty(strfind(jsonText, sprintf('"%s"', propertyName)), ...
                 'The name the type declares must not appear in the document.')
+        end
+    end
+
+    methods (Static, Access = private)
+        function verifyPropertyKeyOrder(testCase, jsonText, instance, keyPrefix)
+        % Verify that the property keys of instance written in jsonText
+        % appear in the alphabetical order of their schema names. keyPrefix
+        % is the character before a property name in its key: the opening
+        % quote in compact syntax, the slash ending the vocabulary IRI in
+        % expanded syntax.
+
+            metaType = openminds.introspection.fromInstance(instance);
+            schemaNames = string(arrayfun(@(name) metaType.getSchemaPropertyName(name), ...
+                metaType.PropertyNames, 'UniformOutput', false));
+            keys = keyPrefix + sort(schemaNames) + '":';
+            keys = keys(arrayfun(@(key) contains(jsonText, key), keys));
+
+            keyPatterns = regexptranslate('escape', keys);
+            testCase.verifyMatches(jsonText, strjoin(keyPatterns, ".*"), ...
+                'Property keys should be ordered by the names they are written under.')
         end
     end
 end
