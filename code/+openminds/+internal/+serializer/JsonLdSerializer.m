@@ -246,9 +246,8 @@ classdef JsonLdSerializer < openminds.base.Serializer
                     if ~isfield(S, propertyName)
                         continue
                     end
-                    placeholder = "SCHEMA_NAME_" + propertyName;
-                    obj.SchemaNameOfPlaceholder.(placeholder) = ...
-                        metaType.getSchemaPropertyName(propertyName);
+                    placeholder = obj.placeholderForSchemaName( ...
+                        metaType.getSchemaPropertyName(propertyName));
                     S.(placeholder) = S.(propertyName);
                     S = rmfield(S, propertyName);
                 end
@@ -268,6 +267,31 @@ classdef JsonLdSerializer < openminds.base.Serializer
                     end
                     S.(fieldName) = value;
                 end
+            end
+        end
+
+        function placeholder = placeholderForSchemaName(obj, schemaName)
+        % placeholderForSchemaName - The placeholder field that stands for a schema name
+        %
+        %   The placeholders are shared by every document of one serialize
+        %   call, and two types may declare the same property name for
+        %   different schema names. A placeholder is therefore numbered per
+        %   schema name, not named after the property.
+
+            arguments
+                obj (1,1) openminds.internal.serializer.JsonLdSerializer
+                schemaName (1,1) string
+            end
+
+            placeholders = string(fieldnames(obj.SchemaNameOfPlaceholder));
+            recordedNames = string(struct2cell(obj.SchemaNameOfPlaceholder));
+            isRecorded = recordedNames == schemaName;
+
+            if any(isRecorded)
+                placeholder = placeholders(isRecorded);
+            else
+                placeholder = "SCHEMA_NAME_" + (numel(placeholders) + 1);
+                obj.SchemaNameOfPlaceholder.(placeholder) = schemaName;
             end
         end
 
