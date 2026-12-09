@@ -91,6 +91,71 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifySameHandle(contentType.isBasedOn, contentType)
         end
 
+        function testCycleOfThreeNodesIsAddedOnce(testCase)
+        % A cycle through three nodes returns to the first node two
+        % levels below it, while the second node is also being added.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            third = openminds.core.ContentType("name", "third/type");
+            first.isBasedOn = second;
+            second.isBasedOn = third;
+            third.isBasedOn = first;
+
+            collection = openminds.Collection(first);
+
+            testCase.verifyEqual(length(collection), 3)
+            testCase.verifyTrue(collection.contains(first))
+            testCase.verifyTrue(collection.contains(second))
+            testCase.verifyTrue(collection.contains(third))
+        end
+
+        function testSelfLinkIsAddedOnce(testCase)
+        % A node that links itself is one node of the collection.
+
+            node = openminds.core.ContentType("name", "self/type");
+            node.isBasedOn = node;
+
+            collection = openminds.Collection(node);
+
+            testCase.verifyEqual(length(collection), 1)
+            testCase.verifyTrue(collection.contains(node))
+        end
+
+        function testCycleThroughEmbeddedNodeIsAddedOnce(testCase)
+        % An embedded node is walked for its links but is not a node of
+        % the collection. A membership embedded in an organization that
+        % links back to that organization is a cycle through it.
+
+            organization = openminds.core.Organization("name", "Cycle organization");
+            membership = openminds.core.Membership("member", organization);
+            organization.membership = membership;
+
+            collection = openminds.Collection(organization);
+
+            testCase.verifyEqual(length(collection), 1)
+            testCase.verifyTrue(collection.contains(organization))
+        end
+
+        function testUpdateLinksCompletesCycle(testCase)
+        % updateLinks walks the links of every node of the collection,
+        % including links set after the nodes were added. Here those
+        % links close a cycle through a node that is new.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            third = openminds.core.ContentType("name", "third/type");
+            first.isBasedOn = second;
+            collection = openminds.Collection(first);
+            second.isBasedOn = third;
+            third.isBasedOn = first;
+
+            collection.updateLinks()
+
+            testCase.verifyEqual(length(collection), 3)
+            testCase.verifyTrue(collection.contains(third))
+        end
+
         function testNodeSharingIdentifierWithNodeBeingAddedIsWalked(testCase)
         % A node is skipped as a cycle only if it is the same object as a
         % node being added. A different object with the same identifier
@@ -108,6 +173,30 @@ classdef CollectionTest < matlab.unittest.TestCase
             collection = openminds.Collection(first);
 
             testCase.verifyTrue(collection.contains(last))
+        end
+
+        function testCollectionIsUsableAfterErrorDuringWalk(testCase)
+        % An error while the links of a node are added must not leave
+        % that node marked as being added: adding it again after the
+        % cause is fixed adds it and its linked nodes. A node with two
+        % identifiers makes addNode throw.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            first.isBasedOn = second;
+            second.isBasedOn = first;
+            validIdentifier = second.id;
+            second.id = ["_:a", "_:b"];
+            collection = openminds.Collection();
+
+            testCase.verifyError(@() collection.add(first), ?MException)
+
+            second.id = validIdentifier;
+            collection.add(first)
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyTrue(collection.contains(first))
+            testCase.verifyTrue(collection.contains(second))
         end
     end
 
