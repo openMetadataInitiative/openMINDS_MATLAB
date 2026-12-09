@@ -567,6 +567,8 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
         % node that owns it. Mirrors what openminds.Node does for an array
         % of instances, so a mixed property reads like any other.
 
+            import openminds.internal.display.plainWhenHotlinksOff
+
             if nargin < 2
                 displayConfiguration = matlab.display.DisplayConfiguration();
             end
@@ -742,15 +744,4 @@ function label = singleLineLabel(instance)
         rep = instance.compactRepresentationForSingleLine();
         label = erase(rep.PaddedDisplayOutput, ["[", "]"]);
     end
-end
-
-function text = plainWhenHotlinksOff(text)
-% plainWhenHotlinksOff - Reduce hyperlinks to their visible label when
-% hotlinks are off, so the annotation measures what it shows. See the
-% function of the same name in CustomInstanceDisplay for the reasoning.
-
-    if feature("hotlinks")
-        return
-    end
-    text = regexprep(text, "<a [^>]*>(.*?)</a>", "$1");
 end
