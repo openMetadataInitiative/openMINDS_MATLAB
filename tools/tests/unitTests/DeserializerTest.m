@@ -179,6 +179,30 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyNotEmpty(instances{1}.contribution(1).type)
             testCase.verifyEmpty(instances{1}.contribution(2).type)
         end
+
+        function testEmbeddedMixedTypeListWithUnlikeElementsIsRead(testCase)
+        % A list of embedded values of different types decodes to a cell
+        % of structs. The property is declared with a mixed-type class,
+        % which builds each element into an instance of its own type.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:analysis-1", "@type": "%sDataAnalysis", "lookupLabel": "unlike", ', ...
+                 '"resourceUsage": [', ...
+                 '{"@type": "%sQuantitativeValue", "value": 2}, ', ...
+                 '{"@type": "%sQuantitativeValueRange", "minValue": 1, "maxValue": 5}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            resourceUsage = instances{1}.resourceUsage;
+            testCase.assertNumElements(resourceUsage, 2)
+            testCase.verifyClass(resourceUsage(1).Instance, ...
+                'openminds.core.miscellaneous.QuantitativeValue')
+            testCase.verifyClass(resourceUsage(2).Instance, ...
+                'openminds.core.miscellaneous.QuantitativeValueRange')
+            testCase.verifyEqual(resourceUsage(2).Instance.maxValue, 5)
+        end
     end
 
     methods (Test) % Properties the schema names differently
