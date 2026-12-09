@@ -160,6 +160,30 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Display
+        function testListOfReferencesDisplaysTheirIdentifiers(testCase)
+            contribution = testCase.contributionWith({ ...
+                openminds.internal.MixedTypeReference("https://example.org/a"), ...
+                openminds.internal.MixedTypeReference("https://example.org/b")});
+
+            contributors = contribution.contributor; %#ok<NASGU> displayed by evalc
+            output = evalc("disp(contributors)");
+            testCase.verifySubstring(output, "https://example.org/a")
+            testCase.verifySubstring(output, "https://example.org/b")
+        end
+
+        function testListOfReferenceAndInstanceDisplaysBoth(testCase)
+            contribution = testCase.contributionWith({ ...
+                openminds.internal.MixedTypeReference("https://example.org/a"), ...
+                openminds.core.Organization("name", "Bletchley Park")});
+
+            contributors = contribution.contributor; %#ok<NASGU> displayed by evalc
+            output = evalc("disp(contributors)");
+            testCase.verifySubstring(output, "https://example.org/a")
+            testCase.verifySubstring(output, "Bletchley Park")
+        end
+    end
+
     methods (Test) % Change events
         function testInstanceChangedCarriesOldAndNewValue(testCase)
             person = openminds.core.Person("givenName", "Ada");

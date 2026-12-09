@@ -479,24 +479,11 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
         end
 
         function displayNonScalarObject(obj)
-            if any(obj.isReference())
-                stringArray = strjoin(cellfun(@(instance) instance.id, ...
-                    obj.Instances, 'UniformOutput', false), newline);
-            else
-                repArray = cellfun(@(instance) instance.compactRepresentationForSingleLine, ...
-                    obj.Instances, 'UniformOutput', false);
-                stringArray = cellfun(@(r) "    "+ r.PaddedDisplayOutput, repArray);
-                stringArray = strrep(stringArray, '[', '');
-                stringArray = strrep(stringArray, ']', '');
-            end
+            stringArray = cellfun(@(instance) "    " + singleLineLabel(instance), obj.Instances);
 
             str = obj.getHeader;
             disp(str)
-            if iscell(stringArray) || isstring(stringArray)
-                fprintf( '%s\n\n', strjoin(stringArray, '    \n') );
-            else
-                fprintf( '%s\n\n', stringArray)
-            end
+            fprintf('%s\n\n', strjoin(stringArray, '    \n'));
         end
     end
 
@@ -653,6 +640,18 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
             % Each element is annotated on its own line.
             annotation = '';
         end
+    end
+end
+
+function label = singleLineLabel(instance)
+% singleLineLabel - One line naming an instance in the display of a set.
+% A reference shows its identifier, which is all it carries.
+
+    if instance.isReference()
+        label = instance.id;
+    else
+        rep = instance.compactRepresentationForSingleLine();
+        label = erase(rep.PaddedDisplayOutput, ["[", "]"]);
     end
 end
 
