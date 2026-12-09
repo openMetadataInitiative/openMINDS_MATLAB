@@ -850,6 +850,48 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyEqual(length(collection), 1);
         end
 
+        function testUntypedReferenceOfAnotherTypeIsNotANode(testCase)
+            % The property allows License and UsageAgreement, and the IRI
+            % names a Species, so the link is read as a reference of
+            % unknown type. It is not a node, so the saved document holds
+            % no Species that the property cannot take.
+            testCase.setControlledInstancePreference(true)
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:MixedTypeSet:ControlledInstanceNotFound"));
+
+            atlasVersion = openminds.sands.atlas.AnatomicalAtlasVersion();
+            atlasVersion.usageCondition = struct("at_id", testCase.HomoSapiensIRI);
+            testCase.assertClass(atlasVersion.usageCondition(1), "openminds.internal.MixedTypeReference")
+
+            collection = testCase.verifyWarningFree(@() openminds.Collection(atlasVersion));
+            document = testCase.saveCollection(collection, "untyped-reference-of-another-type.jsonld");
+
+            testCase.verifyEqual(length(collection), 1);
+            testCase.verifyTrue(contains(document, testCase.HomoSapiensIRI));
+            testCase.verifyFalse(contains(document, "Homo sapiens"));
+        end
+
+        function testTypedReferenceOfAnotherTypeStaysLink(testCase)
+            % The reference is a License, and the IRI names a Species in
+            % the library. The reference stays a link, so the saved
+            % document holds no Species that the property cannot take,
+            % and adding it warns.
+            testCase.setControlledInstancePreference(true)
+            atlasVersion = openminds.sands.atlas.AnatomicalAtlasVersion();
+            atlasVersion.usageCondition = openminds.core.data.License( ...
+                "id", testCase.HomoSapiensIRI, "IsReference", true);
+
+            collection = testCase.verifyWarning(@() openminds.Collection(atlasVersion), ...
+                "openMINDS:Collection:ControlledInstanceTypeMismatch");
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:Collection:ControlledInstanceTypeMismatch"));
+            document = testCase.saveCollection(collection, "typed-reference-of-another-type.jsonld");
+
+            testCase.verifyEqual(length(collection), 1);
+            testCase.verifyTrue(contains(document, testCase.HomoSapiensIRI));
+            testCase.verifyFalse(contains(document, "Homo sapiens"));
+        end
+
         function testLegacyNamespaceReferenceStaysLink(testCase)
             % The library holds the instance under its openminds.om-i.org
             % identifier. The subject links to it by its

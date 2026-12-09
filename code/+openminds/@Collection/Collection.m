@@ -557,23 +557,29 @@ classdef Collection < handle
                 end
 
                 if instance.isReference()
-                    % A reference, typed or not, is replaced by the instance
-                    % from the library, so that the node has the properties
-                    % of the controlled instance and not only its
-                    % identifier. The linking instance keeps the reference,
-                    % and every link is written with the reference's
-                    % identifier, so the reference stays a link when the
-                    % library has no instance under that identifier.
+                    % The node for a reference is the instance from the
+                    % library, so that it has the properties of the
+                    % controlled instance and not only its identifier. The
+                    % linking instance keeps the reference, and its link is
+                    % written with the reference's identifier, so the
+                    % reference stays a link, and no node is added, when the
+                    % library has no instance of the reference's type under
+                    % that identifier.
                     [libraryInstance, isInLibrary] = getLibraryInstance(instance.id);
                     if ~isInLibrary
-                        % A reference of unknown type was looked up when it
-                        % was read, and that lookup warned already.
-                        if openminds.interface.LinkResolver.isTypeKnown(instance)
-                            warning('openMINDS:Collection:ControlledInstanceNotFound', ...
-                                ['The controlled instance "%s" could not be taken from ', ...
-                                'the instance library, so the link is kept as a ', ...
-                                'reference.'], instance.id)
-                        end
+                        warning('openMINDS:Collection:ControlledInstanceNotFound', ...
+                            ['The controlled instance "%s" could not be taken from ', ...
+                            'the instance library, so the link is kept as a ', ...
+                            'reference.'], instance.id)
+                        return
+                    end
+                    if ~isa(libraryInstance, class(instance))
+                        % The IRI names an instance of another type, which
+                        % the linking property may not allow.
+                        warning('openMINDS:Collection:ControlledInstanceTypeMismatch', ...
+                            ['The instance library has "%s" as an instance of %s, ', ...
+                            'not of %s, so the link is kept as a reference.'], ...
+                            instance.id, class(libraryInstance), class(instance))
                         return
                     end
                     if ~strcmp(libraryInstance.id, instance.id)
