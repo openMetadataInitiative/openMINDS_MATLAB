@@ -614,10 +614,10 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
                     try
                         linkedTypeValues = [linkedTypeValues{:}];
                     catch concatenationError
-                        % Instances of different types cannot be
-                        % concatenated, and no array could hold them. Say
-                        % so, rather than hand a cell to the code below,
-                        % which expects instances.
+                        % Values of different classes cannot form one
+                        % array, and the code below needs one array to
+                        % dispatch further indexing. Report this instead
+                        % of returning a cell.
                         heterogeneousError = MException( ...
                             'openMINDS:Node:HeterogeneousLinkedValues', ...
                             ['Property "%s" holds values of different types ', ...
