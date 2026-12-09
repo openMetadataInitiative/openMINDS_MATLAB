@@ -142,9 +142,8 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
                 obj.warnIfPropValuesSupplied(name)
             end
 
-            % An empty id given by name-value (e.g. id="") is replaced by a
-            % blank node id. Elements built from a struct always have an id
-            % at this point.
+            % An empty id, given by name-value (id="") or as an empty
+            % string identifier in a struct, is replaced by a blank node id.
             for i = 1:numel(obj)
                 if isempty(char(obj(i).id))
                     obj(i).id = obj(i).generateInstanceId(); %#ok<AGROW>
