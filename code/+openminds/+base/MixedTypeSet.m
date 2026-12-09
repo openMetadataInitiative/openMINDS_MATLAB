@@ -65,6 +65,21 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
         Instances (1,:) cell = cell(1, 0)
     end
 
+    properties (Dependent, Hidden, GetAccess = private)
+        % Instance - The name under which MAT files written by
+        % openMINDS_MATLAB 0.12.0 and earlier store the instance of a set.
+        % Those files store a mixed type property as an array of sets
+        % holding one instance each. load assigns this property, and
+        % openminds.Node/loadobj joins the array into one set.
+        Instance
+    end
+
+    methods
+        function obj = set.Instance(obj, instance)
+            obj.Instances = obj.toInstances(instance);
+        end
+    end
+
     methods
         function obj = MixedTypeSet(sourceValue)
         % MixedTypeSet - Create a set from anything the property accepts
@@ -90,6 +105,13 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
 
     methods % Array behaviour
         function varargout = size(obj, varargin)
+            if builtin('numel', obj) ~= 1
+                % An array of sets, as load restores a property saved in
+                % the layout described at the Instance property. MATLAB
+                % checks its size when assigning it to the property.
+                [varargout{1:nargout}] = builtin('size', obj, varargin{:});
+                return
+            end
             [varargout{1:nargout}] = size(obj.Instances, varargin{:});
         end
 
@@ -437,6 +459,21 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
             end
 
             instance = openminds.internal.MixedTypeReference(identifier);
+        end
+    end
+
+    methods (Static, Access = ?openminds.Node)
+        function joined = joinArray(sets)
+        % joinArray - One set holding the instances of an array of sets
+        %
+        %   load restores a property saved in the layout described at the
+        %   Instance property as an array of sets, which none of the
+        %   methods of this class handle. The instances are read with
+        %   built-in property access, which works on an array of any size.
+
+            parts = {sets.Instances};
+            joined = feval(class(sets));
+            joined.Instances = [cell(1, 0), parts{:}];
         end
     end
 

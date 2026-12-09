@@ -191,6 +191,40 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Saving and loading
+        function testListSavedAsArrayOfSetsLoadsAsOneSet(testCase)
+            % The file was written with openMINDS_MATLAB 0.12.0, which
+            % stores a mixed type property as an array of sets holding one
+            % instance each, by saving these three variables:
+            %   heterogeneousContribution - contributor holds the Person
+            %       Ada Lovelace and the Organization Bletchley Park
+            %   homogeneousContribution - contributor holds the Persons
+            %       Grace and Alan
+            %   singleContribution - contributor holds the Person Alan
+            loaded = load(fullfile(ommtest.helper.fixturePath(), ...
+                "mixedTypePropertiesSavedAsArraysOfSets.mat"));
+
+            heterogeneous = loaded.heterogeneousContribution.contributor;
+            testCase.verifyTrue(openminds.utility.isMixedInstance(heterogeneous))
+            testCase.verifyLength(heterogeneous, 2)
+            testCase.verifyClass(heterogeneous(1), testCase.PersonClass)
+            testCase.verifyClass(heterogeneous(2), testCase.OrganizationClass)
+            testCase.verifyEqual(heterogeneous(1).givenName, "Ada")
+            testCase.verifyEqual(heterogeneous(2).name, "Bletchley Park")
+
+            homogeneous = loaded.homogeneousContribution.contributor;
+            testCase.verifyClass(homogeneous(:), testCase.PersonClass)
+            testCase.verifyEqual([homogeneous.givenName], ["Grace", "Alan"])
+
+            single = loaded.singleContribution.contributor;
+            testCase.verifyLength(single, 1)
+            testCase.verifyEqual(single.givenName, "Alan")
+
+            % A property that held no instance loads as the empty set.
+            testCase.verifyEmpty(heterogeneous(1).digitalIdentifier)
+        end
+    end
+
     methods (Test) % Change events
         function testInstanceChangedCarriesOldAndNewValue(testCase)
             person = openminds.core.Person("givenName", "Ada");
@@ -273,6 +307,20 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             eventData = received();
             testCase.assertNotEmpty(eventData)
             testCase.verifySameHandle(eventData.NewValue(1), organization)
+        end
+
+        function testLinkedPropertyChangedAfterLoadingArrayOfSets(testCase)
+            loaded = load(fullfile(ommtest.helper.fixturePath(), ...
+                "mixedTypePropertiesSavedAsArraysOfSets.mat"));
+            contribution = loaded.heterogeneousContribution;
+            received = testCase.listenTo(contribution, 'PropertyWithLinkedInstanceChanged');
+
+            contribution.contributor(end+1) = openminds.core.Person("givenName", "Grace");
+
+            eventData = received();
+            testCase.assertNotEmpty(eventData)
+            testCase.verifyLength(eventData.OldValue, 2)
+            testCase.verifyLength(eventData.NewValue, 3)
         end
 
         function testEveryElementOfStructBuiltArrayRaisesEvents(testCase)

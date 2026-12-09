@@ -457,12 +457,32 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
         %   attached here, as the constructor attaches them. Every type
         %   class inherits this method.
         %
+        %   A MAT file written by openMINDS_MATLAB 0.12.0 or earlier
+        %   stores a mixed type property as an array of sets holding one
+        %   instance each, and load restores that array. It is joined
+        %   into the one set the property holds before the listeners are
+        %   attached, so the repair raises no event.
+        %
         %   load passes a struct instead of the node when it cannot
         %   create the node from the saved values. The struct does not
         %   name the type of the node, so it is returned as it is.
 
             if isa(obj, "openminds.Node")
+                obj.joinLoadedMixedTypeArrays()
                 obj.listenForPropertyChanges()
+            end
+        end
+    end
+
+    methods (Access = private) % Loading from a MAT file
+        function joinLoadedMixedTypeArrays(obj)
+            propertyNames = [ ...
+                fieldnames(obj.LINKED_PROPERTIES); fieldnames(obj.EMBEDDED_PROPERTIES)];
+            for i = 1:numel(propertyNames)
+                value = obj.(propertyNames{i});
+                if openminds.utility.isMixedInstance(value) && builtin('numel', value) ~= 1
+                    obj.(propertyNames{i}) = openminds.base.MixedTypeSet.joinArray(value);
+                end
             end
         end
     end
