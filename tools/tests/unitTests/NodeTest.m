@@ -47,7 +47,7 @@ classdef NodeTest < matlab.unittest.TestCase
                     "Indexing a linked property with values of different types did not throw an error.")
             catch ME
                 testCase.assertEqual(ME.identifier, ...
-                    'openMINDS:Node:HeterogeneousLinkedValues')
+                    'openMINDS:Node:HeterogeneousPropertyValues')
                 testCase.assertNotEmpty(ME.cause, ...
                     "The error does not carry the concatenation error as its cause.")
                 testCase.verifyEqual(ME.cause{1}.identifier, 'MATLAB:UnableToConvert')
