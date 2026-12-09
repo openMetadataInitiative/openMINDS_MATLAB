@@ -730,11 +730,12 @@ end
 function tf = holdsSameInstances(oldValue, newValue)
 % Whether two linked property values hold the same instances, compared
 % by handle identity, so that a change inside an instance does not
-% count as the property changing.
+% count as the property changing. Two values holding no instance hold
+% the same instances.
 
     oldInstances = instancesOf(oldValue);
     newInstances = instancesOf(newValue);
-    tf = ~isempty(oldInstances) && numel(oldInstances) == numel(newInstances) ...
+    tf = numel(oldInstances) == numel(newInstances) ...
         && all(cellfun(@(a, b) a == b, oldInstances, newInstances));
 end
 

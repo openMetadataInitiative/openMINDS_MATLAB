@@ -265,6 +265,27 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifySameHandle(eventData.IsPropertyOf, contribution)
         end
 
+        function testEmptyAssignedToEmptyLinkedPropertyRaisesNoEvent(testCase)
+            contribution = openminds.core.Contribution();
+            received = testCase.listenTo(contribution, 'PropertyWithLinkedInstanceChanged');
+
+            contribution.contributor = [];
+
+            testCase.verifyEmpty(received())
+        end
+
+        function testClearingLinkedPropertyRaisesEvent(testCase)
+            contribution = testCase.contributionWith(testCase.twoPersons());
+            received = testCase.listenTo(contribution, 'PropertyWithLinkedInstanceChanged');
+
+            contribution.contributor = [];
+
+            eventData = received();
+            testCase.assertNotEmpty(eventData)
+            testCase.verifyLength(eventData.OldValue, 2)
+            testCase.verifyEmpty(eventData.NewValue)
+        end
+
         function testAssignmentThroughLinkReportedByLinkedInstance(testCase)
             person = openminds.core.Person("givenName", "Ada");
             contribution = testCase.contributionWith(person);
