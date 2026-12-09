@@ -91,9 +91,14 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
         % of this instance was assigned.
         %
         %   Raised only when the property comes to hold other instances.
-        %   An assignment made through it to a linked instance, such as
-        %   dataset.author.givenName = "...", is raised as InstanceChanged
-        %   by that linked instance, not by this one.
+        %   An assignment made through it to an instance it holds, linked
+        %   or embedded, raises InstanceChanged on that instance only, and
+        %   no event on this one. This holds for an embedded instance too,
+        %   although it is part of this node and serialized with it:
+        %   datasetVersion.author.givenName = "..." and
+        %   datasetVersion.copyright.year = "..." are both raised by the
+        %   instance they change. To follow such edits, listen to the
+        %   linked or embedded instances.
         %
         %   Carries the same four properties as InstanceChanged, with
         %   IsLinkedProperty true.
@@ -481,11 +486,11 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
             oldValue = obj.ValueBeforeAssignment;
             obj.ValueBeforeAssignment = [];
 
-            % An assignment through a linked property, such as
-            % dataset.author.givenName = x, changes the linked instance and
-            % then assigns the same instances back to the property. The
-            % linked instance raises its own event for that; this one is
-            % for the property coming to hold other instances.
+            % An assignment through a linked or embedded property, such as
+            % dataset.author.givenName = x, changes the instance it holds
+            % and then assigns the same instances back to the property.
+            % That instance raises its own event for the change; this one
+            % is for the property coming to hold other instances.
             if isLinkedProperty && holdsSameInstances(oldValue, newValue)
                 return
             end
