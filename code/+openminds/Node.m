@@ -26,6 +26,13 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
 %       PropertyWithLinkedInstanceChanged - a linked or embedded property
 %                                           was assigned
 %
+%       An element that MATLAB fills in when it grows an array, such as
+%       p(1:4) after p(1,5) = openminds.core.Person(), is made from one
+%       default instance without running the constructor for each
+%       element: all but the first of them raise neither event, and they
+%       share one id. Construct each element instead, or create the array
+%       from a struct array.
+%
 %   See also openminds.Collection, openminds.introspection.MetaType
 
 % Todo:
@@ -129,8 +136,12 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
                 end
                 obj.IsReference = isReference;
             else
-                if ~isscalar(instance) % Preallocate object array
-                    obj(1, numel(instance)) = feval( class(obj) );
+                % Each element is constructed on its own. Growing the array
+                % in one step would fill the elements in between with copies
+                % of one default object, and a copy has neither the change
+                % listeners nor an id of its own.
+                for i = 2:numel(instance)
+                    obj(i) = feval(class(obj)); %#ok<AGROW>
                 end
                 for i = 1:numel( instance )
                     % Todo: Separate method to handle reference structure.

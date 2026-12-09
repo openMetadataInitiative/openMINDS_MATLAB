@@ -275,6 +275,24 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifySameHandle(eventData.NewValue(1), organization)
         end
 
+        function testEveryElementOfStructBuiltArrayRaisesEvents(testCase)
+            % Four elements, so that the array holds more than one element
+            % between the first and the last.
+            persons = openminds.core.Person(struct("givenName", {"A", "B", "C", "D"}));
+            received = cell(1, numel(persons));
+            for i = 1:numel(persons)
+                received{i} = testCase.listenTo(persons(i), 'InstanceChanged');
+            end
+
+            for i = 1:numel(persons)
+                persons(i).familyName = "Changed";
+            end
+
+            for i = 1:numel(persons)
+                testCase.verifyNotEmpty(received{i}(), sprintf("No event from element %d", i))
+            end
+        end
+
         function testNoEventWithoutListenerLeavesNoTrace(testCase)
             % Assigning with nobody listening must be silent and must not
             % record a stale old value for a later listener to report.
