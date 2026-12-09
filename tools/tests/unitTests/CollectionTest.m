@@ -686,10 +686,7 @@ classdef CollectionTest < matlab.unittest.TestCase
             % instances and is refused. Controlled instances are kept
             % out of the collection here so the serializer finds a link
             % the store did not flatten.
-            original = openminds.getpref('AddControlledInstanceToCollection');
-            testCase.addTeardown(@() openminds.setpref( ...
-                'AddControlledInstanceToCollection', original));
-            openminds.setpref('AddControlledInstanceToCollection', false);
+            testCase.setControlledInstancePreference(false)
 
             subject = openminds.core.Subject();
             subject.species = ommtest.helper.controlledInstance( ...
