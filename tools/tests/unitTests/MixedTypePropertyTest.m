@@ -235,6 +235,22 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifyEqual(eventData.NewValue, "Grace")
         end
 
+        function testAssignmentThroughEmbeddingReportedByEmbeddedInstance(testCase)
+            copyright = openminds.core.Copyright("year", "2023");
+            datasetVersion = openminds.core.DatasetVersion("copyright", copyright);
+            receivedByParent = testCase.listenTo(datasetVersion, 'PropertyWithLinkedInstanceChanged');
+            receivedByParentAsPlain = testCase.listenTo(datasetVersion, 'InstanceChanged');
+            receivedByCopyright = testCase.listenTo(copyright, 'InstanceChanged');
+
+            datasetVersion.copyright.year = "2024";
+
+            testCase.verifyEmpty(receivedByParent())
+            testCase.verifyEmpty(receivedByParentAsPlain())
+            eventData = receivedByCopyright();
+            testCase.assertNotEmpty(eventData)
+            testCase.verifyEqual(eventData.NewValue, "2024")
+        end
+
         function testNoEventWithoutListenerLeavesNoTrace(testCase)
             % Assigning with nobody listening must be silent and must not
             % record a stale old value for a later listener to report.
