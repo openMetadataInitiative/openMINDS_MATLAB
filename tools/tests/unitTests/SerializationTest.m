@@ -304,5 +304,34 @@ classdef SerializationTest < matlab.unittest.TestCase
                 regexptranslate('escape', schemaName));
             testCase.verifyMatches(expanded, expandedKeyPattern)
         end
+
+        function testEmbeddedRenamedPropertyIsWrittenUnderSchemaName(testCase)
+        % An embedded value is written under the property names of its own
+        % type. No schema of the current model embeds a type with a
+        % renamed property, so the document is built by hand: one embedded
+        % value held alone and one held in a list.
+
+            [instance, propertyName, schemaName] = instanceWithRenamedProperty();
+            testCase.assumeNotEmpty(instance, ...
+                'This model version has no property the schema names differently.')
+
+            embeddedDocument = struct("at_type", instance.X_TYPE);
+            embeddedDocument.(propertyName) = struct("value", 2.5);
+
+            document = struct( ...
+                "at_id", "https://example.org/container", ...
+                "at_type", openminds.core.DatasetVersion().X_TYPE, ...
+                "single", embeddedDocument, ...
+                "list", {{embeddedDocument}});
+
+            serializer = ommtest.helper.DocumentJsonLdSerializer();
+            jsonText = string(serializer.serializeDocuments({document}));
+
+            schemaKeyCount = count(jsonText, sprintf('"%s":', schemaName));
+            testCase.verifyEqual(schemaKeyCount, 2, ...
+                'Both embedded values should carry the schema name.')
+            testCase.verifyEmpty(strfind(jsonText, sprintf('"%s"', propertyName)), ...
+                'The name the type declares must not appear in the document.')
+        end
     end
 end
