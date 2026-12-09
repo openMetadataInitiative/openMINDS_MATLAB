@@ -1,4 +1,4 @@
-classdef UntypedLinkNodeFixture < openminds.Node
+classdef (Sealed) UntypedLinkNodeFixture < openminds.Node
 %UntypedLinkNodeFixture A node whose linked property accepts any type
 %
 %   Exists only to exercise indexing across an array of nodes. Every
@@ -27,12 +27,6 @@ classdef UntypedLinkNodeFixture < openminds.Node
             end
             nvPairs = namedargs2cell(propValues);
             obj@openminds.Node(struct.empty, nvPairs{:})
-        end
-    end
-
-    methods (Access = protected)
-        function str = getDisplayLabel(~)
-            str = "untyped link node";
         end
     end
 end
