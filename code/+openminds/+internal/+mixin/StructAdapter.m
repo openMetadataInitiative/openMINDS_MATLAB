@@ -133,7 +133,6 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                     instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
                     if ~isempty(instances)
                         obj(i).(propertyNames{iProp}) = instances;
-                        isStructCell(iProp) = true;
                     else
                         isStructCell(iProp) = false;
                     end
