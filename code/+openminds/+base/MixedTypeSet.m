@@ -20,6 +20,15 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
 %   instances share a type. Reading a property through an empty set is an
 %   error, and [set.name] on an empty set gives [].
 %
+%   Concatenating a set with instances or other sets, as [set, instance]
+%   or [instance, set], gives a set of the class of the first set among
+%   the operands, holding the instances in order. ismember and isequal
+%   look inside a set only when the set is the first argument:
+%   ismember(set, instances) and isequal(set, instance) compare the
+%   instances it holds, while ismember(instance, set) and
+%   isequal(instance, set) use the methods of the instance, which treat
+%   the set as a value of another class.
+%
 %   Properties:
 %       Instances     - Hidden. The instances held, as a cell array
 %       ALLOWED_TYPES - Constant. The types the property accepts

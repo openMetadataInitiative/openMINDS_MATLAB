@@ -433,6 +433,28 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
         
     end
 
+    methods (Hidden) % Concatenation with a mixed type set
+        % MATLAB calls the concatenation method of the leftmost object, so
+        % [instance, set] arrives here rather than at the set. When any
+        % operand is a set the result is a set, as for [set, instance].
+
+        function result = horzcat(varargin)
+            if any(cellfun(@isMixedTypeSet, varargin))
+                result = joinIntoSet(varargin);
+            else
+                result = builtin('horzcat', varargin{:});
+            end
+        end
+
+        function result = vertcat(varargin)
+            if any(cellfun(@isMixedTypeSet, varargin))
+                result = joinIntoSet(varargin);
+            else
+                result = builtin('vertcat', varargin{:});
+            end
+        end
+    end
+
     methods (Hidden) % Todo: remove?
         function str = char(obj)
             str = obj.getDisplayLabel();
@@ -725,6 +747,19 @@ function [name, value, isReference] = extractIsReference(name, value)
                 'Give IsReference=true together with an id and no other property.'])
         end
     end
+end
+
+function tf = isMixedTypeSet(value)
+    tf = isa(value, 'openminds.base.MixedTypeSet');
+end
+
+function joined = joinIntoSet(operands)
+% The operands, in order, as one set of the class of the first set among
+% them. The set constructor validates each instance against the types
+% that set allows.
+
+    firstSet = operands{find(cellfun(@isMixedTypeSet, operands), 1)};
+    joined = feval(class(firstSet), operands);
 end
 
 function tf = holdsSameInstances(oldValue, newValue)

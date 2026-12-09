@@ -112,6 +112,28 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifyLength(contribution.contributor, 3)
         end
 
+        function testConcatenatingInstanceAndSet(testCase)
+            contribution = testCase.contributionWith(testCase.twoPersons());
+            organization = openminds.core.Organization("name", "Bletchley Park");
+
+            joined = [organization, contribution.contributor];
+            testCase.verifyTrue(openminds.utility.isMixedInstance(joined))
+            testCase.verifyLength(joined, 3)
+            testCase.verifyClass(joined(1), testCase.OrganizationClass)
+            testCase.verifyEqual(joined(3).givenName, "Alan")
+
+            joined = [organization; contribution.contributor];
+            testCase.verifyLength(joined, 3)
+            testCase.verifyClass(joined(1), testCase.OrganizationClass)
+        end
+
+        function testConcatenatingInstancesStaysAnArray(testCase)
+            persons = testCase.twoPersons();
+
+            testCase.verifyClass([persons(1), persons(2)], testCase.PersonClass)
+            testCase.verifySize([persons; persons], [2, 2])
+        end
+
         function testAssignmentThroughElementReachesInstance(testCase)
             persons = testCase.twoPersons();
             contribution = testCase.contributionWith(persons);
