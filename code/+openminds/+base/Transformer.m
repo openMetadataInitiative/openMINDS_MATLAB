@@ -59,7 +59,8 @@ classdef (Abstract) Transformer < openminds.internal.graph.TraversalCore
 %   ---------------------
 %       endNode             finish a node once its children are composed
 %       representRevisit    represent a node met again inside its own subtree
-%       representReference  represent a reference whose type is not known
+%       representReference  represent a reference of unknown type passed
+%                           to transform
 %       setPropertyValue    place a property's values into the result
 %
 %   See also openminds.base.Visitor, openminds.Node
@@ -125,6 +126,13 @@ classdef (Abstract) Transformer < openminds.internal.graph.TraversalCore
 
         function result = representReference(~, node)
         % representReference - Representation of a reference of unknown type
+        %
+        %   Applies only where transform is called on such a reference:
+        %   as a root, or from doForLinkedEdge or doForEmbeddedEdge if the
+        %   subclass transforms the children there. openminds.base.Serializer
+        %   meets one here only as an embedded child, because it writes
+        %   linked children with createReferences and refuses a reference
+        %   of unknown type as a root.
             result = struct('at_id', node.id);
         end
 
