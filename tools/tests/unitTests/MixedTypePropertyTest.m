@@ -1,6 +1,6 @@
 classdef MixedTypePropertyTest < matlab.unittest.TestCase
-% MixedTypePropertyTest - How a mixed type property reads, takes assignments
-% and raises change events, without indexing overrides on Node
+% MixedTypePropertyTest - How a mixed type property reads, displays, takes
+% assignments and raises change events
 %
 %   A property that allows several types holds a mixed type set. Indexing
 %   the set hands out the instances themselves, as one array when they
