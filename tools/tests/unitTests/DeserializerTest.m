@@ -180,10 +180,48 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyEmpty(instances{1}.contribution(2).type)
         end
 
+        function testLinkedListWithUnlikeElementsIsRead(testCase)
+        % A list of links whose elements carry different keys decodes to
+        % a cell of structs. Each link must still be wired to its node.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"awardTitle": "First award"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-2", "@type": "%sFunding", ', ...
+                    '"awardTitle": "Second award"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "unlike", ', ...
+                    '"funding": [{"@id": "_:funding-1"}, {"@id": "_:funding-2", "@type": "%sFunding"}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+            dataset = DeserializerTest.findByClass(instances, 'openminds.core.products.DatasetVersion');
+
+            testCase.assertNotEmpty(dataset)
+            testCase.assertNumElements(dataset.funding, 2)
+            testCase.verifyEqual(dataset.funding(1).awardTitle, "First award")
+            testCase.verifyEqual(dataset.funding(2).awardTitle, "Second award")
+        end
+
+        function testConstructorReadsCellOfStructs(testCase)
+        % A struct whose list property holds a cell of structs, as
+        % jsondecode gives for unlike elements, builds an array.
+
+            first = struct("type", struct("at_id", ...
+                "https://openminds.om-i.org/instances/contributionType/acquisition"));
+            second = struct();
+
+            dataset = openminds.core.DatasetVersion(struct("contribution", {{first; second}}));
+
+            testCase.verifyClass(dataset.contribution, 'openminds.core.actors.Contribution')
+            testCase.verifySize(dataset.contribution, [1, 2])
+        end
+
         function testEmbeddedMixedTypeListWithUnlikeElementsIsRead(testCase)
         % A list of embedded values of different types decodes to a cell
         % of structs. The property is declared with a mixed-type class,
         % which builds each element into an instance of its own type.
+        % This guards that path, which fromStruct leaves to the
+        % mixed-type class.
 
             document = DeserializerTest.collectionDocument(sprintf( ...
                 ['{"@id": "_:analysis-1", "@type": "%sDataAnalysis", "lookupLabel": "unlike", ', ...
