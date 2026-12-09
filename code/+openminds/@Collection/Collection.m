@@ -683,15 +683,16 @@ classdef Collection < handle
 
             if isempty(libraryInstance)
                 obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceNotFound', ...
-                    ['The controlled instance "%s" could not be taken from ', ...
-                    'the instance library, so the link is kept as a ', ...
-                    'reference.'], identifier)
+                    ['The instance library has no instance with the identifier ', ...
+                    '"%s", so the link is kept as a reference to a node that ', ...
+                    'is not in the collection.'], identifier)
             elseif ~isa(libraryInstance, class(reference))
                 % The IRI names an instance of another type, which the
                 % linking property may not allow.
                 obj.warnOnce(identifier, 'openMINDS:Collection:ControlledInstanceTypeMismatch', ...
                     ['The instance library has "%s" as an instance of %s, ', ...
-                    'not of %s, so the link is kept as a reference.'], ...
+                    'not of %s, so the link is kept as a reference to a node ', ...
+                    'that is not in the collection.'], ...
                     identifier, class(libraryInstance), class(reference))
                 libraryInstance = [];
             elseif ~strcmp(libraryInstance.id, identifier)
@@ -805,12 +806,12 @@ classdef Collection < handle
     end
 end
 
-function [instance, isInLibrary] = getLibraryInstance(identifier)
-%getLibraryInstance - The controlled instance with an identifier, taken from the instance library
-%   Returns isInLibrary as false, and instance as [], when the library has
-%   no instance for the identifier: the IRI names no type, names a type
-%   with no library instances, or names an instance the library does not
-%   have. Any other error is rethrown.
+function instance = getLibraryInstance(identifier)
+%getLibraryInstance - The instance with an identifier, taken from the instance library
+%   Returns [] when the library has no instance for the identifier: its
+%   type segment resolves to no openMINDS type, the type has no library
+%   instances, or the library has no instance of the type with that name.
+%   Any other error is rethrown.
 %
 %   Constructing a controlled term whose name the library does not have
 %   gives a term with a blank-node identifier and the warning
@@ -823,7 +824,6 @@ function [instance, isInLibrary] = getLibraryInstance(identifier)
         "openMINDS:HasControlledInstance:UnknownInstanceName"];
 
     instance = [];
-    isInLibrary = false;
 
     warningState = warning("off", "openMINDS:ControlledTerm:UnknownInstanceName");
     restoreWarning = onCleanup(@() warning(warningState));
@@ -845,6 +845,5 @@ function [instance, isInLibrary] = getLibraryInstance(identifier)
 
     if ~startsWith(libraryInstance.id, "_:")
         instance = libraryInstance;
-        isInLibrary = true;
     end
 end
