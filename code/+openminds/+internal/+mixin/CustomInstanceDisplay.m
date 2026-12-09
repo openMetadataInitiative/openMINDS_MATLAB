@@ -5,7 +5,6 @@ classdef CustomInstanceDisplay < handle & matlab.mixin.CustomDisplay & ...
 %
 %   Known subclasses:
 %       - openminds.Node
-%       - openminds.base.MixedTypeSet
 
 % Todo:
 %  [ ] Add displayEmptyObject, displayScalarObject, displayNonScalarObject
