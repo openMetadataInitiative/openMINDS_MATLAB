@@ -288,7 +288,7 @@ classdef (Abstract) Serializer < openminds.base.Transformer
                 values{i} = obj.transform(children{i});
                 % A reference of unknown type in an embedded position has
                 % nothing but its identifier, which therefore stays.
-                if isfield(values{i}, 'at_id') && ~isUntypedReference(children{i})
+                if isfield(values{i}, 'at_id') && openminds.interface.LinkResolver.isTypeKnown(children{i})
                     values{i} = rmfield(values{i}, 'at_id');
                 end
             end
@@ -392,9 +392,4 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             assert(endsWith(iri, '/'), 'Vocabulary IRI should end with "/"')
         end
     end
-end
-
-function tf = isUntypedReference(node)
-% A reference whose type is not known: an identifier and nothing else.
-    tf = node.isReference() && ~openminds.interface.LinkResolver.isTypeKnown(node);
 end

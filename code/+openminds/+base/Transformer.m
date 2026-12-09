@@ -60,7 +60,7 @@ classdef (Abstract) Transformer < openminds.internal.graph.TraversalCore
 %       endNode             finish a node once its children are composed
 %       representRevisit    represent a node met again inside its own subtree
 %       representReference  represent a reference whose type is not known
-%       setPropertyValue  place a property's values into the result
+%       setPropertyValue    place a property's values into the result
 %
 %   See also openminds.base.Visitor, openminds.Node
 
@@ -78,7 +78,7 @@ classdef (Abstract) Transformer < openminds.internal.graph.TraversalCore
                 result = obj.representRevisit(node);
                 return
             end
-            if node.isReference() && ~openminds.interface.LinkResolver.isTypeKnown(node)
+            if ~openminds.interface.LinkResolver.isTypeKnown(node)
                 % A reference whose type is not known stands for a node
                 % that is not here and has nothing but its identifier: no
                 % properties to walk, and no type to ask about. A
