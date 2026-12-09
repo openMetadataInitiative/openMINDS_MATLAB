@@ -435,6 +435,27 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
         ValueBeforeAssignment
     end
 
+    methods (Static, Hidden) % Loading from a MAT file
+        function obj = loadobj(obj)
+        % loadobj - Attach the change listeners to a node loaded from a MAT file
+        %
+        %   load does not call the constructor of a class that is not
+        %   ConstructOnLoad, and listeners are not saved with an object,
+        %   so the listeners that raise
+        %   InstanceChanged and PropertyWithLinkedInstanceChanged are
+        %   attached here, as the constructor attaches them. Every type
+        %   class inherits this method.
+        %
+        %   load passes a struct instead of the node when it cannot
+        %   create the node from the saved values. The struct does not
+        %   name the type of the node, so it is returned as it is.
+
+            if isa(obj, "openminds.Node")
+                obj.listenForPropertyChanges()
+            end
+        end
+    end
+
     methods (Access = private) % Change events
         function listenForPropertyChanges(obj)
         % listenForPropertyChanges - Raise a change event when a property

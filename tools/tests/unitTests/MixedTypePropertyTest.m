@@ -251,6 +251,30 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             testCase.verifyEqual(eventData.NewValue, "2024")
         end
 
+        function testInstanceChangedAfterLoadingFromMatFile(testCase)
+            person = testCase.saveAndLoad(openminds.core.Person("givenName", "Ada"));
+            received = testCase.listenTo(person, 'InstanceChanged');
+
+            person.givenName = "Grace";
+
+            eventData = received();
+            testCase.assertNotEmpty(eventData)
+            testCase.verifyEqual(eventData.OldValue, "Ada")
+            testCase.verifyEqual(eventData.NewValue, "Grace")
+        end
+
+        function testLinkedPropertyChangedAfterLoadingFromMatFile(testCase)
+            contribution = testCase.saveAndLoad(testCase.contributionWith(testCase.twoPersons()));
+            received = testCase.listenTo(contribution, 'PropertyWithLinkedInstanceChanged');
+            organization = openminds.core.Organization("name", "Bletchley Park");
+
+            contribution.contributor = organization;
+
+            eventData = received();
+            testCase.assertNotEmpty(eventData)
+            testCase.verifySameHandle(eventData.NewValue(1), organization)
+        end
+
         function testNoEventWithoutListenerLeavesNoTrace(testCase)
             % Assigning with nobody listening must be silent and must not
             % record a stale old value for a later listener to report.
@@ -279,6 +303,15 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
             instances = { ...
                 openminds.core.Person("givenName", "Ada", "familyName", "Lovelace"), ...
                 openminds.core.Organization("name", "Bletchley Park")};
+        end
+
+        function loadedNode = saveAndLoad(testCase, node)
+        % saveAndLoad - The node as load returns it from a MAT file
+            folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
+            filePath = fullfile(folder, "node.mat");
+            save(filePath, "node")
+            loaded = load(filePath, "node");
+            loadedNode = loaded.node;
         end
 
         function received = listenTo(~, node, eventName)
