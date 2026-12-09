@@ -130,11 +130,7 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
             end
             instances = obj.Instances;
             for i = 1:numel(instances)
-                if isa(instances{i}, 'openminds.internal.MixedTypeReference')
-                    instances{i} = instances{i}.resolve("NumLinksToResolve", options.NumLinksToResolve);
-                else
-                    instances{i}.resolve("NumLinksToResolve", options.NumLinksToResolve)
-                end
+                instances{i} = instances{i}.resolve("NumLinksToResolve", options.NumLinksToResolve);
             end
         end
 
