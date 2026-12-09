@@ -197,17 +197,18 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
             end
         end
 
-        function tf = isequal(obj, other)
-        % isequal - Whether two sets hold equal instances, or a set of one
-        % holds an instance equal to other
+        function tf = isequal(varargin)
+        % isequal - Whether all arguments are equal, comparing the
+        % instances a set holds
+        %
+        %   Two sets are equal when they are of the same class and hold
+        %   equal instances in the same order. A set and a value that is
+        %   not a set are equal when the set holds one instance, equal to
+        %   the value.
 
-            if isa(other, 'openminds.base.MixedTypeSet')
-                tf = strcmp(class(obj), class(other)) ...
-                    && isequal(obj.Instances, other.Instances);
-            elseif isscalar(obj.Instances)
-                tf = isequal(obj.Instances{1}, other);
-            else
-                tf = false;
+            tf = true;
+            for i = 2:numel(varargin)
+                tf = tf && isEqualPair(varargin{1}, varargin{i});
             end
         end
 
@@ -706,6 +707,21 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
             % Each element is annotated on its own line.
             annotation = '';
         end
+    end
+end
+
+function tf = isEqualPair(first, second)
+    isFirstSet = isa(first, 'openminds.base.MixedTypeSet');
+    isSecondSet = isa(second, 'openminds.base.MixedTypeSet');
+    if isFirstSet && isSecondSet
+        tf = strcmp(class(first), class(second)) ...
+            && isequal(first.Instances, second.Instances);
+    elseif isFirstSet
+        tf = isscalar(first.Instances) && isequal(first.Instances{1}, second);
+    elseif isSecondSet
+        tf = isscalar(second.Instances) && isequal(first, second.Instances{1});
+    else
+        tf = isequal(first, second);
     end
 end
 

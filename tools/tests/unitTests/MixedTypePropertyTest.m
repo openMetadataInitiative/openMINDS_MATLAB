@@ -209,6 +209,18 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Comparing
+        function testIsequalComparesEveryArgument(testCase)
+            person = openminds.core.Person("givenName", "Ada");
+            other = openminds.core.Person("givenName", "Alan");
+            contributors = testCase.contributionWith(person).contributor;
+
+            testCase.verifyTrue(isequal(contributors, person, contributors))
+            testCase.verifyFalse(isequal(contributors, person, other))
+            testCase.verifyTrue(isequal(contributors, contributors))
+        end
+    end
+
     methods (Test) % Display
         function testListOfReferencesDisplaysTheirIdentifiers(testCase)
             contribution = testCase.contributionWith({ ...
