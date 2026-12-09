@@ -186,11 +186,11 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
             end
 
             className = metaProperty.Validation.Class.Name;
-            if ~ismember('openminds.Node', superclasses(className))
+            if ~ismember("openminds.Node", superclasses(className))
                 return
             end
 
-            built = cellfun(@(s) feval(className, s), structs, 'UniformOutput', false);
+            built = cellfun(@(s) feval(className, s), structs, UniformOutput=false);
             instances = [built{:}];
         end
     end
