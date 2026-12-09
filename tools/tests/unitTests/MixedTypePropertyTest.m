@@ -68,6 +68,14 @@ classdef MixedTypePropertyTest < matlab.unittest.TestCase
                 "https://doi.org/10.1234/abc")
         end
 
+        function testReadingThroughEmptyPropertyIsRefused(testCase)
+            contribution = openminds.core.Contribution();
+
+            testCase.verifyError(@() readGivenNameThrough(contribution), ...
+                'openMINDS:MixedTypeSet:ReadingFromEmptyList')
+            testCase.verifyEmpty([contribution.contributor.givenName])
+        end
+
         function testForLoopYieldsInstances(testCase)
             contribution = testCase.contributionWith(testCase.personAndOrganization());
 
@@ -436,6 +444,10 @@ end
 
 function assignAt(contribution, index, instance)
     contribution.contributor(index) = instance;
+end
+
+function givenName = readGivenNameThrough(contribution)
+    givenName = contribution.contributor.givenName;
 end
 
 function assignIdentifierThrough(datasetVersion, identifier)

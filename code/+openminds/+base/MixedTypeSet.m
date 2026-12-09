@@ -12,6 +12,14 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
 %   reads and writes like an array of its instances. The set itself shows
 %   only in class(set).
 %
+%   Dot indexing reaches the instances as it reaches the elements of an
+%   array: set.name on a set of several instances gives one value per
+%   instance, and indexing deeper is refused. A method called with dot
+%   syntax, set.method(), therefore works on a set of one instance only;
+%   call it on one instance, set(i).method(), or on set(:) when the
+%   instances share a type. Reading a property through an empty set is an
+%   error, and [set.name] on an empty set gives [].
+%
 %   Properties:
 %       Instances     - Hidden. The instances held, as a cell array
 %       ALLOWED_TYPES - Constant. The types the property accepts
@@ -265,7 +273,15 @@ classdef (Abstract) MixedTypeSet < matlab.mixin.indexing.RedefinesParen & ...
 
     methods (Access = protected) % Dot indexing forwards to the instances
         function varargout = dotReference(obj, indexOp)
-            if isscalar(obj.Instances)
+            if isempty(obj.Instances) && nargout > 0
+                % [set.name] on an empty set asks for no value and gives [],
+                % as for an empty array. Asking for a value is an error.
+                error('openMINDS:MixedTypeSet:ReadingFromEmptyList', ...
+                    ['Cannot read "%s" because the property holds no instance. ', ...
+                    'Check isempty first, or assign an instance of one of these ', ...
+                    'types to the property: %s.'], ...
+                    indexOp(1).Name, strjoin(obj.ALLOWED_TYPES, ', '))
+            elseif isscalar(obj.Instances)
                 [varargout{1:nargout}] = obj.Instances{1}.(indexOp);
             else
                 % A list yields one value per instance, as an array does.
