@@ -1,6 +1,22 @@
 classdef PropertyValidatorTest < matlab.unittest.TestCase
     % PropertyValidatorTest - Unit tests for property validator functions
     
+    properties (TestParameter)
+        % ValidDateTimeValue - Values mustBeScalarDateTimeOrText passes
+        ValidDateTimeValue = struct( ...
+            "scalarDatetime", datetime(2024, 3, 5), ...
+            "emptyDatetime", datetime.empty(1, 0), ...
+            "dateTimeString", "2023-02-07T16:00:00+00:00", ...
+            "dateChar", '2024-03-05')
+
+        % InvalidDateTimeValue - Values mustBeScalarDateTimeOrText refuses
+        InvalidDateTimeValue = struct( ...
+            "datetimeArray", [datetime(2024, 3, 5), datetime(2024, 3, 6)], ...
+            "stringArray", ["2024-03-05", "2024-03-06"], ...
+            "cellOfChar", {{'2024-03-05'}}, ...
+            "number", 20240305)
+    end
+
     methods (Test)
         function testMustBeListOfUniqueItemsForMixedTypes(testCase)
             import openminds.internal.mixedtype.organization.DigitalIdentifier
@@ -153,19 +169,13 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 'OPENMINDS_MATLAB:PropertyValidators:InvalidTime')
         end
 
-        function testMustBeScalarDateTimeOrText(testCase)
-            % One datetime, no datetime, or the text of one date passes
-            mustBeScalarDateTimeOrText(datetime(2024, 3, 5))
-            mustBeScalarDateTimeOrText(datetime.empty(1, 0))
-            mustBeScalarDateTimeOrText("2023-02-07T16:00:00+00:00")
-            mustBeScalarDateTimeOrText('2024-03-05')
+        function testMustBeScalarDateTimeOrTextPasses(testCase, ValidDateTimeValue)
+            testCase.verifyWarningFree(@() mustBeScalarDateTimeOrText(ValidDateTimeValue))
+        end
 
-            invalidValues = {[datetime(2024, 3, 5), datetime(2024, 3, 6)], ...
-                ["2024-03-05", "2024-03-06"], {'2024-03-05'}, 20240305};
-            for i = 1:numel(invalidValues)
-                testCase.verifyError(@() mustBeScalarDateTimeOrText(invalidValues{i}), ...
-                    'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
-            end
+        function testMustBeScalarDateTimeOrTextRefuses(testCase, InvalidDateTimeValue)
+            testCase.verifyError(@() mustBeScalarDateTimeOrText(InvalidDateTimeValue), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
         end
 
         function testMustBeValidDateReadsText(testCase)
