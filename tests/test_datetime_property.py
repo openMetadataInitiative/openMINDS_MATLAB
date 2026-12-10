@@ -77,7 +77,7 @@ class DatetimePropertyTest(unittest.TestCase):
         generated = self.generate({"type": "string", "_formats": ["date"]})
         self.assertEqual(
             self.declaration(generated),
-            f"(1,:)  ... {{mustBeDateTimeOrText({PROPERTY_NAME}), "
+            f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME}), "
             f"mustBeValidDate({PROPERTY_NAME})}} = datetime.empty(1,0)",
         )
 
@@ -85,7 +85,7 @@ class DatetimePropertyTest(unittest.TestCase):
         generated = self.generate({"type": "string", "_formats": ["date-time", "time"]})
         self.assertEqual(
             self.declaration(generated),
-            f"(1,:)  ... {{mustBeDateTimeOrText({PROPERTY_NAME}), "
+            f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME}), "
             f"mustBeValidTime({PROPERTY_NAME})}} = datetime.empty(1,0)",
         )
 
