@@ -69,7 +69,7 @@ classdef DataAnalysis < openminds.Node
 
         % Enter the date and/or time on when this activity ended, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         endTime (1,:)  ...
-            {mustBeDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
 
         % Add the computational environment in which this computation was executed.
         environment (1,:) openminds.internal.mixedtype.dataanalysis.Environment ...
@@ -104,7 +104,7 @@ classdef DataAnalysis < openminds.Node
 
         % Enter the date and/or time on when this activity started, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         startTime (1,:)  ...
-            {mustBeDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
 
         % Add the agent that started this computation.
         startedBy (1,:) openminds.internal.mixedtype.dataanalysis.StartedBy ...

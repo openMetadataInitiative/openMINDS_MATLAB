@@ -80,7 +80,7 @@ classdef BrainAtlasVersion < openminds.Node
 
         % Enter the date of first publication of this brain atlas version.
         releaseDate (1,:)  ...
-            {mustBeDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Enter a descriptive short name for this brain atlas version.
         shortName (1,1) string

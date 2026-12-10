@@ -1,5 +1,5 @@
-function mustBeDateTimeOrText(value)
-% mustBeDateTimeOrText - Check that value is one date or date-time, as datetime or text
+function mustBeScalarDateTimeOrText(value)
+% mustBeScalarDateTimeOrText - Check that value is one date or date-time, as datetime or text
 %
 %   Passes a scalar or empty datetime, a string scalar, or a character
 %   vector. The generated type classes declare their date and date-time

@@ -75,7 +75,7 @@ classdef Book < openminds.Node
 
         % Enter the date on which this creative work was created, formatted as '2023-02-07'.
         creationDate (1,:)  ...
-            {mustBeDateTimeOrText(creationDate), mustBeValidDate(creationDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(creationDate), mustBeValidDate(creationDate)} = datetime.empty(1,0)
 
         % Add the globally unique and persistent digital identifier of this creative work.
         digitalIdentifier (1,:) openminds.internal.mixedtype.book.DigitalIdentifier ...
@@ -91,14 +91,14 @@ classdef Book < openminds.Node
 
         % Enter the date on which this creative work was last modified, formatted as '2023-02-07'.
         modificationDate (1,:)  ...
-            {mustBeDateTimeOrText(modificationDate), mustBeValidDate(modificationDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(modificationDate), mustBeValidDate(modificationDate)} = datetime.empty(1,0)
 
         % Enter the name (or title) of this creative work.
         name (1,1) string
 
         % Enter the date on which this creative work was published, formatted as '2023-02-07'.
         publicationDate (1,:)  ...
-            {mustBeDateTimeOrText(publicationDate), mustBeValidDate(publicationDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(publicationDate), mustBeValidDate(publicationDate)} = datetime.empty(1,0)
 
         % Add all licenses and available data usage agreements applicable to this creative work.
         usageCondition (1,:) openminds.internal.mixedtype.book.UsageCondition ...

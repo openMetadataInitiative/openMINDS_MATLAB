@@ -51,7 +51,7 @@ classdef ProtocolExecution < openminds.Node
 
         % Enter the time (e.g., '20:20:39+00:00') or datetime (e.g., '2018-11-13T20:20:39+00:00') of when the activity ended.
         endedAtTime (1,:)  ...
-            {mustBeDateTimeOrText(endedAtTime), mustBeValidTime(endedAtTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(endedAtTime), mustBeValidTime(endedAtTime)} = datetime.empty(1,0)
 
         % Add all inputs used by this activity.
         input (1,:) openminds.internal.mixedtype.protocolexecution.Input ...
@@ -82,7 +82,7 @@ classdef ProtocolExecution < openminds.Node
 
         % Enter the time (e.g., '20:20:39+00:00') or datetime (e.g., '2018-11-13T20:20:39+00:00') of when the activity started.
         startedAtTime (1,:)  ...
-            {mustBeDateTimeOrText(startedAtTime), mustBeValidTime(startedAtTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(startedAtTime), mustBeValidTime(startedAtTime)} = datetime.empty(1,0)
 
         % Add all study targets of this activity.
         studyTarget (1,:)  ...

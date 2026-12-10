@@ -31,7 +31,7 @@ classdef Comment < openminds.Node
 
         % Enter the date and time on which this comment was made, formatted as '2023-02-07T16:00:00+00:00'.
         timestamp (1,:)  ...
-            {mustBeDateTimeOrText(timestamp)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(timestamp)} = datetime.empty(1,0)
     end
 
     properties (Access = protected)

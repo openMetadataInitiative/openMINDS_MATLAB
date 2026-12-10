@@ -17,7 +17,7 @@ classdef Membership < openminds.Node
     properties
         % Enter the end date of this membership, formatted as 'YYYY-MM-DD'.
         endDate (1,:)  ...
-            {mustBeDateTimeOrText(endDate), mustBeValidDate(endDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(endDate), mustBeValidDate(endDate)} = datetime.empty(1,0)
 
         % Add the actor associated with this membership.
         member (1,:) openminds.internal.mixedtype.membership.Member ...
@@ -25,7 +25,7 @@ classdef Membership < openminds.Node
 
         % Enter the start date of this membership, formatted as 'YYYY-MM-DD'.
         startDate (1,:)  ...
-            {mustBeDateTimeOrText(startDate), mustBeValidDate(startDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(startDate), mustBeValidDate(startDate)} = datetime.empty(1,0)
     end
 
     properties (Access = protected)

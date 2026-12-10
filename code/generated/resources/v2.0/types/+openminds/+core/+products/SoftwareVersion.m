@@ -209,7 +209,7 @@ classdef SoftwareVersion < openminds.Node
 
         % Enter the date (actual or intended) of the first broadcast/publication of this research product version.
         releaseDate (1,:)  ...
-            {mustBeDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Add the file repository of this research product version.
         repository (1,:) openminds.core.data.FileRepository ...

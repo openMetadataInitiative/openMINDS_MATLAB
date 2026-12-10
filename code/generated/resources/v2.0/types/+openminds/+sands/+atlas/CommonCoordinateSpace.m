@@ -77,7 +77,7 @@ classdef CommonCoordinateSpace < openminds.Node
 
         % Enter the date of first publication of this common coordinate space.
         releaseDate (1,:)  ...
-            {mustBeDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Enter a descriptive short name for this common coordinate space.
         shortName (1,1) string

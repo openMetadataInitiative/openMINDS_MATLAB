@@ -120,7 +120,7 @@ classdef MetaType < handle
         % hasScalarValidator - Check for a validator that allows one value
         %
         %   mustBeScalarOrEmpty restricts most properties. A date or
-        %   date-time property is restricted by mustBeDateTimeOrText
+        %   date-time property is restricted by mustBeScalarDateTimeOrText
         %   instead, which also accepts the text of one date.
 
             tf = false;
@@ -130,7 +130,7 @@ classdef MetaType < handle
 
             validatorFunctions = metaProperty.Validation.ValidatorFunctions;
             tf = any( cellfun(@(c) contains(func2str(c), ...
-                ["mustBeScalarOrEmpty", "mustBeDateTimeOrText"]), validatorFunctions) );
+                ["mustBeScalarOrEmpty", "mustBeScalarDateTimeOrText"]), validatorFunctions) );
         end
 
         function tf = hasDateValidator(metaProperty)

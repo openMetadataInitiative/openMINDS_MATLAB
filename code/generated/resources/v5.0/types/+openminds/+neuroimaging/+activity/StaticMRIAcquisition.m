@@ -84,7 +84,7 @@ classdef StaticMRIAcquisition < openminds.Node
 
         % Enter the date and/or time on when this activity ended, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         endTime (1,:)  ...
-            {mustBeDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
 
         % Add the specimen (subject or tissue sample) in the physical and biological state in which it was scanned, referencing the corresponding specimen record at the time of imaging.
         input (1,:) openminds.internal.mixedtype.staticmriacquisition.Input ...
@@ -127,7 +127,7 @@ classdef StaticMRIAcquisition < openminds.Node
 
         % Enter the date and/or time on when this activity started, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         startTime (1,:)  ...
-            {mustBeDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
 
         % Add all study targets of this activity.
         studyTarget (1,:) openminds.internal.mixedtype.staticmriacquisition.StudyTarget ...
