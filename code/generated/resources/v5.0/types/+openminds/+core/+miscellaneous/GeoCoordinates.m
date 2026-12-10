@@ -16,13 +16,16 @@ classdef GeoCoordinates < openminds.Node
 
     properties
         % Enter the elevation of the location in metres, following the definitions of the WGS84 system.
-        elevation (1,1) double
+        elevation (1,:) double ...
+            {mustBeScalarOrEmpty(elevation)}
 
         % Enter the latitude of the location in decimal degrees, following the definitions of the WGS84 system.
-        latitude (1,1) double
+        latitude (1,:) double ...
+            {mustBeScalarOrEmpty(latitude)}
 
         % Enter the longitude of the location in decimal degrees, following the definitions of the WGS84 system.
-        longitude (1,1) double
+        longitude (1,:) double ...
+            {mustBeScalarOrEmpty(longitude)}
     end
 
     properties (Access = protected)

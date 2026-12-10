@@ -77,12 +77,25 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
             numInstances = numel(S);
             allowedPropertyNames = [obj(1).PropertyNames];
+            knownFieldNames = [string(allowedPropertyNames), ...
+                openminds.internal.utility.jsonLdKeywordFields()];
 
             for i = 1:numInstances
                 C = struct2cell(S(i));
-                fieldNames = fieldnames(S(i));
+                fieldNames = reshape(string(fieldnames(S(i))), 1, []);
 
-                [fieldNames, iA] = intersect(fieldNames', allowedPropertyNames, 'stable');
+                % A property whose schema name is not a valid MATLAB
+                % identifier arrives under the spelling jsondecode gives
+                % that name, not under the property name. Only a field
+                % that names no property or keyword can be such a
+                % spelling, and describing the type costs a registry
+                % lookup per instance, so the type is described only then.
+                if ~all(ismember(fieldNames, knownFieldNames))
+                    metaType = openminds.introspection.fromClassName(class(obj));
+                    fieldNames = metaType.getPropertyNamesFromFieldNames(fieldNames);
+                end
+
+                [fieldNames, iA] = intersect(cellstr(fieldNames), allowedPropertyNames, 'stable');
 
                 propertyValues = C(iA);
     
@@ -102,6 +115,20 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                             && (ischar(value) || iscellstr(value) || isstring(value))
                         propertyValues{iProp} = ...
                             openminds.internal.utility.parseIsoDateTime(string(value));
+                    end
+                end
+
+                % A list of objects whose elements do not share the same
+                % fields, embedded or linked, decodes to a cell of structs,
+                % which a property declared with a single openMINDS type
+                % does not accept. Each element is built into an instance
+                % of that type.
+                isStructCell = cellfun(@(c) iscell(c) && all(cellfun(@isstruct, c)), propertyValues);
+                % find returns a column here; for iterates over columns, so make it a row.
+                for iProp = reshape(find(isStructCell), 1, [])
+                    instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
+                    if ~isempty(instances)
+                        propertyValues{iProp} = instances;
                     end
                 end
 
@@ -135,6 +162,39 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         end
     end
     
+    methods (Access = protected)
+        function instances = instancesFromStructs(obj, propertyName, structs)
+        % instancesFromStructs - Build a cell of structs into instances of a property's class
+        %
+        %   Returns an array of instances of the class the property is
+        %   declared with, or empty when the property has no declared
+        %   class or the class is not an openMINDS type. A property that
+        %   accepts several types is declared with a mixed-type class and
+        %   is left to its own conversion.
+
+            arguments
+                obj (1,1) openminds.internal.mixin.StructAdapter
+                propertyName (1,1) string
+                structs (1,:) cell
+            end
+
+            instances = [];
+            metaProperty = findprop(obj, propertyName);
+            if isempty(metaProperty) || isempty(metaProperty.Validation) ...
+                    || isempty(metaProperty.Validation.Class)
+                return
+            end
+
+            className = metaProperty.Validation.Class.Name;
+            if ~ismember("openminds.Node", superclasses(className))
+                return
+            end
+
+            built = cellfun(@(s) feval(className, s), structs, UniformOutput=false);
+            instances = [built{:}];
+        end
+    end
+
     % Set/get methods
     methods
         
