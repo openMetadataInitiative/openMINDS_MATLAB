@@ -120,6 +120,14 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
             else
                 if ~isscalar(instance) % Preallocate object array
                     obj(1, numel(instance)) = feval( class(obj) );
+                    % Growing the array fills the elements in between with
+                    % copies of one default object, so those copies share
+                    % the id that object generated. Every element gets its
+                    % own blank node id here; fromStruct replaces it when
+                    % the struct carries an identifier.
+                    for i = 1:numel(obj)
+                        obj(i).id = obj(i).generateInstanceId();
+                    end
                 end
                 for i = 1:numel( instance )
                     % Todo: Separate method to handle reference structure.
@@ -134,9 +142,11 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
                 obj.warnIfPropValuesSupplied(name)
             end
 
+            % An empty id, given by name-value (id="") or as an empty
+            % string identifier in a struct, is replaced by a blank node id.
             for i = 1:numel(obj)
-                if isempty(char(obj(i).id)) % Might be an embedded node
-                    obj(i).id = obj(i).generateInstanceId(); %#ok<AGROW> % Generate a blank node id
+                if isempty(char(obj(i).id))
+                    obj(i).id = obj(i).generateInstanceId(); %#ok<AGROW>
                 end
             end
         end
