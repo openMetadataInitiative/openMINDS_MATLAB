@@ -19,14 +19,16 @@ classdef QuantitativeValueRange < openminds.Node
 
     properties
         % Enter the maximum value.
-        maxValue (1,1) double
+        maxValue (1,:) double ...
+            {mustBeScalarOrEmpty(maxValue)}
 
         % Add the unit of measurement for the maximum value.
         maxValueUnit (1,:) openminds.controlledterms.UnitOfMeasurement ...
             {mustBeScalarOrEmpty(maxValueUnit)}
 
         % Enter the minimum value.
-        minValue (1,1) double
+        minValue (1,:) double ...
+            {mustBeScalarOrEmpty(minValue)}
 
         % Add the unit of measurement for the minimum value.
         minValueUnit (1,:) openminds.controlledterms.UnitOfMeasurement ...

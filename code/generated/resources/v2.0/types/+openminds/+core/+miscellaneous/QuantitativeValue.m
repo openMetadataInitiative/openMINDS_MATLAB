@@ -31,7 +31,8 @@ classdef QuantitativeValue < openminds.Node
             {mustBeScalarOrEmpty(unit)}
 
         % Enter the measurement value of this quantitative value.
-        value (1,1) double
+        value (1,:) double ...
+            {mustBeScalarOrEmpty(value)}
     end
 
     properties (Access = protected)
