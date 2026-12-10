@@ -282,6 +282,70 @@ classdef SerializationTest < matlab.unittest.TestCase
                 'An embedded scalar should not be written as a list.')
         end
 
+        function testEmbeddedReferenceOfUnknownTypeIsRefused(testCase)
+        % An embedded value is written in full inside its parent. A
+        % reference stands for a node that is elsewhere, so one in an
+        % embedded property is an error.
+
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+
+            testCase.verifyError(@() subjectState.serialize(), ...
+                "openMINDS:Serializer:EmbeddedReference")
+        end
+
+        function testEmbeddedReferenceOfKnownTypeIsRefused(testCase)
+        % A reference of a known type in an embedded property is an error
+        % like one of unknown type: its identifier is all it has, and an
+        % embedded value is written without one.
+
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.core.QuantitativeValue( ...
+                "id", "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001", ...
+                "IsReference", true);
+
+            testCase.verifyError(@() subjectState.serialize(), ...
+                "openMINDS:Serializer:EmbeddedReference")
+        end
+
+        function testEmbeddedReferenceErrorNamesTheProperty(testCase)
+        % The error names the property and the type holding the reference,
+        % which is what the user has to change.
+
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+
+            exception = MException.empty;
+            try
+                subjectState.serialize();
+            catch exception
+                % Inspected below
+            end
+
+            testCase.assertNotEmpty(exception)
+            testCase.verifySubstring(exception.message, "relativeTimeIndication")
+            testCase.verifySubstring(exception.message, "SubjectState")
+        end
+
+        function testReferenceOfUnknownTypeIsNotADocument(testCase)
+        % A document is written under the type of its instance. A
+        % reference whose type is not known has none, so passing one to
+        % be serialized is an error, alone or among other instances.
+
+            reference = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+            person = openminds.core.Person("givenName", "Ada");
+            errorId = "openMINDS:Serializer:ReferenceOfUnknownType";
+
+            testCase.verifyError(@() reference.serialize(), errorId)
+
+            serializer = openminds.internal.serializer.JsonLdSerializer( ...
+                'OutputMode', 'single');
+            testCase.verifyError(@() serializer.serialize({person, reference}), errorId)
+        end
+
         function testRenamedPropertyIsWrittenUnderItsSchemaName(testCase)
         % A schema may spell a property name in a way MATLAB cannot, and
         % the type then declares it under another name. The document must

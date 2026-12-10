@@ -529,6 +529,14 @@ classdef Collection < handle
                 instance.id = obj.getBlankNodeIdentifier();
             end
 
+            if ~openminds.interface.LinkResolver.isTypeKnown(instance)
+                % A reference whose type is not known has nothing but its
+                % identifier, whatever that identifier looks like. It
+                % cannot be a node, and must not be admitted as one through
+                % the controlled-instance path below.
+                return
+            end
+
             isControlledInstance = ...
                 startsWith(instance.id, "https://openminds.ebrains.eu/instances/") ...
                 || startsWith(instance.id, "https://openminds.om-i.org/instances/");
@@ -541,12 +549,12 @@ classdef Collection < handle
                     return
                 end
             elseif instance.isReference()
-                % Any other reference stands for a node that is not here,
-                % whether its type is known or not. It is not a node
-                % itself: it stays a reference wherever it is linked, and
-                % has nothing that could be saved or listed. Adding it
-                % would turn it into a node the next time the collection
-                % is saved and loaded.
+                % Any other reference, which is of a known type, stands
+                % for a node that is not here. It is not a node itself: it
+                % stays a reference wherever it is linked, and has nothing
+                % that could be saved or listed. Adding it would turn it
+                % into a node the next time the collection is saved and
+                % loaded.
                 return
             end
 
