@@ -12,15 +12,22 @@ classdef (Sealed) ValidationContext
 %   assignment succeeds and fromStruct reads the records from the frame.
 %   A validator that raises its error itself is not affected by a frame.
 %
-%   Frames nest: an embedded node built while a property is assigned opens
-%   frames of its own, so each violation is recorded for the property of
-%   the node it belongs to.
+%   Frames nest: an embedded node that fromStruct builds while a property
+%   is assigned opens frames of its own, so each violation is recorded for
+%   the property of the node it belongs to.
+%
+%   A violation reported while a frame is open is recorded in the
+%   innermost open frame, whichever code made the assignment. A node built
+%   without fromStruct while a property is assigned (a controlled term
+%   loaded from the instance library) therefore has its violations
+%   recorded for that property.
 %
 %   The reading scope makes the nodes that fromStruct builds for embedded
 %   values read the same way as the node that contains them.
 %
-%   Every method that changes the state returns an onCleanup object that
-%   restores the state it found, so an error cannot leave it changed.
+%   startReading and openFrame each return an onCleanup object that
+%   restores the state the method found, so an error cannot leave a
+%   reading scope or a frame open.
 %
 %   ValidationContext methods:
 %       startReading    - Open a reading scope
