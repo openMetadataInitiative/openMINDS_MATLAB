@@ -33,8 +33,8 @@ classdef Measurement < openminds.Node
             {mustBeScalarOrEmpty(obtainedWith)}
 
         % Enter the date and time on which this measurement was made, formatted as '2023-02-07T16:00:00+00:00'.
-        timestamp (1,:) datetime ...
-            {mustBeScalarOrEmpty(timestamp)}
+        timestamp (1,:)  ...
+            {mustBeDateTimeOrText(timestamp)} = datetime.empty(1,0)
 
         % Enter all values that were measured at the same time and are of the same measured quantity.
         value (1,:) openminds.internal.mixedtype.measurement.Value ...
@@ -68,6 +68,10 @@ classdef Measurement < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.timestamp(obj, value)
+            obj.timestamp = openminds.internal.utility.convertToDatetime(value, "timestamp");
         end
     end
 

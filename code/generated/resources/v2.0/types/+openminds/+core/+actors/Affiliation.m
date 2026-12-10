@@ -16,16 +16,16 @@ classdef Affiliation < openminds.Node
 
     properties
         % Enter the end date of this affiliation. Leave blank if the affiliation is still current.
-        endDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(endDate), mustBeValidDate(endDate)}
+        endDate (1,:)  ...
+            {mustBeDateTimeOrText(endDate), mustBeValidDate(endDate)} = datetime.empty(1,0)
 
         % Add organization to which a person is or was affiliated.
         organization (1,:) openminds.core.actors.Organization ...
             {mustBeScalarOrEmpty(organization)}
 
         % Enter the start date of this affiliation.
-        startDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(startDate), mustBeValidDate(startDate)}
+        startDate (1,:)  ...
+            {mustBeDateTimeOrText(startDate), mustBeValidDate(startDate)} = datetime.empty(1,0)
     end
 
     properties (Access = protected)
@@ -53,6 +53,14 @@ classdef Affiliation < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endDate(obj, value)
+            obj.endDate = openminds.internal.utility.convertToDatetime(value, "endDate");
+        end
+
+        function set.startDate(obj, value)
+            obj.startDate = openminds.internal.utility.convertToDatetime(value, "startDate");
         end
     end
 

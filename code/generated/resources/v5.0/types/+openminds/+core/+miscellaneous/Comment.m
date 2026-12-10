@@ -30,8 +30,8 @@ classdef Comment < openminds.Node
             {mustBeScalarOrEmpty(commenter)}
 
         % Enter the date and time on which this comment was made, formatted as '2023-02-07T16:00:00+00:00'.
-        timestamp (1,:) datetime ...
-            {mustBeScalarOrEmpty(timestamp)}
+        timestamp (1,:)  ...
+            {mustBeDateTimeOrText(timestamp)} = datetime.empty(1,0)
     end
 
     properties (Access = protected)
@@ -60,6 +60,10 @@ classdef Comment < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.timestamp(obj, value)
+            obj.timestamp = openminds.internal.utility.convertToDatetime(value, "timestamp");
         end
     end
 

@@ -50,8 +50,8 @@ classdef ProtocolExecution < openminds.Node
         description (1,1) string
 
         % Enter the time (e.g., '20:20:39+00:00') or datetime (e.g., '2018-11-13T20:20:39+00:00') of when the activity ended.
-        endedAtTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(endedAtTime), mustBeValidTime(endedAtTime)}
+        endedAtTime (1,:)  ...
+            {mustBeDateTimeOrText(endedAtTime), mustBeValidTime(endedAtTime)} = datetime.empty(1,0)
 
         % Add all inputs used by this activity.
         input (1,:) openminds.internal.mixedtype.protocolexecution.Input ...
@@ -81,8 +81,8 @@ classdef ProtocolExecution < openminds.Node
             {mustBeMinLength(protocol, 1), mustBeListOfUniqueItems(protocol)}
 
         % Enter the time (e.g., '20:20:39+00:00') or datetime (e.g., '2018-11-13T20:20:39+00:00') of when the activity started.
-        startedAtTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(startedAtTime), mustBeValidTime(startedAtTime)}
+        startedAtTime (1,:)  ...
+            {mustBeDateTimeOrText(startedAtTime), mustBeValidTime(startedAtTime)} = datetime.empty(1,0)
 
         % Add all study targets of this activity.
         studyTarget (1,:)  ...
@@ -121,6 +121,14 @@ classdef ProtocolExecution < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endedAtTime(obj, value)
+            obj.endedAtTime = openminds.internal.utility.convertToDatetime(value, "endedAtTime");
+        end
+
+        function set.startedAtTime(obj, value)
+            obj.startedAtTime = openminds.internal.utility.convertToDatetime(value, "startedAtTime");
         end
     end
 

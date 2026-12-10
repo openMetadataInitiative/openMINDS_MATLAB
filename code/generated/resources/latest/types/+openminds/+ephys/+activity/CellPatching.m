@@ -73,8 +73,8 @@ classdef CellPatching < openminds.Node
             {mustBeMinLength(device, 1), mustBeListOfUniqueItems(device)}
 
         % Enter the date and/or time on when this activity ended, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
-        endTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(endTime), mustBeValidTime(endTime)}
+        endTime (1,:)  ...
+            {mustBeDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
 
         % Add the state of the specimen that the device is being placed in or on during this activity.
         input (1,:) openminds.internal.mixedtype.cellpatching.Input ...
@@ -104,8 +104,8 @@ classdef CellPatching < openminds.Node
             {mustBeMinLength(protocol, 1), mustBeListOfUniqueItems(protocol)}
 
         % Enter the date and/or time on when this activity started, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
-        startTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(startTime), mustBeValidTime(startTime)}
+        startTime (1,:)  ...
+            {mustBeDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
 
         % Add all study targets of this activity.
         studyTarget (1,:) openminds.internal.mixedtype.cellpatching.StudyTarget ...
@@ -161,6 +161,14 @@ classdef CellPatching < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endTime(obj, value)
+            obj.endTime = openminds.internal.utility.convertToDatetime(value, "endTime");
+        end
+
+        function set.startTime(obj, value)
+            obj.startTime = openminds.internal.utility.convertToDatetime(value, "startTime");
         end
     end
 

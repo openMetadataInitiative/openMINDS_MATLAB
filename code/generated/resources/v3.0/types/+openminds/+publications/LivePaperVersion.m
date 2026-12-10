@@ -142,8 +142,8 @@ classdef LivePaperVersion < openminds.Node
             {mustBeScalarOrEmpty(license)}
 
         % Enter the date and time on which this live paper version was last modified, formatted as 'YYYY-MM-DDThh:mm:ssTZD' (e.g., '2023-02-07T16:00:00+00:00').
-        modificationDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(modificationDate)}
+        modificationDate (1,:)  ...
+            {mustBeDateTimeOrText(modificationDate)} = datetime.empty(1,0)
 
         % Add any other contributions to this research product version that are not covered under 'author'/'developer' or 'custodian'.
         otherContribution (1,:) openminds.core.actors.Contribution ...
@@ -154,8 +154,8 @@ classdef LivePaperVersion < openminds.Node
             {mustBeMinLength(relatedPublication, 1), mustBeListOfUniqueItems(relatedPublication)}
 
         % Enter the date (actual or intended) on which this research product version was first release, formatted as 'YYYY-MM-DD'.
-        releaseDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
+        releaseDate (1,:)  ...
+            {mustBeDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Add the file repository of this research product version.
         repository (1,:) openminds.core.data.FileRepository ...
@@ -214,6 +214,14 @@ classdef LivePaperVersion < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.modificationDate(obj, value)
+            obj.modificationDate = openminds.internal.utility.convertToDatetime(value, "modificationDate");
+        end
+
+        function set.releaseDate(obj, value)
+            obj.releaseDate = openminds.internal.utility.convertToDatetime(value, "releaseDate");
         end
     end
 

@@ -120,4 +120,102 @@ classdef InstanceTest < matlab.unittest.TestCase
             testCase.verifyEqual([hashes.digest], ["1", "2", "3", "4"])
         end
     end
+
+    methods (Test) % Date and date-time properties
+
+        function testDateTimeTextGivenByNameIsRead(testCase)
+        % A date-time with fractional seconds and a UTC offset, as the
+        % reference implementation writes it, is read when given to the
+        % constructor, to the value a struct with the same text gives.
+
+            testCase.suppressInvalidTimeWarning()
+            text = "2019-06-20T22:31:29.186210+00:00";
+
+            byName = openminds.computation.ModelValidation("startTime", text);
+            byStruct = openminds.computation.ModelValidation(struct("startTime", text));
+
+            expected = datetime(2019, 6, 20, 22, 31, 29.18621, "TimeZone", "UTC");
+            testCase.verifyClass(byName.startTime, "datetime")
+            testCase.verifyLessThan(abs(byName.startTime - expected), seconds(1e-6))
+            testCase.verifyEqual(byName.startTime.TimeZone, 'UTC')
+            testCase.verifyEqual(byName.startTime, byStruct.startTime)
+        end
+
+        function testDateTimeTextAssignedToPropertyIsRead(testCase)
+            testCase.suppressInvalidTimeWarning()
+            instance = openminds.computation.ModelValidation();
+
+            instance.startTime = "2019-06-20T22:31:29.186210+00:00";
+            instance.endTime = '2019-06-20T23:00:00Z';
+
+            testCase.verifyEqual(instance.startTime, openminds.internal.utility.parseIsoDateTime( ...
+                "2019-06-20T22:31:29.186210+00:00"))
+            testCase.verifyEqual(instance.endTime, ...
+                datetime(2019, 6, 20, 23, 0, 0, "TimeZone", "UTC"))
+        end
+
+        function testDateTextIsReadForDateProperty(testCase)
+            byName = openminds.core.DatasetVersion("releaseDate", "2024-03-05");
+            assigned = openminds.core.DatasetVersion();
+            assigned.releaseDate = '2024-03-05';
+
+            testCase.verifyEqual(byName.releaseDate, datetime(2024, 3, 5))
+            testCase.verifyEqual(assigned.releaseDate, datetime(2024, 3, 5))
+        end
+
+        function testDatetimeValueIsKept(testCase)
+            testCase.suppressInvalidTimeWarning()
+            value = datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "Europe/Oslo");
+
+            instance = openminds.computation.ModelValidation("startTime", value);
+
+            testCase.verifyEqual(instance.startTime, value)
+            testCase.verifyEqual(instance.startTime.TimeZone, 'Europe/Oslo')
+        end
+
+        function testUnsetDatePropertyIsEmptyDatetime(testCase)
+            instance = openminds.core.DatasetVersion();
+
+            testCase.verifyClass(instance.releaseDate, "datetime")
+            testCase.verifySize(instance.releaseDate, [1, 0])
+        end
+
+        function testUnreadableDateTimeTextIsAnError(testCase)
+            instance = openminds.computation.ModelValidation();
+
+            testCase.verifyError( ...
+                @() openminds.computation.ModelValidation("startTime", "not a date"), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText')
+            testCase.verifyError(@() assignStartTime(instance, "not a date"), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText')
+        end
+
+        function testDateTimeTextForDatePropertyIsAnError(testCase)
+        % Text is checked as the datetime it is read as, so a date-time is
+        % refused by a property that holds a date.
+
+            testCase.verifyError( ...
+                @() openminds.core.DatasetVersion("releaseDate", "2024-03-05T10:00:00"), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDate')
+        end
+
+        function testValueOfOtherClassIsAnError(testCase)
+            testCase.verifyError( ...
+                @() openminds.core.DatasetVersion("releaseDate", 20240305), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
+        end
+    end
+
+    methods (Access = private)
+        function suppressInvalidTimeWarning(testCase)
+        % startTime and endTime are declared with mustBeValidTime, which
+        % warns for a value that has a date.
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidTime'))
+        end
+    end
+end
+
+function assignStartTime(instance, value)
+    instance.startTime = value;
 end

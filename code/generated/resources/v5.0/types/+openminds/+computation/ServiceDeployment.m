@@ -39,8 +39,8 @@ classdef ServiceDeployment < openminds.Node
             {mustBeScalarOrEmpty(deploymentType)}
 
         % Enter the date and time at which this deployment ended, formatted according to ISO-8601.
-        endTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(endTime)}
+        endTime (1,:)  ...
+            {mustBeDateTimeOrText(endTime)} = datetime.empty(1,0)
 
         % Enter a label for this service deployment.
         name (1,1) string
@@ -54,8 +54,8 @@ classdef ServiceDeployment < openminds.Node
             {mustBeScalarOrEmpty(service)}
 
         % Enter the date and time at which this deployment was started, formatted according to ISO-8601.
-        startTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(startTime)}
+        startTime (1,:)  ...
+            {mustBeDateTimeOrText(startTime)} = datetime.empty(1,0)
 
         % Add the deployed interfaces and any other relevant research product versions that are used by this deployment.
         uses (1,:) openminds.internal.mixedtype.servicedeployment.Uses ...
@@ -91,6 +91,14 @@ classdef ServiceDeployment < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endTime(obj, value)
+            obj.endTime = openminds.internal.utility.convertToDatetime(value, "endTime");
+        end
+
+        function set.startTime(obj, value)
+            obj.startTime = openminds.internal.utility.convertToDatetime(value, "startTime");
         end
     end
 
