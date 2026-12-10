@@ -233,9 +233,22 @@ class MATLABSchemaBuilder(object):
                 class_name = _generate_class_name(schema[SCHEMA_PROPERTY_TYPE], self._class_name_map).split(".")[-1]
                 possible_types = _create_mixedtype_full_class_name(class_name, property_name)
 
+            # A date or date-time property is declared without a class,
+            # because MATLAB converts a value to the declared class before the
+            # set method runs, and datetime cannot convert ISO 8601 text that
+            # ends in a UTC offset or "Z". Its validators accept a datetime or
+            # text, its set method reads text as datetime, and its default
+            # keeps an unset value an empty datetime.
+            is_datetime = _is_datetime_format(property_info)
+            default_value = ""
+            if is_datetime:
+                possible_types = ""
+                default_value = "datetime.empty(1,0)"
+
             template_property_attributes = {
                 "name": property_name,
                 "type": possible_types,
+                "default": default_value,
                 "type_doc": possible_types_docstr,
                 "type_list": possible_types_str,
                 "mixed_type_list": mixed_types_list,
@@ -246,6 +259,7 @@ class MATLABSchemaBuilder(object):
                 "required": full_name in schema.get("required", []),
                 "is_linked": SCHEMA_PROPERTY_LINKED_TYPES in property_info,
                 "is_embedded": SCHEMA_PROPERTY_EMBEDDED_TYPES in property_info,
+                "is_datetime": is_datetime,
                 "doc": _generate_property_doc(property_info, schema_short_name)
             }
             props.append(template_property_attributes)
@@ -721,7 +735,9 @@ def _create_property_validator_functions(name, property_info):
         validation_functions += [f'mustBeScalarOrEmpty({property_name})']
 
     if _is_datetime_format(property_info):
-        validation_functions += [f'mustBeScalarOrEmpty({property_name})']
+        # One date as datetime or as text. mustBeScalarOrEmpty would refuse a
+        # character vector, which is not a scalar.
+        validation_functions += [f'mustBeScalarDateTimeOrText({property_name})']
 
         if "date" in property_info.get("_formats"):
             validation_functions += [f"mustBeValidDate({property_name})"]
