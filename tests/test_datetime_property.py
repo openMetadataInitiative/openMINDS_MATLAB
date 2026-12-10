@@ -1,10 +1,10 @@
 """Tests for how a date or date-time property is declared.
 
 MATLAB converts a value to a property's declared class before the property's
-set method runs, and datetime cannot convert ISO 8601 text with a "T",
-fractional seconds or a UTC offset. A date or date-time property is therefore
-declared without a class, with validators that accept datetime or text, an
-empty datetime default, and a set method that reads text as datetime.
+set method runs, and datetime cannot convert ISO 8601 text that ends in a UTC
+offset or "Z". A date or date-time property is therefore declared without a
+class, with validators that accept datetime or text, an empty datetime
+default, and a set method that reads text as datetime.
 """
 
 import json
