@@ -152,5 +152,29 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 @() mustBeValidTime(inValidTimeNoTime), ...
                 'OPENMINDS_MATLAB:PropertyValidators:InvalidTime')
         end
+
+        function testMustBeDateTimeOrText(testCase)
+            % One datetime, no datetime, or the text of one date passes
+            mustBeDateTimeOrText(datetime(2024, 3, 5))
+            mustBeDateTimeOrText(datetime.empty(1, 0))
+            mustBeDateTimeOrText("2023-02-07T16:00:00+00:00")
+            mustBeDateTimeOrText('2024-03-05')
+
+            invalidValues = {[datetime(2024, 3, 5), datetime(2024, 3, 6)], ...
+                ["2024-03-05", "2024-03-06"], {'2024-03-05'}, 20240305};
+            for i = 1:numel(invalidValues)
+                testCase.verifyError(@() mustBeDateTimeOrText(invalidValues{i}), ...
+                    'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
+            end
+        end
+
+        function testMustBeValidDateReadsText(testCase)
+            mustBeValidDate("2024-03-05")
+
+            testCase.verifyError(@() mustBeValidDate("2024-03-05T10:00:00"), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDate')
+            testCase.verifyError(@() mustBeValidDate("not a date"), ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText')
+        end
     end
 end
