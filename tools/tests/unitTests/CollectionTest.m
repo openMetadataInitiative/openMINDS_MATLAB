@@ -4,6 +4,9 @@ classdef CollectionTest < matlab.unittest.TestCase
     properties (Constant, Access = private)
         HomoSapiensIRI = "https://openminds.om-i.org/instances/species/homoSapiens"
         MissingLicenseIRI = "https://openminds.om-i.org/instances/licenses/no-such-license"
+        AtlasVersionIRI = "https://openminds.om-i.org/instances/anatomicalAtlasVersion/AMBA_CCFv3-2015"
+        % One of the parcellation entity versions the atlas version links to
+        ParcellationEntityVersionIRI = "https://openminds.om-i.org/instances/parcellationEntityVersion/AMBA_CCFv3-2015_root"
     end
 
     properties (TestParameter)
@@ -816,6 +819,24 @@ classdef CollectionTest < matlab.unittest.TestCase
             document = testCase.saveCollection(openminds.Collection(subject), "typed-reference.jsonld");
 
             testCase.verifyTrue(contains(document, """name"": ""Homo sapiens"""));
+        end
+
+        function testLibraryInstanceIsAddedWithoutItsLinks(testCase)
+            % The library instance for a reference is the node, but the
+            % instances it links to are not: its links are written as
+            % identifiers. The atlas version links to 1287 parcellation
+            % entity versions through its terminology.
+            testCase.setControlledInstancePreference(true)
+            atlasVersion = openminds.sands.atlas.AnatomicalAtlasVersion( ...
+                "id", testCase.AtlasVersionIRI, "IsReference", true);
+            collection = openminds.Collection(atlasVersion);
+
+            document = testCase.saveCollection(collection, "atlas-version.jsonld");
+
+            testCase.verifyEqual(length(collection), 1);
+            testCase.verifyTrue(contains(document, """versionIdentifier"": ""CCFv3, 2015"""));
+            testCase.verifyTrue(contains(document, testCase.ParcellationEntityVersionIRI));
+            testCase.verifyFalse(contains(document, "https://openminds.om-i.org/types/ParcellationEntityVersion"));
         end
 
         function testTypedControlledTermReferenceNotInLibraryStaysLink(testCase)
