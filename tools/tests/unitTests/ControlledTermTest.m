@@ -227,11 +227,52 @@ classdef ControlledTermTest < matlab.unittest.TestCase
 
             for identifier = identifiers
                 term = testCase.verifyWarningFree( ...
-                    @() openminds.controlledterms.Species(struct('at_id', identifier)));
+                    @() openminds.controlledterms.Species(struct("at_id", identifier)));
 
                 testCase.verifyTrue(term.isReference(), identifier)
                 testCase.verifyEqual(string(term.id), identifier)
             end
+        end
+
+        function testLinkDecodedByJsondecodeIsReference(testCase)
+        % jsondecode names the identifier field x_id, where the decoder of
+        % this library names it at_id. A link to a term in another graph
+        % is read as a reference with either field name.
+
+            identifier = "https://graph.example/instances/species-001";
+
+            term = testCase.verifyWarningFree( ...
+                @() openminds.controlledterms.Species(struct("x_id", identifier)));
+
+            testCase.verifyTrue(term.isReference())
+            testCase.verifyEqual(string(term.id), identifier)
+        end
+
+        function testStructArrayOfLinksIsReadPerElement(testCase)
+        % A multi-valued link decodes to a struct array, and each element
+        % is read on its own. A link to a library term gives the library
+        % term. A link to a term in another graph, or to a blank node, gives
+        % a reference that keeps its identifier.
+
+            libraryIRI = "https://openminds.om-i.org/instances/species/homoSapiens";
+            otherGraphIRI = "https://graph.example/instances/species-001";
+            blankNodeId = "_:a-user-defined-term";
+            links = struct("at_id", {libraryIRI, otherGraphIRI, blankNodeId});
+
+            terms = testCase.verifyWarningFree( ...
+                @() openminds.controlledterms.Species(links));
+
+            testCase.assertNumElements(terms, 3)
+
+            testCase.verifyFalse(terms(1).isReference())
+            testCase.verifyEqual(string(terms(1).id), libraryIRI)
+            testCase.verifyEqual(terms(1).name, "Homo sapiens")
+
+            testCase.verifyTrue(terms(2).isReference())
+            testCase.verifyEqual(string(terms(2).id), otherGraphIRI)
+
+            testCase.verifyTrue(terms(3).isReference())
+            testCase.verifyEqual(string(terms(3).id), blankNodeId)
         end
 
         function testTypedNodeWithoutValuesIsNotReference(testCase)
@@ -240,8 +281,8 @@ classdef ControlledTermTest < matlab.unittest.TestCase
 
             identifier = "https://graph.example/instances/species-001";
             structure = struct( ...
-                'at_id', identifier, ...
-                'at_type', "https://openminds.om-i.org/types/Species");
+                "at_id", identifier, ...
+                "at_type", "https://openminds.om-i.org/types/Species");
 
             term = openminds.controlledterms.Species(structure);
 
