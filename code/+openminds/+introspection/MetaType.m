@@ -260,11 +260,11 @@ classdef MetaType < handle
             metaProperty = obj.getMetaProperty(propertyName);
 
             % A property can be restricted to a scalar in two ways: a
-            % mustBeScalarOrEmpty validator, or a fixed size declaration.
-            % Linked and embedded properties are declared (1,:) and always
-            % use the validator, but a property holding a primitive value
-            % may use either, so both have to be checked for every
-            % property.
+            % validator that allows one value, or a fixed size
+            % declaration. Linked and embedded properties are declared
+            % (1,:) and always use a validator, but a property holding a
+            % primitive value may use either, so both have to be checked
+            % for every property.
             tf = obj.hasScalarValidator(metaProperty) || ...
                     obj.hasScalarSizeDeclaration(metaProperty);
         end
