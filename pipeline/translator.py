@@ -235,10 +235,10 @@ class MATLABSchemaBuilder(object):
 
             # A date or date-time property is declared without a class,
             # because MATLAB converts a value to the declared class before the
-            # set method runs, and datetime cannot convert ISO 8601 text with a
-            # "T", fractional seconds or a UTC offset. Its validators accept a
-            # datetime or text, its set method reads text as datetime, and its
-            # default keeps an unset value an empty datetime.
+            # set method runs, and datetime cannot convert ISO 8601 text that
+            # ends in a UTC offset or "Z". Its validators accept a datetime or
+            # text, its set method reads text as datetime, and its default
+            # keeps an unset value an empty datetime.
             is_datetime = _is_datetime_format(property_info)
             default_value = ""
             if is_datetime:
