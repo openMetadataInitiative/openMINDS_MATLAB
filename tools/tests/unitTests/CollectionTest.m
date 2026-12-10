@@ -593,10 +593,10 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(idOnly.isReference());
         end
 
-        function testReferenceToTypeWithScalarDoubleProperty(testCase)
-            % A (1,1) double property cannot be empty and starts at 0. A
-            % type that has one is still made into a reference from an id
-            % alone, by name-value pairs or from a struct.
+        function testReferenceToTypeWithScalarNumberProperty(testCase)
+            % A scalar number that is not set is empty, so a type that has
+            % one is made into a reference from an id alone, by name-value
+            % pairs or from a struct.
             iri = "https://graph.example/instances/value-001";
             typeNames = [ ...
                 "openminds.core.QuantitativeValue", ...
@@ -614,15 +614,19 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyTrue(fromStruct.isReference());
         end
 
-        function testScalarDoubleWithValueCannotBecomeReference(testCase)
-            % A (1,1) double set to a value other than its starting value
-            % counts as a property value.
-            quantitativeValue = openminds.core.QuantitativeValue( ...
-                "id", "https://graph.example/instances/value-001");
-            quantitativeValue.value = 5;
+        function testNodeWithNumberValueCannotBecomeReference(testCase)
+            % A scalar number that is set counts as a property value. 0 is
+            % a value like any other: only an empty number is unset.
+            iri = "https://graph.example/instances/value-001";
 
-            testCase.verifyError(@() quantitativeValue.set("IsReference", true), ...
-                'openMINDS:Schema:ReferenceWithProperties');
+            for value = [5, 0]
+                quantitativeValue = openminds.core.QuantitativeValue("id", iri);
+                quantitativeValue.value = value;
+
+                testCase.verifyError(@() quantitativeValue.set("IsReference", true), ...
+                    'openMINDS:Schema:ReferenceWithProperties', ...
+                    sprintf("value = %d", value));
+            end
         end
 
         function testNodeCreatedWithAnIriIsSaved(testCase)

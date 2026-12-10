@@ -968,18 +968,12 @@ classdef (Abstract) Node < handle & matlab.mixin.SetGet & ...
         function tf = hasPropertyValues(obj)
         % hasPropertyValues - Whether any property of the type holds a value
         %
-        %   The id is not a property of the type and does not count. A
-        %   property counts only when its value also differs from the value
-        %   in a newly built instance of the same class: a (1,1) double
-        %   cannot be empty and starts at 0, so 0 does not count as a value.
+        %   The id is not a property of the type and does not count.
 
             tf = false;
             propertyNames = setdiff(string(obj.PropertyNames), "id");
-            defaultInstance = feval(class(obj));
             for i = 1:numel(propertyNames)
-                propertyValue = obj.(propertyNames(i));
-                if hasValue(propertyValue) ...
-                        && ~isequaln(propertyValue, defaultInstance.(propertyNames(i)))
+                if hasValue(obj.(propertyNames(i)))
                     tf = true;
                     return
                 end
