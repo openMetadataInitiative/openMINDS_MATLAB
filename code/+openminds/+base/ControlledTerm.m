@@ -94,16 +94,23 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   definition is not in the controlled instance library, can
         %   survive being written out and read back.
         %
-        %   A structure that carries nothing but an identifier is a
-        %   reference. There is no data to take from it, so the term is
-        %   looked up in the controlled instance library instead.
+        %   A structure without property values is either a link, whose
+        %   only field is its identifier, or a node that has an @type but
+        %   no values. There is no data to take from it, so the term is
+        %   looked up in the controlled instance library by its identifier.
+        %   A term found there is the library term: it has the library's
+        %   identifier and values, and its IsReference is false.
         %
-        %   A link whose identifier is not an openMINDS instance IRI names
-        %   a node the library does not have: one elsewhere in the same
-        %   document, or in another graph such as the EBRAINS Knowledge
-        %   Graph. It is read as a reference that keeps the identifier, so
-        %   the deserializer can wire it to that node, a collection does
-        %   not count it as a node, and saving writes the same link.
+        %   A link is not looked up when its identifier is an IRI or a
+        %   blank node identifier ("_:") and is not an openMINDS instance
+        %   IRI. Such a link names a node the library does not have: one
+        %   elsewhere in the same document, or in another graph such as the
+        %   EBRAINS Knowledge Graph. It is read as a reference (IsReference
+        %   true) that keeps the identifier, so the deserializer can wire
+        %   it to that node, a collection does not count it as a node, and
+        %   saving writes the same link. A link with any other identifier,
+        %   an openMINDS instance IRI or a name such as "homoSapiens", is
+        %   looked up in the library.
 
             identifier = openminds.internal.utility.getStructIdentifier(structure);
 
