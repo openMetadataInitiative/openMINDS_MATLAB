@@ -198,6 +198,21 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 struct("Property", "uncertainty", "Rule", "minItems", "NumValues", 1))
         end
 
+        function testFromStructKeepsListLongerThanMaxItems(testCase)
+        % QuantitativeValue.uncertainty has maxItems 2.
+            S = struct("uncertainty", [1, 2, 3]);
+
+            quantitativeValue = openminds.core.QuantitativeValue();
+            fromStruct(quantitativeValue, S, KeepInvalidListValues=true);
+
+            testCase.verifyEqual(quantitativeValue.uncertainty, [1, 2, 3])
+            testCase.verifyEqual(quantitativeValue.ListRuleViolations, ...
+                struct("Property", "uncertainty", "Rule", "maxItems", "NumValues", 3))
+
+            testCase.verifyError(@() openminds.core.QuantitativeValue(S), ...
+                'OPENMINDS_MATLAB:PropertyValidators:ListIsTooLong')
+        end
+
         function testFromStructWithoutOptionRejectsInvalidLists(testCase)
             testCase.verifyError( ...
                 @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...

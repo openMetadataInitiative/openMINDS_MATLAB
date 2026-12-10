@@ -23,7 +23,7 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
     
     properties (SetAccess = protected, Hidden)
         % ListRuleViolations - List values that fromStruct kept although
-        % they break the schema's minItems or uniqueItems rule. See
+        % they break the schema's minItems, maxItems or uniqueItems rule. See
         % fromStruct for the fields.
         ListRuleViolations struct = struct("Property", {}, "Rule", {}, "NumValues", {})
     end
@@ -82,18 +82,20 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         %   reject raises an error.
         %
         %   obj = fromStruct(obj, S, KeepInvalidListValues=true) keeps a
-        %   list value that has fewer items than the schema's minItems or
-        %   repeats an item against its uniqueItems, so that data that
-        %   breaks these rules can be read. Each such value is recorded in
-        %   the hidden property ListRuleViolations, a struct array with
-        %   one element per violation and the fields:
+        %   list value that has fewer items than the schema's minItems,
+        %   more items than its maxItems, or repeats an item against its
+        %   uniqueItems, so that data that breaks these rules can be read.
+        %   Each such value is recorded in the hidden property
+        %   ListRuleViolations, a struct array with one element per
+        %   violation and the fields:
         %       Property  - name of the property, as a string
-        %       Rule      - "minItems" or "uniqueItems"
+        %       Rule      - "minItems", "maxItems" or "uniqueItems"
         %       NumValues - number of items in the value
         %   Each node read with the option gets a new ListRuleViolations;
-        %   without it, ListRuleViolations is left as it is. Embedded nodes built by the same call are read the same way and
-        %   record their own violations. All other validation is unchanged,
-        %   and assigning a property later validates as usual.
+        %   without it, ListRuleViolations is left as it is. Embedded nodes
+        %   built by the same call are read the same way and record their
+        %   own violations. All other validation is unchanged, and
+        %   assigning a property later validates as usual.
 
             arguments
                 obj (1,:) openminds.internal.mixin.StructAdapter

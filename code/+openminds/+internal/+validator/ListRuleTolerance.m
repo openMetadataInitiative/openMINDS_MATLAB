@@ -1,10 +1,10 @@
 classdef (Sealed) ListRuleTolerance
 % ListRuleTolerance - Process-wide state that lets list rule violations through while nodes are read
 %
-%   The generated property validators mustBeMinLength and
-%   mustBeListOfUniqueItems receive only the value, not the node or the
-%   property. To keep a value that breaks the schema's minItems or
-%   uniqueItems rule, StructAdapter.fromStruct opens a frame around the
+%   The generated property validators mustBeMinLength, mustBeMaxLength
+%   and mustBeListOfUniqueItems receive only the value, not the node or
+%   the property. To keep a value that breaks the schema's minItems,
+%   maxItems or uniqueItems rule, StructAdapter.fromStruct opens a frame around the
 %   assignment of each property, and the validators record the violation
 %   in the innermost open frame instead of raising an error. With no frame
 %   open, the validators raise their errors.
@@ -27,7 +27,7 @@ classdef (Sealed) ListRuleTolerance
 %       tolerate     - Record a violation if a frame is open
 %
 %   See also openminds.internal.mixin.StructAdapter/fromStruct,
-%   mustBeMinLength, mustBeListOfUniqueItems
+%   mustBeMinLength, mustBeMaxLength, mustBeListOfUniqueItems
 
     methods (Access = private)
         function obj = ListRuleTolerance()
@@ -76,7 +76,7 @@ classdef (Sealed) ListRuleTolerance
         %   and false if no frame is open, in which case the caller raises
         %   its error.
             arguments
-                rule (1,1) string {mustBeMember(rule, ["minItems", "uniqueItems"])}
+                rule (1,1) string {mustBeMember(rule, ["minItems", "maxItems", "uniqueItems"])}
                 value
             end
 
