@@ -73,6 +73,12 @@ class DatetimePropertyTest(unittest.TestCase):
         self.assertIsNotNone(match, f"no declaration for {PROPERTY_NAME}")
         return " ".join(part for part in match.groups() if part)
 
+    def documentation(self, generated):
+        """Return the size and type the class docstring states for the property."""
+        match = re.search(rf"(?m)^%\s+{PROPERTY_NAME}\s+: (.*)$", generated)
+        self.assertIsNotNone(match, f"no docstring line for {PROPERTY_NAME}")
+        return match.group(1)
+
     def test_date_property_is_declared_without_a_class(self):
         generated = self.generate({"type": "string", "_formats": ["date"]})
         self.assertEqual(
@@ -88,6 +94,24 @@ class DatetimePropertyTest(unittest.TestCase):
             f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME}), "
             f"mustBeValidTime({PROPERTY_NAME})}} = datetime.empty(1,0)",
         )
+
+    def test_date_time_only_property_is_declared_without_a_format_validator(self):
+        # Neither mustBeValidDate nor mustBeValidTime applies to the
+        # "date-time" format on its own.
+        generated = self.generate({"type": "string", "_formats": ["date-time"]})
+        self.assertEqual(
+            self.declaration(generated),
+            f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME})}}"
+            f" = datetime.empty(1,0)",
+        )
+
+    def test_date_property_is_documented_as_a_datetime(self):
+        # The class docstring states the type the property holds, which stays
+        # datetime although the declaration has no class.
+        for formats in (["date"], ["date-time"], ["date-time", "time"]):
+            with self.subTest(formats=formats):
+                generated = self.generate({"type": "string", "_formats": formats})
+                self.assertEqual(self.documentation(generated), "(1,1) datetime")
 
     def test_date_property_reads_text_in_its_set_method(self):
         generated = self.generate({"type": "string", "_formats": ["date-time"]})
