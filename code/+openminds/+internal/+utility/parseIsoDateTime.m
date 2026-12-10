@@ -70,11 +70,6 @@ function isoFormat = chooseIsoFormat(text)
         if contains(timeText, lettersPattern | "+" | "-")
             isoFormat = isoFormat + offsetFormat;
         end
-    elseif contains(text, lettersPattern)
-        % Not ISO 8601 text. datetime reads the words it knows, such as
-        % "today" and "Inf", with any format, and the format with an
-        % offset has them returned in UTC.
-        isoFormat = dateFormat + timeFormat + fractionFormat + offsetFormat;
     else
         isoFormat = dateFormat;
     end
