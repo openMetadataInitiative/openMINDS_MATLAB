@@ -67,6 +67,10 @@ classdef SerializationConfig < matlab.mixin.SetGet
         %   document is still a valid reference to its node. Empty, the
         %   default, emits every property.
         %
+        %   The names are MATLAB property names, such as "zStepSize",
+        %   not schema names such as "z-stepSize". A kept property is
+        %   written under its schema name.
+        %
         %   Intended for partial writes, where a document carries only the
         %   properties being changed.
         PropertyFilter (1,:) string = string.empty

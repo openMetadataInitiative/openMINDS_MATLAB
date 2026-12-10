@@ -281,5 +281,104 @@ classdef SerializationTest < matlab.unittest.TestCase
             testCase.verifyEmpty(strfind(jsonText, '"age":['), ...
                 'An embedded scalar should not be written as a list.')
         end
+
+        function testRenamedPropertyIsWrittenUnderItsSchemaName(testCase)
+        % A schema may spell a property name in a way MATLAB cannot, and
+        % the type then declares it under another name. The document must
+        % carry the schema name, in both property name syntaxes, or the
+        % property is not one the schema has. Keys are ordered by the name
+        % they are written under.
+
+            [instance, propertyName, schemaName] = instanceWithRenamedProperty();
+            testCase.assumeNotEmpty(instance, ...
+                'This model version has no property the schema names differently.')
+
+            compact = string(instance.serialize());
+            testCase.verifySubstring(compact, sprintf('"%s":', schemaName))
+            testCase.verifyEmpty(strfind(compact, sprintf('"%s"', propertyName)), ...
+                'The name the type declares must not appear in the document.')
+            SerializationTest.verifyPropertyKeyOrder(testCase, compact, instance, '"')
+
+            serializer = openminds.internal.serializer.JsonLdSerializer( ...
+                "PropertyNameSyntax", "expanded");
+            expanded = string(serializer.serialize(instance));
+            expandedKeyPattern = sprintf('"https?://[^"]+/%s":', ...
+                regexptranslate('escape', schemaName));
+            testCase.verifyMatches(expanded, expandedKeyPattern)
+            SerializationTest.verifyPropertyKeyOrder(testCase, expanded, instance, '/')
+        end
+
+        function testFilteredRenamedPropertyIsWrittenUnderSchemaName(testCase)
+        % PropertyFilter names properties by their MATLAB names. A renamed
+        % property it keeps is still written under its schema name.
+
+            [instance, propertyName, schemaName] = instanceWithRenamedProperty();
+            testCase.assumeNotEmpty(instance, ...
+                'This model version has no property the schema names differently.')
+
+            jsonText = string(instance.serialize("PropertyFilter", propertyName));
+
+            testCase.verifySubstring(jsonText, sprintf('"%s":', schemaName))
+            testCase.verifyEmpty(strfind(jsonText, sprintf('"%s"', propertyName)), ...
+                'The name the type declares must not appear in the document.')
+        end
+
+        function testEmbeddedRenamedPropertyIsWrittenUnderSchemaName(testCase)
+        % An embedded value is written under the property names of its own
+        % type, in both property name syntaxes. No schema of the current
+        % model embeds a type with a renamed property, so the document is
+        % built by hand: one embedded value held alone and one held in a
+        % list.
+
+            [instance, propertyName, schemaName] = instanceWithRenamedProperty();
+            testCase.assumeNotEmpty(instance, ...
+                'This model version has no property the schema names differently.')
+
+            embeddedDocument = struct("at_type", instance.X_TYPE);
+            embeddedDocument.(propertyName) = struct("value", 2.5);
+
+            document = struct( ...
+                "at_id", "https://example.org/container", ...
+                "at_type", openminds.core.DatasetVersion().X_TYPE, ...
+                "single", embeddedDocument, ...
+                "list", {{embeddedDocument}});
+
+            compactKeyPattern = sprintf('"%s":', regexptranslate('escape', schemaName));
+            expandedKeyPattern = sprintf('"https?://[^"]+/%s":', ...
+                regexptranslate('escape', schemaName));
+            keyPatterns = struct("compact", compactKeyPattern, "expanded", expandedKeyPattern);
+
+            for syntax = ["compact", "expanded"]
+                serializer = ommtest.helper.DocumentJsonLdSerializer( ...
+                    "PropertyNameSyntax", syntax);
+                jsonText = string(serializer.serializeDocuments({document}));
+
+                schemaKeyCount = numel(regexp(jsonText, keyPatterns.(syntax)));
+                testCase.verifyEqual(schemaKeyCount, 2, sprintf( ...
+                    'Both embedded values should carry the schema name in %s syntax.', syntax))
+                testCase.verifyEmpty(regexp(jsonText, sprintf('["/]%s"', propertyName), 'once'), sprintf( ...
+                    'The name the type declares must not appear in the document in %s syntax.', syntax))
+            end
+        end
+    end
+
+    methods (Static, Access = private)
+        function verifyPropertyKeyOrder(testCase, jsonText, instance, keyPrefix)
+        % Verify that the property keys of instance written in jsonText
+        % appear in the alphabetical order of their schema names. keyPrefix
+        % is the character before a property name in its key: the opening
+        % quote in compact syntax, the slash ending the vocabulary IRI in
+        % expanded syntax.
+
+            metaType = openminds.introspection.fromInstance(instance);
+            schemaNames = string(arrayfun(@(name) metaType.getSchemaPropertyName(name), ...
+                metaType.PropertyNames, 'UniformOutput', false));
+            keys = keyPrefix + sort(schemaNames) + '":';
+            keys = keys(arrayfun(@(key) contains(jsonText, key), keys));
+
+            keyPatterns = regexptranslate('escape', keys);
+            testCase.verifyMatches(jsonText, strjoin(keyPatterns, ".*"), ...
+                'Property keys should be ordered by the names they are written under.')
+        end
     end
 end
