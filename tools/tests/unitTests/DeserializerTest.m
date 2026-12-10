@@ -157,6 +157,92 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Embedded lists
+
+        function testEmbeddedListWithUnlikeElementsIsRead(testCase)
+        % A list of embedded values whose elements carry different
+        % properties decodes to a cell of structs. The node must still be
+        % read, with every element.
+
+            typeIRI = "https://openminds.om-i.org/instances/contributionType/acquisition";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "unlike", ', ...
+                 '"contribution": [', ...
+                 '{"@type": "%sContribution", "type": [{"@id": "%s"}]}, ', ...
+                 '{"@type": "%sContribution"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, typeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.assertNumElements(instances{1}.contribution, 2)
+            testCase.verifyNotEmpty(instances{1}.contribution(1).type)
+            testCase.verifyEmpty(instances{1}.contribution(2).type)
+        end
+
+        function testLinkedListWithUnlikeElementsIsRead(testCase)
+        % A list of links whose elements carry different keys decodes to
+        % a cell of structs. Each link must still be wired to its node.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"awardTitle": "First award"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-2", "@type": "%sFunding", ', ...
+                    '"awardTitle": "Second award"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "unlike", ', ...
+                    '"funding": [{"@id": "_:funding-1"}, {"@id": "_:funding-2", "@type": "%sFunding"}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+            dataset = DeserializerTest.findByClass(instances, 'openminds.core.products.DatasetVersion');
+
+            testCase.assertNotEmpty(dataset)
+            testCase.assertNumElements(dataset.funding, 2)
+            testCase.verifyEqual(dataset.funding(1).awardTitle, "First award")
+            testCase.verifyEqual(dataset.funding(2).awardTitle, "Second award")
+        end
+
+        function testConstructorReadsCellOfStructs(testCase)
+        % A struct whose list property holds a cell of structs, as
+        % jsondecode gives for unlike elements, builds an array.
+
+            first = struct("type", struct("at_id", ...
+                "https://openminds.om-i.org/instances/contributionType/acquisition"));
+            second = struct();
+
+            dataset = openminds.core.DatasetVersion(struct("contribution", {{first; second}}));
+
+            testCase.verifyClass(dataset.contribution, 'openminds.core.actors.Contribution')
+            testCase.verifySize(dataset.contribution, [1, 2])
+        end
+
+        function testEmbeddedMixedTypeListWithUnlikeElementsIsRead(testCase)
+        % A list of embedded values of different types decodes to a cell
+        % of structs. The property is declared with a mixed-type class,
+        % which builds each element into an instance of its own type.
+        % This guards that path, which fromStruct leaves to the
+        % mixed-type class.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:analysis-1", "@type": "%sDataAnalysis", "lookupLabel": "unlike", ', ...
+                 '"resourceUsage": [', ...
+                 '{"@type": "%sQuantitativeValue", "value": 2}, ', ...
+                 '{"@type": "%sQuantitativeValueRange", "minValue": 1, "maxValue": 5}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            resourceUsage = instances{1}.resourceUsage;
+            testCase.assertNumElements(resourceUsage, 2)
+            testCase.verifyClass(resourceUsage(1).Instance, ...
+                'openminds.core.miscellaneous.QuantitativeValue')
+            testCase.verifyClass(resourceUsage(2).Instance, ...
+                'openminds.core.miscellaneous.QuantitativeValueRange')
+            testCase.verifyEqual(resourceUsage(2).Instance.maxValue, 5)
+        end
+    end
+
     methods (Test) % Properties the schema names differently
 
         function testRenamedPropertyIsReadBack(testCase)
