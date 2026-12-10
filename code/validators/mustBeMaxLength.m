@@ -4,18 +4,16 @@ function mustBeMaxLength(value, maxLength)
 % Syntax:
 %   mustBeMaxLength(value, maxLength)
 %
-% While StructAdapter.fromStruct reads a node with KeepInvalidListValues
-% set, a list that is too long is recorded on the node instead of raising
-% an error (see openminds.internal.validator.ListRuleTolerance).
+% A list that is too long is reported through
+% openminds.internal.validator.ValidationContext.reportViolation, which
+% raises the error, or records it on the node while
+% StructAdapter.fromStruct reads the node with KeepInvalidValues set.
 
     if isempty(value); return; end
 
     if length(value) > maxLength
-        if openminds.internal.validator.ListRuleTolerance.tolerate("maxItems", value)
-            return
-        end
-        error(...
-            'OPENMINDS_MATLAB:PropertyValidators:ListIsTooLong', ...
-            'Must be an array of maximum %d items', maxLength)
+        openminds.internal.validator.ValidationContext.reportViolation( ...
+            "OPENMINDS_MATLAB:PropertyValidators:ListIsTooLong", ...
+            sprintf("Must be an array of maximum %d items", maxLength))
     end
 end

@@ -4,18 +4,16 @@ function mustBeMinLength(value, minLength)
 % Syntax:
 %   mustBeMinLength(value, minLength)
 %
-% While StructAdapter.fromStruct reads a node with KeepInvalidListValues
-% set, a list that is too short is recorded on the node instead of raising
-% an error (see openminds.internal.validator.ListRuleTolerance).
+% A list that is too short is reported through
+% openminds.internal.validator.ValidationContext.reportViolation, which
+% raises the error, or records it on the node while
+% StructAdapter.fromStruct reads the node with KeepInvalidValues set.
 
     if isempty(value); return; end
 
     if length(value) < minLength
-        if openminds.internal.validator.ListRuleTolerance.tolerate("minItems", value)
-            return
-        end
-        error(...
-            'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort', ...
-            'Must be an array of minimum %d items', minLength)
+        openminds.internal.validator.ValidationContext.reportViolation( ...
+            "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort", ...
+            sprintf("Must be an array of minimum %d items", minLength))
     end
 end

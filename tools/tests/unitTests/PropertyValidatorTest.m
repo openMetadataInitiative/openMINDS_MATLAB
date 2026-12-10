@@ -154,19 +154,22 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
         end
     end
 
-    % fromStruct with KeepInvalidListValues keeps a list value that breaks
-    % minItems or uniqueItems and records it, so such data can be read.
+    % fromStruct with KeepInvalidValues keeps a list value that breaks
+    % minItems, maxItems or uniqueItems and records the error it would
+    % have raised, so such data can be read.
     methods (Test)
         function testFromStructKeepsListShorterThanMinItems(testCase)
         % Project.hasPart has minItems 2.
             S = struct("hasPart", struct("at_id", kgIri(1)));
 
             project = openminds.core.Project();
-            fromStruct(project, S, KeepInvalidListValues=true);
+            fromStruct(project, S, KeepInvalidValues=true);
 
             testCase.verifyNumElements(project.hasPart, 1)
-            testCase.verifyEqual(project.ListRuleViolations, ...
-                struct("Property", "hasPart", "Rule", "minItems", "NumValues", 1))
+            testCase.verifyEqual(project.SchemaViolations, struct( ...
+                "Property", "hasPart", ...
+                "Identifier", "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort", ...
+                "Message", "Must be an array of minimum 2 items"))
         end
 
         function testFromStructKeepsRepeatedLinkedInstance(testCase)
@@ -174,11 +177,25 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
             S = struct("relatedPublication", struct("at_id", {kgIri(1), kgIri(1)}));
 
             datasetVersion = openminds.core.DatasetVersion();
-            fromStruct(datasetVersion, S, KeepInvalidListValues=true);
+            fromStruct(datasetVersion, S, KeepInvalidValues=true);
 
             testCase.verifyNumElements(datasetVersion.relatedPublication, 2)
-            testCase.verifyEqual(datasetVersion.ListRuleViolations, ...
-                struct("Property", "relatedPublication", "Rule", "uniqueItems", "NumValues", 2))
+            testCase.verifyEqual(datasetVersion.SchemaViolations, struct( ...
+                "Property", "relatedPublication", ...
+                "Identifier", "OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique", ...
+                "Message", "Value must be an array of unique instances"))
+        end
+
+        function testFromStructKeepsRepeatedValue(testCase)
+        % Person.alternateName has uniqueItems.
+            person = openminds.core.Person();
+            fromStruct(person, struct("alternateName", ["a", "a"]), KeepInvalidValues=true);
+
+            testCase.verifyEqual(person.alternateName, ["a", "a"])
+            testCase.verifyEqual(person.SchemaViolations, struct( ...
+                "Property", "alternateName", ...
+                "Identifier", "OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique", ...
+                "Message", "Value must be an array of unique elements"))
         end
 
         function testFromStructRecordsViolationOnEmbeddedNode(testCase)
@@ -189,13 +206,15 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 "value", 5, "uncertainty", 1));
 
             state = openminds.core.SubjectState();
-            fromStruct(state, S, KeepInvalidListValues=true);
+            fromStruct(state, S, KeepInvalidValues=true);
 
             timeIndication = state.relativeTimeIndication;
             testCase.verifyEqual(timeIndication.uncertainty, 1)
-            testCase.verifyEmpty(state.ListRuleViolations)
-            testCase.verifyEqual(timeIndication.ListRuleViolations, ...
-                struct("Property", "uncertainty", "Rule", "minItems", "NumValues", 1))
+            testCase.verifyEmpty(state.SchemaViolations)
+            testCase.verifyEqual(timeIndication.SchemaViolations, struct( ...
+                "Property", "uncertainty", ...
+                "Identifier", "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort", ...
+                "Message", "Must be an array of minimum 2 items"))
         end
 
         function testFromStructKeepsListLongerThanMaxItems(testCase)
@@ -203,11 +222,13 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
             S = struct("uncertainty", [1, 2, 3]);
 
             quantitativeValue = openminds.core.QuantitativeValue();
-            fromStruct(quantitativeValue, S, KeepInvalidListValues=true);
+            fromStruct(quantitativeValue, S, KeepInvalidValues=true);
 
             testCase.verifyEqual(quantitativeValue.uncertainty, [1, 2, 3])
-            testCase.verifyEqual(quantitativeValue.ListRuleViolations, ...
-                struct("Property", "uncertainty", "Rule", "maxItems", "NumValues", 3))
+            testCase.verifyEqual(quantitativeValue.SchemaViolations, struct( ...
+                "Property", "uncertainty", ...
+                "Identifier", "OPENMINDS_MATLAB:PropertyValidators:ListIsTooLong", ...
+                "Message", "Must be an array of maximum 2 items"))
 
             testCase.verifyError(@() openminds.core.QuantitativeValue(S), ...
                 'OPENMINDS_MATLAB:PropertyValidators:ListIsTooLong')
@@ -231,30 +252,31 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
         function testAssignmentAfterLenientReadStillValidates(testCase)
             project = openminds.core.Project();
             fromStruct(project, struct("hasPart", struct("at_id", kgIri(1))), ...
-                KeepInvalidListValues=true);
+                KeepInvalidValues=true);
 
             testCase.verifyError(@() set(project, "hasPart", project.hasPart), ...
                 'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')
 
             person = openminds.core.Person();
-            fromStruct(person, struct("alternateName", ["a", "a"]), KeepInvalidListValues=true);
+            fromStruct(person, struct("alternateName", ["a", "a"]), KeepInvalidValues=true);
             testCase.verifyError(@() assignProperty(person, "alternateName", ["b", "b"]), ...
                 'OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique')
         end
 
-        function testToleranceIsRestoredAfterErrorInFromStruct(testCase)
+        function testContextIsRestoredAfterErrorInFromStruct(testCase)
         % hasPart is assigned and recorded first; fullName then fails, as
         % a struct cannot be converted to a string.
             S = struct("hasPart", struct("at_id", kgIri(1)), "fullName", struct("a", 1));
 
             testCase.verifyError( ...
-                @() fromStruct(openminds.core.Project(), S, KeepInvalidListValues=true), ...
+                @() fromStruct(openminds.core.Project(), S, KeepInvalidValues=true), ...
                 ?MException)
 
-            import openminds.internal.validator.ListRuleTolerance
-            testCase.verifyFalse(ListRuleTolerance.isReading())
-            testCase.verifyFalse(ListRuleTolerance.tolerate("minItems", 1), ...
-                'A frame was left open after the error.')
+            import openminds.internal.validator.ValidationContext
+            testCase.verifyFalse(ValidationContext.isReading())
+            testCase.verifyError( ...
+                @() ValidationContext.reportViolation("OMMTEST:Violation", "A violation"), ...
+                "OMMTEST:Violation", 'A frame was left open after the error.')
             testCase.verifyError( ...
                 @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...
                 'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')

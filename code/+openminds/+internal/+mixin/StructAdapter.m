@@ -22,10 +22,11 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
     end
     
     properties (SetAccess = protected, Hidden)
-        % ListRuleViolations - List values that fromStruct kept although
-        % they break the schema's minItems, maxItems or uniqueItems rule. See
-        % fromStruct for the fields.
-        ListRuleViolations struct = struct("Property", {}, "Rule", {}, "NumValues", {})
+        % SchemaViolations - Values that fromStruct kept although they
+        % break a rule of the schema. It describes the values as they
+        % were read, and assigning a property later does not change it.
+        % See fromStruct for the fields.
+        SchemaViolations struct = struct("Property", {}, "Identifier", {}, "Message", {})
     end
 
     properties (Access = private)
@@ -81,36 +82,40 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         %   that name a property of obj. A value the property's validators
         %   reject raises an error.
         %
-        %   obj = fromStruct(obj, S, KeepInvalidListValues=true) keeps a
-        %   list value that has fewer items than the schema's minItems,
-        %   more items than its maxItems, or repeats an item against its
-        %   uniqueItems, so that data that breaks these rules can be read.
-        %   Each such value is recorded in the hidden property
-        %   ListRuleViolations, a struct array with one element per
-        %   violation and the fields:
-        %       Property  - name of the property, as a string
-        %       Rule      - "minItems", "maxItems" or "uniqueItems"
-        %       NumValues - number of items in the value
-        %   Each node read with the option gets a new ListRuleViolations;
-        %   without it, ListRuleViolations is left as it is. Embedded nodes
+        %   obj = fromStruct(obj, S, KeepInvalidValues=true) keeps a value
+        %   that breaks a rule of the schema, so that data that breaks the
+        %   rule can be read. This applies to the rules whose validators
+        %   report through
+        %   openminds.internal.validator.ValidationContext.reportViolation:
+        %   minItems (mustBeMinLength), maxItems (mustBeMaxLength) and
+        %   uniqueItems (mustBeListOfUniqueItems). Each such value is
+        %   recorded in the hidden property SchemaViolations, a struct
+        %   array with one element per violation and the string fields:
+        %       Property   - name of the property
+        %       Identifier - identifier of the error the validator raises
+        %                    without the option
+        %       Message    - message of that error
+        %   Each node read with the option gets a new SchemaViolations;
+        %   without it, SchemaViolations is left as it is. Embedded nodes
         %   built by the same call are read the same way and record their
-        %   own violations. All other validation is unchanged, and
-        %   assigning a property later validates as usual.
+        %   own violations. All other validation is unchanged. Assigning a
+        %   property later validates as usual and leaves SchemaViolations
+        %   as it is, so the record describes the values as they were read.
 
             arguments
                 obj (1,:) openminds.internal.mixin.StructAdapter
                 S (1,:) {mustBeSameLengthAs(S, obj)}
-                options.KeepInvalidListValues (1,1) logical = false
+                options.KeepInvalidValues (1,1) logical = false
             end
 
-            import openminds.internal.validator.ListRuleTolerance
+            import openminds.internal.validator.ValidationContext
 
             % Embedded nodes are built by their constructors, which take
             % no options, so they read the reading scope instead. The
             % scope ends when endReading is cleared on exit, error or not.
-            keepInvalidListValues = options.KeepInvalidListValues || ListRuleTolerance.isReading();
-            if keepInvalidListValues
-                endReading = ListRuleTolerance.startReading(); %#ok<NASGU>
+            keepInvalidValues = options.KeepInvalidValues || ValidationContext.isReading();
+            if keepInvalidValues
+                endReading = ValidationContext.startReading(); %#ok<NASGU>
             end
 
             numInstances = numel(S);
@@ -170,8 +175,8 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                     end
                 end
 
-                if keepInvalidListValues
-                    obj(i).ListRuleViolations = setRecordingListRuleViolations( ...
+                if keepInvalidValues
+                    obj(i).SchemaViolations = setRecordingSchemaViolations( ...
                         obj(i), propertyNames, propertyValues);
                 else
                     set(obj(i), propertyNames', propertyValues');
@@ -339,25 +344,25 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
     end
 end
 
-function violations = setRecordingListRuleViolations(obj, propertyNames, propertyValues)
-%setRecordingListRuleViolations Set properties one by one, keeping list rule violations
+function violations = setRecordingSchemaViolations(obj, propertyNames, propertyValues)
+%setRecordingSchemaViolations Set properties one by one, keeping values that break a schema rule
 %   Each assignment runs inside its own frame, so a violation is recorded
-%   for the property whose validator found it.
+%   for the property whose validator reported it.
 
-    import openminds.internal.validator.ListRuleTolerance
+    import openminds.internal.validator.ValidationContext
 
-    violations = struct("Property", {}, "Rule", {}, "NumValues", {});
+    violations = struct("Property", {}, "Identifier", {}, "Message", {});
     for iProp = 1:numel(propertyNames)
-        closeFrame = ListRuleTolerance.openFrame();
+        closeFrame = ValidationContext.openFrame();
         set(obj, propertyNames{iProp}, propertyValues{iProp});
-        records = ListRuleTolerance.frameRecords();
+        records = ValidationContext.frameRecords();
         delete(closeFrame)
 
         for iRecord = 1:numel(records)
             violations(end+1) = struct( ...
                 "Property", string(propertyNames{iProp}), ...
-                "Rule", records(iRecord).Rule, ...
-                "NumValues", records(iRecord).NumValues); %#ok<AGROW>
+                "Identifier", records(iRecord).Identifier, ...
+                "Message", records(iRecord).Message); %#ok<AGROW>
         end
     end
 end
