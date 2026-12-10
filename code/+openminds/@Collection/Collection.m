@@ -591,8 +591,18 @@ classdef Collection < handle
             obj.NodesBeingAdded{end+1} = instance;
             addingCleanup = onCleanup(@() obj.finishAdding(instance));
 
-            % Add subnodes first
-            obj.addSubNodes(instance)
+            % Subnodes are added before the node. A library instance is
+            % added without them: its links name other library instances,
+            % which a reader can get from the library by their IRIs.
+            % Adding them would make one link to an atlas version add
+            % every parcellation entity version it links to. The test is
+            % on the instance, not on how it was added, because save adds
+            % the nodes again, to a new collection.
+            isLibraryInstance = isControlledInstance ...
+                && isa(instance, "openminds.internal.mixin.HasControlledInstance");
+            if ~isLibraryInstance
+                obj.addSubNodes(instance)
+            end
 
             if ~options.AddSubNodesOnly
                 obj.Nodes(instance.id) = {instance};
