@@ -15,10 +15,11 @@ classdef (Abstract) Serializer < openminds.base.Transformer
 %   emitted as documents of their own, subject to the configured recursion
 %   depth. A linked instance that is itself a reference is written as one
 %   and not queued. Embedded instances are written inline and carry no
-%   identifier, except a reference of unknown type, which is written as
-%   its identifier. A reference of unknown type passed to serialize is an
-%   error: a document is written under the type of its instance, and such
-%   a reference has none.
+%   identifier. A reference in an embedded property is an error: an
+%   embedded value is part of its parent, and a reference stands for a
+%   node that is elsewhere. A reference of unknown type passed to
+%   serialize is an error: a document is written under the type of its
+%   instance, and such a reference has none.
 %
 %   USAGE:
 %   ------
@@ -282,16 +283,15 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             end
         end
 
-        function values = doForEmbeddedEdge(obj, ~, ~, children)
+        function values = doForEmbeddedEdge(obj, parentNode, propertyName, children)
         % An embedded instance is written inline and has no identifier of
         % its own, because it is part of its parent rather than a node.
 
             values = cell(1, numel(children));
             for i = 1:numel(children)
+                obj.assertEmbeddedIsNotReference(children{i}, parentNode, propertyName)
                 values{i} = obj.transform(children{i});
-                % A reference of unknown type in an embedded position has
-                % nothing but its identifier, which therefore stays.
-                if isfield(values{i}, 'at_id') && openminds.interface.LinkResolver.isTypeKnown(children{i})
+                if isfield(values{i}, 'at_id')
                     values{i} = rmfield(values{i}, 'at_id');
                 end
             end
@@ -337,6 +337,22 @@ classdef (Abstract) Serializer < openminds.base.Transformer
                          'it refers to, or resolve the reference first ', ...
                          'with the resolve method.'], instances{i}.id)
                 end
+            end
+        end
+
+        function assertEmbeddedIsNotReference(~, child, parentNode, propertyName)
+        % An embedded value is written in full inside the document of its
+        % parent. A reference stands for a node that is elsewhere and has
+        % nothing but its identifier, which an embedded value does not
+        % carry, so there is nothing to write for it.
+
+            if child.isReference()
+                error("openMINDS:Serializer:EmbeddedReference", ...
+                    ['The property "%s" of %s is embedded and holds the ', ...
+                     'reference "%s". An embedded value is written in full ', ...
+                     'inside its parent, so it cannot be a reference. ', ...
+                     'Assign an instance to the property instead.'], ...
+                    propertyName, class(parentNode), child.id)
             end
         end
 

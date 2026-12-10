@@ -282,84 +282,51 @@ classdef SerializationTest < matlab.unittest.TestCase
                 'An embedded scalar should not be written as a list.')
         end
 
-        function testEmbeddedReferenceOfUnknownTypeKeepsItsIdentifier(testCase)
-        % An embedded value is written inline without its identifier. A
-        % reference whose type is not known has nothing but its
-        % identifier and no type to look up, so in an embedded position
-        % it is written as its identifier.
+        function testEmbeddedReferenceOfUnknownTypeIsRefused(testCase)
+        % An embedded value is written in full inside its parent. A
+        % reference stands for a node that is elsewhere, so one in an
+        % embedded property is an error.
 
-            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
             subjectState = openminds.core.SubjectState();
-            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
 
-            serializer = openminds.internal.serializer.JsonLdSerializer( ...
-                'PrettyPrint', false);
-            documents = serializer.serialize(subjectState);
-
-            testCase.verifySubstring(documents, ...
-                sprintf('"relativeTimeIndication":{"@id":"%s"}', identifier))
+            testCase.verifyError(@() subjectState.serialize(), ...
+                "openMINDS:Serializer:EmbeddedReference")
         end
 
-        function testEmbeddedListKeepsIdentifierOfReferenceOnly(testCase)
-        % In an embedded list, a value is written inline without its
-        % identifier, and a reference of unknown type beside it is written
-        % as its identifier.
+        function testEmbeddedReferenceOfKnownTypeIsRefused(testCase)
+        % A reference of a known type in an embedded property is an error
+        % like one of unknown type: its identifier is all it has, and an
+        % embedded value is written without one.
 
-            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
-            assessment = openminds.sands.miscellaneous.QualitativeRelationAssessment();
-            parcellationEntityVersion = openminds.sands.ParcellationEntityVersion();
-            parcellationEntityVersion.relationAssessment = { ...
-                assessment, openminds.internal.MixedTypeReference(identifier)};
-
-            serializer = openminds.internal.serializer.JsonLdSerializer( ...
-                'PrettyPrint', false);
-            documents = serializer.serialize(parcellationEntityVersion);
-
-            testCase.verifySubstring(documents, sprintf( ...
-                '"relationAssessment":[{"@type":"%s"},{"@id":"%s"}]', ...
-                assessment.X_TYPE, identifier))
-        end
-
-        function testEmbeddedReferenceKeepsIdentifierInExpandedSyntax(testCase)
-        % The expanded property name syntax writes each property under its
-        % full IRI. An embedded reference of unknown type is still written
-        % as its identifier.
-
-            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
             subjectState = openminds.core.SubjectState();
-            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
+            subjectState.relativeTimeIndication = openminds.core.QuantitativeValue( ...
+                "id", "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001", ...
+                "IsReference", true);
 
-            serializer = openminds.internal.serializer.JsonLdSerializer( ...
-                'PropertyNameSyntax', 'expanded', 'PrettyPrint', false);
-            documents = serializer.serialize(subjectState);
-
-            expectedPattern = sprintf('"https?://[^"]+/relativeTimeIndication":\\{"@id":"%s"\\}', ...
-                regexptranslate('escape', identifier));
-            testCase.verifyMatches(documents, expectedPattern)
+            testCase.verifyError(@() subjectState.serialize(), ...
+                "openMINDS:Serializer:EmbeddedReference")
         end
 
-        function testEmbeddedReferenceSurvivesSaveAndLoad(testCase)
-        % A collection holding a node with an embedded reference of
-        % unknown type, saved and loaded again, has the same nodes, and
-        % the embedded value is again a reference with that identifier.
+        function testEmbeddedReferenceErrorNamesTheProperty(testCase)
+        % The error names the property and the type holding the reference,
+        % which is what the user has to change.
 
-            testCase.applyFixture(matlab.unittest.fixtures.WorkingFolderFixture)
+            subjectState = openminds.core.SubjectState();
+            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
+                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
 
-            identifier = "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001";
-            subjectState = openminds.core.SubjectState("lookupLabel", "with-reference");
-            subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference(identifier);
-            collection = openminds.Collection(subjectState);
-            filePath = fullfile(pwd, "embedded-reference.jsonld");
-            collection.save(filePath)
+            exception = MException.empty;
+            try
+                subjectState.serialize();
+            catch exception
+                % Inspected below
+            end
 
-            loaded = openminds.Collection(filePath);
-
-            testCase.verifyEqual(length(loaded), length(collection))
-            loadedSubjectState = loaded.list("SubjectState");
-            testCase.assertNumElements(loadedSubjectState, 1)
-            relativeTimeIndication = loadedSubjectState.relativeTimeIndication;
-            testCase.verifyClass(relativeTimeIndication, "openminds.internal.MixedTypeReference")
-            testCase.verifyEqual(string(relativeTimeIndication.id), identifier)
+            testCase.assertNotEmpty(exception)
+            testCase.verifySubstring(exception.message, "relativeTimeIndication")
+            testCase.verifySubstring(exception.message, "SubjectState")
         end
 
         function testReferenceOfUnknownTypeIsNotADocument(testCase)
