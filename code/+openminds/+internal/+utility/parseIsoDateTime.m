@@ -57,7 +57,10 @@ function isoFormat = chooseIsoFormat(text)
     fractionFormat = ".SSSSSS";
     offsetFormat = "XXX";
 
-    if contains(text, "T")
+    % A "T" after a digit separates date and time. A word that datetime
+    % reads whatever the format, such as "Today", has no digit before its
+    % "T" and is read with the date format, which sets no time zone.
+    if contains(text, digitsPattern(1) + "T")
         % A fraction and an offset are looked for after the "T", because
         % the date has hyphens of its own. datetime reads "Z", "+00:00",
         % "-05" and a zone name such as "UTC" as an offset.
