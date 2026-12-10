@@ -97,8 +97,21 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   A structure that carries nothing but an identifier is a
         %   reference. There is no data to take from it, so the term is
         %   looked up in the controlled instance library instead.
+        %
+        %   A link whose identifier is not an openMINDS instance IRI names
+        %   a node the library does not have: one elsewhere in the same
+        %   document, or in another graph such as the EBRAINS Knowledge
+        %   Graph. It is read as a reference that keeps the identifier, so
+        %   the deserializer can wire it to that node, a collection does
+        %   not count it as a node, and saving writes the same link.
 
             identifier = openminds.internal.utility.getStructIdentifier(structure);
+
+            if openminds.base.ControlledTerm.isLinkToNodeOutsideLibrary(structure, identifier)
+                obj.id = identifier;
+                obj.IsReference = true;
+                return
+            end
 
             if openminds.base.ControlledTerm.isBareReference(structure)
                 obj.deserializeFromName(identifier);
@@ -250,6 +263,26 @@ classdef (Abstract) ControlledTerm < openminds.Node
                 tf = endsWith(instanceSpec, [".jsonld", ".json"], 'IgnoreCase', true) ...
                     && isfile(instanceSpec);
             end
+        end
+
+        function tf = isLinkToNodeOutsideLibrary(structure, identifier)
+        % isLinkToNodeOutsideLibrary - True for a link to a node the library does not hold
+        %
+        %   A link is a structure whose only field is its identifier, the
+        %   same test openminds.Node applies. A structure that also has an
+        %   @type is a node written to the document, even when it has no
+        %   property values. The identifier must be an IRI or a blank node
+        %   identifier that is not an openMINDS instance IRI: an instance
+        %   IRI, or a bare name, is looked up in the library instead.
+
+            fields = string(fieldnames(structure));
+            isLink = isscalar(fields) && ismember(fields, ["at_id", "x_id"]);
+
+            isNodeIdentifier = startsWith(identifier, "_:") ...
+                || openminds.utility.isIRI(identifier);
+
+            tf = isLink && isNodeIdentifier ...
+                && ~openminds.utility.isInstanceIRI(identifier);
         end
 
         function tf = isBareReference(structure)

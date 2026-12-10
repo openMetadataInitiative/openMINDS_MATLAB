@@ -215,6 +215,40 @@ classdef ControlledTermTest < matlab.unittest.TestCase
             testCase.verifyNotEmpty(term.definition)
         end
 
+        function testLinkToTermOutsideLibraryIsReference(testCase)
+        % A link with only an identifier that is not an openMINDS instance
+        % IRI names a node the library does not have, in another graph or
+        % in the same document. It is read as a reference that keeps the
+        % identifier.
+
+            identifiers = [ ...
+                "https://graph.example/instances/species-001", ...
+                "_:a-user-defined-term"];
+
+            for identifier = identifiers
+                term = testCase.verifyWarningFree( ...
+                    @() openminds.controlledterms.Species(struct('at_id', identifier)));
+
+                testCase.verifyTrue(term.isReference(), identifier)
+                testCase.verifyEqual(string(term.id), identifier)
+            end
+        end
+
+        function testTypedNodeWithoutValuesIsNotReference(testCase)
+        % A structure with an @type is a node written to a document, even
+        % when it holds no property values, so it stays a node.
+
+            identifier = "https://graph.example/instances/species-001";
+            structure = struct( ...
+                'at_id', identifier, ...
+                'at_type', "https://openminds.om-i.org/types/Species");
+
+            term = openminds.controlledterms.Species(structure);
+
+            testCase.verifyFalse(term.isReference())
+            testCase.verifyEqual(string(term.id), identifier)
+        end
+
         function testOlderControlledTermPropertiesAreAccepted(testCase)
             % v4.0 is a model version whose controlled terms carry the older
             % property set. Its base class is generated with that version.
