@@ -84,11 +84,14 @@ classdef MetaTypeTest < matlab.unittest.TestCase
 
         function testScalarConstraintOnGeneratedType(testCase)
         % The same check against a generated type, so the behaviour is
-        % pinned for a real property and not only for the fixture.
+        % pinned for real properties and not only for the fixture. member
+        % is declared with mustBeScalarOrEmpty, and startDate, a date, with
+        % mustBeScalarDateTimeOrText.
 
             metaType = openminds.introspection.fromClassName( ...
                 'openminds.core.miscellaneous.Membership');
 
+            testCase.verifyTrue( metaType.isPropertyValueScalar('member') )
             testCase.verifyTrue( metaType.isPropertyValueScalar('startDate') )
         end
 

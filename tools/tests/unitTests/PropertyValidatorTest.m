@@ -175,16 +175,21 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
 
         function testMustBeScalarDateTimeOrTextRefuses(testCase, InvalidDateTimeValue)
             testCase.verifyError(@() mustBeScalarDateTimeOrText(InvalidDateTimeValue), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue")
         end
 
         function testMustBeValidDateReadsText(testCase)
             mustBeValidDate("2024-03-05")
 
             testCase.verifyError(@() mustBeValidDate("2024-03-05T10:00:00"), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDate')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDate")
             testCase.verifyError(@() mustBeValidDate("not a date"), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
+        end
+
+        function testMustBeValidTimeRefusesUnreadableText(testCase)
+            testCase.verifyError(@() mustBeValidTime("not a date"), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
         end
     end
 end

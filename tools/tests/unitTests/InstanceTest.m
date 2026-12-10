@@ -176,6 +176,18 @@ classdef InstanceTest < matlab.unittest.TestCase
             testCase.verifyEqual(instance.releaseDate, datetime(2024, 3, 5))
         end
 
+        function testTextIsReadForPropertyWithoutDateOrTimeValidator(testCase, EntryPath)
+        % Comment.timestamp is declared with mustBeScalarDateTimeOrText
+        % alone, so its set method is the only place the text is read.
+
+            instance = createWithValue("openminds.core.Comment", ...
+                "timestamp", "2023-02-07T16:00:00+00:00", EntryPath);
+
+            testCase.verifyEqual(instance.timestamp, ...
+                datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "UTC"))
+            testCase.verifyEqual(instance.timestamp.TimeZone, 'UTC')
+        end
+
         function testDatetimeValueIsKept(testCase)
             testCase.suppressInvalidTimeWarning()
             value = datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "Europe/Oslo");
@@ -197,7 +209,26 @@ classdef InstanceTest < matlab.unittest.TestCase
             testCase.verifyError( ...
                 @() createWithValue("openminds.computation.ModelValidation", ...
                     "startTime", "not a date", EntryPath), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
+        end
+
+        function testUnreadableTextErrorNamesTheProperty(testCase)
+        % An error raised in a set method does not name the property by
+        % itself, and for Comment.timestamp no validator reads the text
+        % before the set method does.
+
+            exception = MException.empty;
+            try
+                createWithValue("openminds.core.Comment", ...
+                    "timestamp", "not a date", "assignment");
+            catch exception
+                % Inspected below
+            end
+
+            testCase.assertNotEmpty(exception)
+            testCase.verifyEqual(string(exception.identifier), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
+            testCase.verifySubstring(exception.message, "property ""timestamp""")
         end
 
         function testDateTimeTextForDatePropertyIsAnError(testCase)
@@ -206,13 +237,13 @@ classdef InstanceTest < matlab.unittest.TestCase
 
             testCase.verifyError( ...
                 @() openminds.core.DatasetVersion("releaseDate", "2024-03-05T10:00:00"), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDate')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDate")
         end
 
         function testValueOfOtherClassIsAnError(testCase)
             testCase.verifyError( ...
                 @() openminds.core.DatasetVersion("releaseDate", 20240305), ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue')
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue")
         end
     end
 
