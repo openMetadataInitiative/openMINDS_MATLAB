@@ -66,12 +66,15 @@ classdef Collection < handle
     end
 
     properties (Access = private, Transient)
-        % The nodes being added, from the outermost call down. A node is
-        % registered in Nodes only after its linked nodes, so this is what
-        % tells a cycle back to one of them from a node that is new. Nodes
-        % are compared by handle, because a different node can carry the
+        % NodesBeingAdded - Nodes that addNode has started adding but not
+        % yet registered in Nodes. addNode adds a node's linked nodes
+        % before it registers the node itself, so when a chain of links
+        % leads back to that node, Nodes does not contain it yet. addNode
+        % finds it here instead and returns without following its links
+        % again. Entries are matched by object identity (==), not by
+        % identifier, because two different node objects can carry the
         % same identifier.
-        AddingNodes (1,:) cell = {}
+        NodesBeingAdded (1,:) cell = {}
     end
 
     properties (SetAccess = protected)
@@ -561,7 +564,7 @@ classdef Collection < handle
             if obj.isBeingAdded(instance)
                 return
             end
-            obj.AddingNodes{end+1} = instance;
+            obj.NodesBeingAdded{end+1} = instance;
             addingCleanup = onCleanup(@() obj.finishAdding(instance));
 
             % Add subnodes first
@@ -609,18 +612,18 @@ classdef Collection < handle
 
         function tf = isBeingAdded(obj, instance)
         % Whether this node object is one of the nodes being added.
-            tf = any(obj.matchAddingNodes(instance));
+            tf = any(obj.matchNodesBeingAdded(instance));
         end
 
         function finishAdding(obj, instance)
         % Forget a node once its linked nodes have been added.
-            obj.AddingNodes(obj.matchAddingNodes(instance)) = [];
+            obj.NodesBeingAdded(obj.matchNodesBeingAdded(instance)) = [];
         end
 
-        function isMatch = matchAddingNodes(obj, instance)
-        % Mark the entries of AddingNodes that are this node object. The
+        function isMatch = matchNodesBeingAdded(obj, instance)
+        % Mark the entries of NodesBeingAdded that are this node object. The
         % == of handle objects compares identity, not property values.
-            isMatch = cellfun(@(node) node == instance, obj.AddingNodes);
+            isMatch = cellfun(@(node) node == instance, obj.NodesBeingAdded);
         end
 
         function identifier = getBlankNodeIdentifier(obj)
