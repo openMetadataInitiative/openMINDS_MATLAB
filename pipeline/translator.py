@@ -192,15 +192,11 @@ class MATLABSchemaBuilder(object):
             # null is declared as a list and constrained to a scalar by a
             # validator instead. The documented size keeps saying (1,1),
             # because that is the cardinality the property actually holds.
-            if property_info.get("type") == 'integer':
+            if _is_scalar_numeric(property_info):
                 size_attribute = "(1,:)"
 
             # ...ditto for date-time formats
             if _is_datetime_format(property_info):
-                size_attribute = "(1,:)"
-
-            # ...and for numbers constrained to a range
-            if _is_scalar_number_with_range_validation(property_info):
                 size_attribute = "(1,:)"
 
             # ...and for linked/embedded types
@@ -565,9 +561,8 @@ def _is_datetime_format(property_info):
             and  property_info.get("_formats") \
                 and any(item in ["date",  "date-time", "time"] for item in property_info.get("_formats"))
 
-def _is_scalar_number_with_range_validation(property_info):
-    return property_info.get("type") == "number" \
-        and any(key in property_info for key in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"))
+def _is_scalar_numeric(property_info):
+    return property_info.get("type") in ("integer", "number")
 
 # # # LOCAL MATLAB SPECIFIC UTILITY FUNCTIONS # # #
 
@@ -722,10 +717,7 @@ def _create_property_validator_functions(name, property_info):
 
     validation_functions = []
 
-    if property_info.get("type") == 'integer':
-        validation_functions += [f'mustBeScalarOrEmpty({property_name})']
-
-    if _is_scalar_number_with_range_validation(property_info):
+    if _is_scalar_numeric(property_info):
         validation_functions += [f'mustBeScalarOrEmpty({property_name})']
 
     if _is_datetime_format(property_info):

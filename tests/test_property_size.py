@@ -35,8 +35,8 @@ class PropertySizeTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.output_directory, ignore_errors=True)
         self.addCleanup(os.chdir, os.getcwd())
 
-    def sizes_for(self, property_info):
-        """Return the (documented, declared) size of a property of this shape."""
+    def generate(self, property_info):
+        """Return the class generated for a schema with a property of this shape."""
         payload = {
             "_type": SCHEMA_TYPE,
             "properties": {
@@ -52,12 +52,16 @@ class PropertySizeTest(unittest.TestCase):
             json.dump(payload, schema_file)
 
         os.chdir(self.output_directory)
-        generated = MATLABSchemaBuilder(
+        return MATLABSchemaBuilder(
             path,
             self.root,
             {SCHEMA_TYPE: "openminds.core.Sample"},
             initialise_jinja_templates(),
         ).translate()
+
+    def sizes_for(self, property_info):
+        """Return the (documented, declared) size of a property of this shape."""
+        generated = self.generate(property_info)
 
         documented = re.search(
             rf"(?m)^%\s+{PROPERTY_NAME}\s+: (\(1,[:1]\)) ", generated
@@ -88,10 +92,16 @@ class PropertySizeTest(unittest.TestCase):
     def test_date_is_a_scalar_allowing_empty(self):
         self.assertScalarAllowingEmpty({"type": "string", "_formats": ["date"]})
 
-    def test_unconstrained_number_is_a_plain_scalar(self):
-        # Without a range there is no validator to constrain a list back to a
-        # scalar, so the declared size carries the constraint itself.
-        self.assertEqual(self.sizes_for({"type": "number"}), ("(1,1)", "(1,1)"))
+    def test_number_is_a_scalar_allowing_empty(self):
+        self.assertScalarAllowingEmpty({"type": "number"})
+
+    def test_number_allowing_empty_is_constrained_to_a_scalar(self):
+        generated = self.generate({"type": "number"})
+        self.assertRegex(
+            generated,
+            rf"(?m)^        {PROPERTY_NAME} \(1,:\) double \.\.\.\n"
+            rf"\s+\{{mustBeScalarOrEmpty\({PROPERTY_NAME}\)\}}",
+        )
 
     def test_string_is_a_plain_scalar(self):
         self.assertEqual(self.sizes_for({"type": "string"}), ("(1,1)", "(1,1)"))
