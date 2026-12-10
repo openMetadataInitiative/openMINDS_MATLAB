@@ -8,6 +8,198 @@ classdef CollectionTest < matlab.unittest.TestCase
         end
     end
     
+    methods (Test) % Cycles between nodes
+        function testCycleBetweenTwoNodesIsAddedOnce(testCase)
+        % Two nodes that link each other must both become nodes of the
+        % collection, each once. A node is registered after its linked
+        % nodes, so the link back to the first node arrives while it is
+        % still being added.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            first.isBasedOn = second;
+            second.isBasedOn = first;
+
+            collection = openminds.Collection(first);
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyTrue(collection.contains(first))
+            testCase.verifyTrue(collection.contains(second))
+        end
+
+        function testCycleLoadsFromDocument(testCase)
+        % The same cycle read from a document, which is how a graph
+        % written by another tool arrives. Each node must link the other
+        % node of the collection: a link left as a reference would not
+        % form a cycle, and the collection would have two nodes without
+        % one.
+
+            document = ['{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, ', ...
+                '"@graph": [', ...
+                '{"@id": "_:type-a", "@type": "https://openminds.om-i.org/types/ContentType", ', ...
+                '"name": "a/type", "isBasedOn": [{"@id": "_:type-b"}]}, ', ...
+                '{"@id": "_:type-b", "@type": "https://openminds.om-i.org/types/ContentType", ', ...
+                '"name": "b/type", "isBasedOn": [{"@id": "_:type-a"}]}]}'];
+            filePath = fullfile(pwd, "cycle.jsonld");
+            writelines(document, filePath)
+
+            collection = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(collection), 2)
+            contentTypes = collection.list("ContentType");
+            testCase.assertNumElements(contentTypes, 2)
+            testCase.verifySameHandle(contentTypes(1).isBasedOn, contentTypes(2))
+            testCase.verifySameHandle(contentTypes(2).isBasedOn, contentTypes(1))
+        end
+
+        function testSavedCycleLoadsWired(testCase)
+        % A collection with two nodes that link each other, saved and
+        % loaded again, has both nodes, each linking the other. Loading
+        % wires the links to the loaded nodes, so adding them walks the
+        % cycle.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            first.isBasedOn = second;
+            second.isBasedOn = first;
+            filePath = fullfile(pwd, "cycle.jsonld");
+            openminds.Collection(first).save(filePath)
+
+            collection = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(collection), 2)
+            contentTypes = collection.list("ContentType");
+            testCase.assertNumElements(contentTypes, 2)
+            testCase.verifySameHandle(contentTypes(1).isBasedOn, contentTypes(2))
+            testCase.verifySameHandle(contentTypes(2).isBasedOn, contentTypes(1))
+        end
+
+        function testSavedSelfLinkLoadsWired(testCase)
+        % A node that links itself is the shortest cycle. Saved and
+        % loaded again, it is one node whose link is that node.
+
+            node = openminds.core.ContentType("name", "self/type");
+            node.isBasedOn = node;
+            filePath = fullfile(pwd, "self-link.jsonld");
+            openminds.Collection(node).save(filePath)
+
+            collection = openminds.Collection(filePath);
+
+            testCase.verifyEqual(length(collection), 1)
+            contentType = collection.list("ContentType");
+            testCase.assertNumElements(contentType, 1)
+            testCase.verifySameHandle(contentType.isBasedOn, contentType)
+        end
+
+        function testCycleOfThreeNodesIsAddedOnce(testCase)
+        % A cycle through three nodes returns to the first node two
+        % levels below it, while the second node is also being added.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            third = openminds.core.ContentType("name", "third/type");
+            first.isBasedOn = second;
+            second.isBasedOn = third;
+            third.isBasedOn = first;
+
+            collection = openminds.Collection(first);
+
+            testCase.verifyEqual(length(collection), 3)
+            testCase.verifyTrue(collection.contains(first))
+            testCase.verifyTrue(collection.contains(second))
+            testCase.verifyTrue(collection.contains(third))
+        end
+
+        function testSelfLinkIsAddedOnce(testCase)
+        % A node that links itself is one node of the collection.
+
+            node = openminds.core.ContentType("name", "self/type");
+            node.isBasedOn = node;
+
+            collection = openminds.Collection(node);
+
+            testCase.verifyEqual(length(collection), 1)
+            testCase.verifyTrue(collection.contains(node))
+        end
+
+        function testCycleThroughEmbeddedNodeIsAddedOnce(testCase)
+        % An embedded node is walked for its links but is not a node of
+        % the collection. A membership embedded in an organization that
+        % links back to that organization is a cycle through it.
+
+            organization = openminds.core.Organization("name", "Cycle organization");
+            membership = openminds.core.Membership("member", organization);
+            organization.membership = membership;
+
+            collection = openminds.Collection(organization);
+
+            testCase.verifyEqual(length(collection), 1)
+            testCase.verifyTrue(collection.contains(organization))
+        end
+
+        function testUpdateLinksCompletesCycle(testCase)
+        % updateLinks walks the links of every node of the collection,
+        % including links set after the nodes were added. Here those
+        % links close a cycle through a node that is new.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            third = openminds.core.ContentType("name", "third/type");
+            first.isBasedOn = second;
+            collection = openminds.Collection(first);
+            second.isBasedOn = third;
+            third.isBasedOn = first;
+
+            collection.updateLinks()
+
+            testCase.verifyEqual(length(collection), 3)
+            testCase.verifyTrue(collection.contains(third))
+        end
+
+        function testNodeSharingIdentifierWithNodeBeingAddedIsWalked(testCase)
+        % A node is skipped as a cycle only if it is the same object as a
+        % node being added. A different object with the same identifier
+        % is walked, so the nodes it links are added.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            sameIdentifier = openminds.core.ContentType("name", "same-identifier/type");
+            last = openminds.core.ContentType("name", "last/type");
+            sameIdentifier.id = first.id;
+            first.isBasedOn = second;
+            second.isBasedOn = sameIdentifier;
+            sameIdentifier.isBasedOn = last;
+
+            collection = openminds.Collection(first);
+
+            testCase.verifyTrue(collection.contains(last))
+        end
+
+        function testCollectionIsUsableAfterErrorDuringWalk(testCase)
+        % An error while the links of a node are added must not leave
+        % that node marked as being added: adding it again after the
+        % cause is fixed adds it and its linked nodes. A node with two
+        % identifiers makes addNode throw.
+
+            first = openminds.core.ContentType("name", "first/type");
+            second = openminds.core.ContentType("name", "second/type");
+            first.isBasedOn = second;
+            second.isBasedOn = first;
+            validIdentifier = second.id;
+            second.id = ["_:a", "_:b"];
+            collection = openminds.Collection();
+
+            testCase.verifyError(@() collection.add(first), ?MException)
+
+            second.id = validIdentifier;
+            collection.add(first)
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyTrue(collection.contains(first))
+            testCase.verifyTrue(collection.contains(second))
+        end
+    end
+
     methods (Test)
         function testCreateEmptyCollection(testCase)
             % Test creating an empty collection
