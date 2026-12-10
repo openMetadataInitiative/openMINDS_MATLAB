@@ -808,6 +808,42 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(idOnly.isReference());
         end
 
+        function testReferenceToTypeWithScalarNumberProperty(testCase)
+            % A scalar number that is not set is empty, so a type that has
+            % one is made into a reference from an id alone, by name-value
+            % pairs or from a struct.
+            iri = "https://graph.example/instances/value-001";
+            typeNames = [ ...
+                "openminds.core.QuantitativeValue", ...
+                "openminds.core.QuantitativeValueRange", ...
+                "openminds.core.GeoCoordinates", ...
+                "openminds.computation.ModelValidation"];
+
+            for typeName = typeNames
+                reference = feval(typeName, "id", iri, "IsReference", true);
+                testCase.verifyTrue(reference.isReference(), typeName);
+                testCase.verifyEqual(string(reference.id), iri, typeName);
+            end
+
+            fromStruct = openminds.computation.ModelValidation(struct("at_id", iri));
+            testCase.verifyTrue(fromStruct.isReference());
+        end
+
+        function testNodeWithNumberValueCannotBecomeReference(testCase)
+            % A scalar number that is set counts as a property value. 0 is
+            % a value like any other: only an empty number is unset.
+            iri = "https://graph.example/instances/value-001";
+
+            for value = [5, 0]
+                quantitativeValue = openminds.core.QuantitativeValue("id", iri);
+                quantitativeValue.value = value;
+
+                testCase.verifyError(@() quantitativeValue.set("IsReference", true), ...
+                    'openMINDS:Schema:ReferenceWithProperties', ...
+                    sprintf("value = %d", value));
+            end
+        end
+
         function testNodeCreatedWithAnIriIsSaved(testCase)
             % Creating a node with a chosen IRI and filling it in afterwards
             % is how instances bound for an external graph are made. Such
