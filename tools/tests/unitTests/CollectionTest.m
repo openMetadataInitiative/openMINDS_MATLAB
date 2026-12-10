@@ -593,6 +593,38 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(idOnly.isReference());
         end
 
+        function testReferenceToTypeWithScalarDoubleProperty(testCase)
+            % A (1,1) double property cannot be empty and starts at 0. A
+            % type that has one is still made into a reference from an id
+            % alone, by name-value pairs or from a struct.
+            iri = "https://graph.example/instances/value-001";
+            typeNames = [ ...
+                "openminds.core.QuantitativeValue", ...
+                "openminds.core.QuantitativeValueRange", ...
+                "openminds.core.GeoCoordinates", ...
+                "openminds.computation.ModelValidation"];
+
+            for typeName = typeNames
+                reference = feval(typeName, "id", iri, "IsReference", true);
+                testCase.verifyTrue(reference.isReference(), typeName);
+                testCase.verifyEqual(string(reference.id), iri, typeName);
+            end
+
+            fromStruct = openminds.computation.ModelValidation(struct("at_id", iri));
+            testCase.verifyTrue(fromStruct.isReference());
+        end
+
+        function testScalarDoubleWithValueCannotBecomeReference(testCase)
+            % A (1,1) double set to a value other than its starting value
+            % counts as a property value.
+            quantitativeValue = openminds.core.QuantitativeValue( ...
+                "id", "https://graph.example/instances/value-001");
+            quantitativeValue.value = 5;
+
+            testCase.verifyError(@() quantitativeValue.set("IsReference", true), ...
+                'openMINDS:Schema:ReferenceWithProperties');
+        end
+
         function testNodeCreatedWithAnIriIsSaved(testCase)
             % Creating a node with a chosen IRI and filling it in afterwards
             % is how instances bound for an external graph are made. Such
