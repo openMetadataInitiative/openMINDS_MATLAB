@@ -10,26 +10,32 @@ function mustBeListOfUniqueItems(value)
 %
 % Note: If input is a list of typed metadata instances, equality is
 % determined by comparing the identifiers of the instances.
+%
+% While StructAdapter.fromStruct reads a node with KeepInvalidListValues
+% set, a list that repeats an item is recorded on the node instead of
+% raising an error (see openminds.internal.validator.ListRuleTolerance).
 
     if isempty(value); return; end
 
     if openminds.utility.isMixedInstance(value)
-        value = arrayfun(@(v) v.Instance, value, 'uni', 0);
-        instanceTypes = cellfun(@(v) class(v), value, 'UniformOutput', 0);
+        instances = arrayfun(@(v) v.Instance, value, 'uni', 0);
+        instanceTypes = cellfun(@(v) class(v), instances, 'UniformOutput', 0);
         uniqueInstanceTypes = unique(instanceTypes);
-        
+
+        isUnique = true;
         for instanceType = uniqueInstanceTypes
             isOfThisType = strcmp(instanceTypes, instanceType);
-            valuesOfThisType = [value{isOfThisType}];
+            valuesOfThisType = [instances{isOfThisType}];
 
             if isstruct(valuesOfThisType) % Instance is a struct with id, i.e unresolved link
                 assertValidMixedTypeReference(valuesOfThisType)
             end
-            assertUniqueInstances(valuesOfThisType)
+            isUnique = isUnique && hasUniqueIdentifiers(valuesOfThisType);
         end
+        assertUniqueInstances(isUnique, value)
 
     elseif openminds.utility.isInstance(value)
-        assertUniqueInstances(value)
+        assertUniqueInstances(hasUniqueIdentifiers(value), value)
 
     else % Any other data type
         assertUniqueValues(value)
@@ -43,17 +49,26 @@ function assertValidMixedTypeReference(structure)
         'to be a structure with an "id" field.'])
 end
 
-function assertUniqueInstances(instances)
+function tf = hasUniqueIdentifiers(instances)
     % Extract all instance identifiers to a string array. Individual ids
     % can be char or string type.
     instanceIdentifiers = arrayfun(@(i) string(i.id), instances);
-    assert(isequal(instanceIdentifiers, unique(instanceIdentifiers, 'stable')), ...
-        'OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique', ...
+    tf = isequal(instanceIdentifiers, unique(instanceIdentifiers, 'stable'));
+end
+
+function assertUniqueInstances(isUnique, value)
+    if isUnique || openminds.internal.validator.ListRuleTolerance.tolerate("uniqueItems", value)
+        return
+    end
+    error('OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique', ...
         'Value must be an array of unique instances');
 end
 
 function assertUniqueValues(values)
-    assert(isequaln(sort(values), unique(values)), ...
-        'OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique', ...
+    isUnique = isequaln(sort(values), unique(values));
+    if isUnique || openminds.internal.validator.ListRuleTolerance.tolerate("uniqueItems", values)
+        return
+    end
+    error('OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique', ...
         'Value must be an array of unique elements');
 end

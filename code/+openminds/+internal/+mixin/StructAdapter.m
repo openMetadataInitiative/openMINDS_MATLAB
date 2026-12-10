@@ -21,6 +21,13 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         ExcludeSuperclass (1,:) cell = {} % Cell array with names of superclasses to exclude (Todo)
     end
     
+    properties (SetAccess = protected, Hidden)
+        % ListRuleViolations - List values that fromStruct kept although
+        % they break the schema's minItems or uniqueItems rule. See
+        % fromStruct for the fields.
+        ListRuleViolations struct = struct("Property", {}, "Rule", {}, "NumValues", {})
+    end
+
     properties (Access = private)
         % Cache names of properties that should be included in struct
         PropertyNames_ cell
@@ -67,12 +74,41 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
             end
         end
 
-        function obj = fromStruct(obj, S)
-        %Create instance/list of instances from a struct array
+        function obj = fromStruct(obj, S, options)
+        %fromStruct Populate instance/list of instances from a struct array
+        %
+        %   obj = fromStruct(obj, S) assigns the fields of each element of S
+        %   that name a property of obj. A value the property's validators
+        %   reject raises an error.
+        %
+        %   obj = fromStruct(obj, S, KeepInvalidListValues=true) keeps a
+        %   list value that has fewer items than the schema's minItems or
+        %   repeats an item against its uniqueItems, so that data that
+        %   breaks these rules can be read. Each such value is recorded in
+        %   the hidden property ListRuleViolations, a struct array with
+        %   one element per violation and the fields:
+        %       Property  - name of the property, as a string
+        %       Rule      - "minItems" or "uniqueItems"
+        %       NumValues - number of items in the value
+        %   Each node read with the option gets a new ListRuleViolations;
+        %   without it, ListRuleViolations is left as it is. Embedded nodes built by the same call are read the same way and
+        %   record their own violations. All other validation is unchanged,
+        %   and assigning a property later validates as usual.
 
             arguments
                 obj (1,:) openminds.internal.mixin.StructAdapter
                 S (1,:) {mustBeSameLengthAs(S, obj)}
+                options.KeepInvalidListValues (1,1) logical = false
+            end
+
+            import openminds.internal.validator.ListRuleTolerance
+
+            % Embedded nodes are built by their constructors, which take
+            % no options, so they read the reading scope instead. The
+            % scope ends when endReading is cleared on exit, error or not.
+            keepInvalidListValues = options.KeepInvalidListValues || ListRuleTolerance.isReading();
+            if keepInvalidListValues
+                endReading = ListRuleTolerance.startReading(); %#ok<NASGU>
             end
 
             numInstances = numel(S);
@@ -132,8 +168,13 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                     end
                 end
 
-                set(obj(i), propertyNames', propertyValues');
-                
+                if keepInvalidListValues
+                    obj(i).ListRuleViolations = setRecordingListRuleViolations( ...
+                        obj(i), propertyNames, propertyValues);
+                else
+                    set(obj(i), propertyNames', propertyValues');
+                end
+
                 identifier = []; % Todo: Should be handled by serializer
                 if isfield(S, 'at_id') % Not present for embedded values
                     identifier = S(i).at_id;
@@ -292,6 +333,29 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         %getOwnPropertyNames Get list of property names for this superclass
             mc = meta.class.fromName('openminds.internal.mixin.StructAdapter');
             propertyNames = {mc.PropertyList.Name};
+        end
+    end
+end
+
+function violations = setRecordingListRuleViolations(obj, propertyNames, propertyValues)
+%setRecordingListRuleViolations Set properties one by one, keeping list rule violations
+%   Each assignment runs inside its own frame, so a violation is recorded
+%   for the property whose validator found it.
+
+    import openminds.internal.validator.ListRuleTolerance
+
+    violations = struct("Property", {}, "Rule", {}, "NumValues", {});
+    for iProp = 1:numel(propertyNames)
+        closeFrame = ListRuleTolerance.openFrame();
+        set(obj, propertyNames{iProp}, propertyValues{iProp});
+        records = ListRuleTolerance.frameRecords();
+        delete(closeFrame)
+
+        for iRecord = 1:numel(records)
+            violations(end+1) = struct( ...
+                "Property", string(propertyNames{iProp}), ...
+                "Rule", records(iRecord).Rule, ...
+                "NumValues", records(iRecord).NumValues); %#ok<AGROW>
         end
     end
 end

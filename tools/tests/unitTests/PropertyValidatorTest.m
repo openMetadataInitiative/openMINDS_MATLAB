@@ -153,4 +153,105 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 'OPENMINDS_MATLAB:PropertyValidators:InvalidTime')
         end
     end
+
+    % fromStruct with KeepInvalidListValues keeps a list value that breaks
+    % minItems or uniqueItems and records it, so such data can be read.
+    methods (Test)
+        function testFromStructKeepsListShorterThanMinItems(testCase)
+        % Project.hasPart has minItems 2.
+            S = struct("hasPart", struct("at_id", kgIri(1)));
+
+            project = openminds.core.Project();
+            fromStruct(project, S, KeepInvalidListValues=true);
+
+            testCase.verifyNumElements(project.hasPart, 1)
+            testCase.verifyEqual(project.ListRuleViolations, ...
+                struct("Property", "hasPart", "Rule", "minItems", "NumValues", 1))
+        end
+
+        function testFromStructKeepsRepeatedLinkedInstance(testCase)
+        % DatasetVersion.relatedPublication has uniqueItems.
+            S = struct("relatedPublication", struct("at_id", {kgIri(1), kgIri(1)}));
+
+            datasetVersion = openminds.core.DatasetVersion();
+            fromStruct(datasetVersion, S, KeepInvalidListValues=true);
+
+            testCase.verifyNumElements(datasetVersion.relatedPublication, 2)
+            testCase.verifyEqual(datasetVersion.ListRuleViolations, ...
+                struct("Property", "relatedPublication", "Rule", "uniqueItems", "NumValues", 2))
+        end
+
+        function testFromStructRecordsViolationOnEmbeddedNode(testCase)
+        % QuantitativeValue.uncertainty has minItems 2. The violation
+        % belongs to the embedded node, not to the node that contains it.
+            S = struct("relativeTimeIndication", struct( ...
+                "at_type", "https://openminds.om-i.org/types/QuantitativeValue", ...
+                "value", 5, "uncertainty", 1));
+
+            state = openminds.core.SubjectState();
+            fromStruct(state, S, KeepInvalidListValues=true);
+
+            timeIndication = state.relativeTimeIndication;
+            testCase.verifyEqual(timeIndication.uncertainty, 1)
+            testCase.verifyEmpty(state.ListRuleViolations)
+            testCase.verifyEqual(timeIndication.ListRuleViolations, ...
+                struct("Property", "uncertainty", "Rule", "minItems", "NumValues", 1))
+        end
+
+        function testFromStructWithoutOptionRejectsInvalidLists(testCase)
+            testCase.verifyError( ...
+                @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...
+                'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')
+
+            testCase.verifyError( ...
+                @() openminds.core.DatasetVersion( ...
+                    struct("relatedPublication", struct("at_id", {kgIri(1), kgIri(1)}))), ...
+                'OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique')
+
+            testCase.verifyError( ...
+                @() fromStruct(openminds.core.Project(), struct("hasPart", struct("at_id", kgIri(1)))), ...
+                'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')
+        end
+
+        function testAssignmentAfterLenientReadStillValidates(testCase)
+            project = openminds.core.Project();
+            fromStruct(project, struct("hasPart", struct("at_id", kgIri(1))), ...
+                KeepInvalidListValues=true);
+
+            testCase.verifyError(@() set(project, "hasPart", project.hasPart), ...
+                'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')
+
+            person = openminds.core.Person();
+            fromStruct(person, struct("alternateName", ["a", "a"]), KeepInvalidListValues=true);
+            testCase.verifyError(@() assignProperty(person, "alternateName", ["b", "b"]), ...
+                'OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique')
+        end
+
+        function testToleranceIsRestoredAfterErrorInFromStruct(testCase)
+        % hasPart is assigned and recorded first; fullName then fails, as
+        % a struct cannot be converted to a string.
+            S = struct("hasPart", struct("at_id", kgIri(1)), "fullName", struct("a", 1));
+
+            testCase.verifyError( ...
+                @() fromStruct(openminds.core.Project(), S, KeepInvalidListValues=true), ...
+                ?MException)
+
+            import openminds.internal.validator.ListRuleTolerance
+            testCase.verifyFalse(ListRuleTolerance.isReading())
+            testCase.verifyFalse(ListRuleTolerance.tolerate("minItems", 1), ...
+                'A frame was left open after the error.')
+            testCase.verifyError( ...
+                @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...
+                'OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort')
+        end
+    end
+end
+
+function iri = kgIri(number)
+% A KG instance IRI, which names no controlled instance and is kept as a reference.
+    iri = sprintf("https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-%012d", number);
+end
+
+function assignProperty(instance, propertyName, value)
+    instance.(propertyName) = value;
 end
