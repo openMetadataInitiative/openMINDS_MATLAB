@@ -138,8 +138,8 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 
             % Not part of the document. A controlled instance can still be
             % resolved from the local library; anything else stays a stub
-            % for the caller to resolve. A child that is not a stub is
-            % already the instance.
+            % for the caller to resolve. A child that names no document
+            % node and is not a stub is kept as it is.
             elseif child.isReference() && openminds.utility.isInstanceIRI(child.id)
                 target = openminds.instanceFromIRI(child.id);
             else
@@ -151,7 +151,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         % recordDisallowedLink - Add a link to DisallowedLinks under its document node
 
             reason = string(sprintf(['the property "%s" of %s links to "%s", an ', ...
-                'instance of %s. The property accepts: %s.'], ...
+                'instance of %s. The property accepts: %s'], ...
                 propertyName, class(parentNode), target.id, class(target), ...
                 strjoin(acceptedClassNames, ', ')));
 
@@ -160,7 +160,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             if any(isSameNode)
                 entry = find(isSameNode, 1);
                 obj.DisallowedLinks(entry).Reason = ...
-                    obj.DisallowedLinks(entry).Reason + " " + reason;
+                    obj.DisallowedLinks(entry).Reason + "; " + reason;
             else
                 obj.DisallowedLinks(end+1) = struct( ...
                     'Identifier', identifier, ...
