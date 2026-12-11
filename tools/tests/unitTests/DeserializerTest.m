@@ -360,7 +360,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
         % An @id that is a number, a boolean or null is not an identifier.
 
             document = DeserializerTest.collectionDocument(sprintf( ...
-                '{"@id": %s, "@type": "%sPerson", "givenName": "Ada"}', ...
+                '{"@id": %s, "@type": "%sPerson", "givenName": "Ada", "preferredName": "Ada"}', ...
                 NonStringIdentifier, DeserializerTest.TypeIRI));
 
             DeserializerTest.verifyStrictReadFails(testCase, document, ...
@@ -395,8 +395,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
         % a node of the graph must be an IRI.
 
             document = DeserializerTest.collectionDocument(sprintf( ...
-                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "ids", ', ...
-                 '"contribution": [{"@id": "contribution 1", "@type": "%sContribution"}]}'], ...
+                ['{"@id": "_:circle-1", "@type": "%sCircle", ', ...
+                 '"radius": {"@id": "radius 1", "@type": "%sQuantitativeValue", "value": 2}}'], ...
                 DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
 
             instances = testCase.verifyWarningFree(@() DeserializerTest.deserializeStrictly(document));
@@ -438,14 +438,18 @@ classdef DeserializerTest < matlab.unittest.TestCase
         % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
         % message contains expectedText (string array: every element must appear).
 
+            exception = MException.empty();
             try
                 DeserializerTest.deserializeStrictly(documents);
-                testCase.verifyFail('A strict read of the documents should raise an error.')
-            catch ME
-                testCase.verifyEqual(string(ME.identifier), "openMINDS:Deserializer:UnreadableNodes")
-                for expectedPart = string(expectedText)
-                    testCase.verifySubstring(string(ME.message), expectedPart)
-                end
+            catch exception
+                % Checked below.
+            end
+
+            testCase.assertNotEmpty(exception, 'Reading under the error policy should fail.')
+            testCase.verifyEqual(string(exception.identifier), ...
+                "openMINDS:Deserializer:UnreadableNodes")
+            for expectedPart = reshape(string(expectedText), 1, [])
+                testCase.verifySubstring(exception.message, char(expectedPart))
             end
         end
 
@@ -459,8 +463,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
 
         function node = personNode(identifier, givenName)
-            node = sprintf('{"@id": "%s", "@type": "%sPerson", "givenName": "%s"}', ...
-                identifier, DeserializerTest.TypeIRI, givenName);
+            node = sprintf(['{"@id": "%s", "@type": "%sPerson", "givenName": "%s", ', ...
+                '"preferredName": "%s"}'], identifier, DeserializerTest.TypeIRI, givenName, givenName);
         end
 
         function instance = findByClass(instances, className)
