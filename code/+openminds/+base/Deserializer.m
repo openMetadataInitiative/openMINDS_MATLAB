@@ -232,9 +232,10 @@ function problem = identifierProblem(node)
     identifier = string(rawValue);
     if identifier == ""
         problem = "the @id is empty; " + requirement;
-    elseif ~isempty(regexp(identifier, '[\x{0}-\x{20}\x{7F}-\x{9F}]', 'once'))
-        % Space and the C0 and C1 control characters cannot occur in an IRI.
-        problem = "the @id contains a space or a control character; " + requirement;
+    elseif ~isempty(regexp(identifier, '[\x{0}-\x{20}\x{7F}-\x{9F}<>"{}|\\^`]', 'once'))
+        % Space, the C0 and C1 control characters and these punctuation
+        % characters cannot occur in an IRI (RFC 3987).
+        problem = "the @id contains a character that cannot occur in an IRI; " + requirement;
     elseif identifier == "_:"
         problem = "the blank node identifier has no label; " + requirement;
     elseif startsWith(identifier, "_:")
@@ -267,7 +268,14 @@ function reportText = identifierForReport(node)
 %   jsonencode escapes the C0 control characters but writes DEL and the
 %   C1 control characters as they are, so those are escaped here.
 
-    reportText = jsonencode(rawIdentifier(node));
+    rawValue = rawIdentifier(node);
+    if isnumeric(rawValue) && isempty(rawValue)
+        % A null in the document decodes to [], which jsonencode writes as []
+        reportText = "null";
+        return
+    end
+
+    reportText = jsonencode(rawValue);
     isUnescaped = reportText >= char(127) & reportText <= char(159);
     for character = unique(reportText(isUnescaped))
         reportText = strrep(reportText, character, sprintf('\\u%04X', double(character)));
