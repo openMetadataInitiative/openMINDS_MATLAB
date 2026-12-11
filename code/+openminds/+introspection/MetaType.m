@@ -22,12 +22,12 @@ classdef MetaType < handle
 %       className - Fully qualified class name, char or string.
 %
 %   Properties:
-%       Name                 - Short name of the type, such as "Subject"
-%       ClassName            - Fully qualified MATLAB class name
-%       PropertyNames        - Public property names of the type
-%       NumProperties        - How many properties the type has
-%       RenamedPropertyNames - Properties whose schema name is not their
-%                              MATLAB name
+%       Name                  - Short name of the type, such as "Subject"
+%       ClassName             - Fully qualified MATLAB class name
+%       PropertyNames         - Public property names of the type
+%       NumProperties         - How many properties the type has
+%       RenamedPropertyNames  - Properties whose schema name is not their
+%                               MATLAB name
 %       RequiredPropertyNames - Properties the schema of the type lists
 %                               as required, by their MATLAB name
 %
