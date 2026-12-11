@@ -71,9 +71,11 @@ classdef (Abstract) Deserializer < handle
         %   two nodes cannot both be the target of one link, and the
         %   earlier one is kept.
         %
-        %   Under the "error" policy a node that lacks a property its
-        %   schema requires, itself or in a value embedded in it, is not
-        %   read either. Under the "warning" policy it is read as it is:
+        %   Under the "error" policy a top-level node that lacks a property
+        %   its schema requires, itself or in a value embedded in it, is
+        %   not read either. A node written out in full as the value of a
+        %   linked property is not checked. Under the "warning" policy an
+        %   incomplete node is read as it is:
         %   data from the Knowledge Graph is often incomplete, and reading
         %   it is a deliberate use.
 
@@ -234,53 +236,57 @@ function names = missingRequiredProperties(node, className)
             continue
         end
 
-        values = node.(fieldNames(iField));
-        if isstruct(values)
-            values = num2cell(values);
-        elseif ~iscell(values)
+        propertyValues = node.(fieldNames(iField));
+        if isstruct(propertyValues)
+            propertyValues = num2cell(propertyValues);
+        elseif ~iscell(propertyValues)
             continue
         end
 
         declaredClassNames = metaType.listEmbeddedTypesForProperty(propertyName);
-        for iValue = 1:numel(values)
-            value = values{iValue};
-            if ~isstruct(value)
+        isLinkedProperty = metaType.isPropertyWithLinkedType(propertyName);
+        % A list of one decodes to a scalar struct, so the position is
+        % given by what the schema allows, not by what was decoded.
+        isListProperty = ~metaType.isPropertyValueScalar(propertyName);
+
+        for iValue = 1:numel(propertyValues)
+            embeddedValue = propertyValues{iValue};
+            if ~isstruct(embeddedValue)
                 continue
             end
-            valueClassName = embeddedClassName(value, declaredClassNames);
+            valueClassName = embeddedClassName(embeddedValue, declaredClassNames, isLinkedProperty);
             if valueClassName == ""
                 continue
             end
 
-            innerNames = missingRequiredProperties(value, valueClassName);
-            if isscalar(values)
-                path = propertyName;
+            innerNames = missingRequiredProperties(embeddedValue, valueClassName);
+            if isListProperty
+                propertyPath = sprintf("%s(%d)", propertyName, iValue);
             else
-                path = sprintf("%s(%d)", propertyName, iValue);
+                propertyPath = propertyName;
             end
-            names = [names, path + "." + innerNames]; %#ok<AGROW>
+            names = [names, propertyPath + "." + innerNames]; %#ok<AGROW>
         end
     end
 end
 
-function className = embeddedClassName(value, declaredClassNames)
+function className = embeddedClassName(embeddedValue, declaredClassNames, isLinkedProperty)
 % Class of a value given to a property that embeds values, or "" when the
-% value is not embedded.
+% value is not checked as an embedded value.
 %
-%   An embedded value is read as the type its @type names. Some properties
-%   also accept a link, which carries an @id and no @type, or names a type
-%   the property links to rather than embeds; the node such a link points
-%   to is checked on its own. A value with neither @type nor @id is read
-%   as the one type the property embeds, since a property that embeds
-%   several types cannot read a value without @type.
+%   An embedded value is read as the type its @type names. A value whose
+%   @type names a type the property does not embed is not checked. In a
+%   property that also links, a value with an @id and no @type is a link,
+%   and the node it points to is checked on its own. Any other value
+%   without @type is read as the first type the property embeds.
 
     className = "";
-    if isfield(value, 'at_type')
-        typeClassName = string(openminds.enum.Types.fromAtType(value.at_type).ClassName);
+    if isfield(embeddedValue, 'at_type')
+        typeClassName = string(openminds.enum.Types.fromAtType(embeddedValue.at_type).ClassName);
         if ismember(typeClassName, declaredClassNames)
             className = typeClassName;
         end
-    elseif ~isfield(value, 'at_id') && ~isfield(value, 'x_id')
+    elseif ~(isLinkedProperty && (isfield(embeddedValue, 'at_id') || isfield(embeddedValue, 'x_id')))
         className = declaredClassNames(1);
     end
 end

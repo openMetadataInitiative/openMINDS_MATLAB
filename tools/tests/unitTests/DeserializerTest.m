@@ -323,7 +323,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
 
     methods (Test) % Required properties
 
-        function testMissingRequiredPropertyIsAnErrorWhenStrict(testCase)
+        function testMissingRequiredPropertyIsAnErrorInStrictMode(testCase)
         % Under the error policy a node that lacks a property its schema
         % requires is unreadable, and the error names the node and the
         % property.
@@ -331,10 +331,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
             document = DeserializerTest.collectionDocument( ...
                 DeserializerTest.personNode("_:person-1", "Ada"));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, ...
-                '_:person-1: required properties are missing: preferredName')
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                "_:person-1: required properties are missing: preferredName")
         end
 
         function testMissingRequiredPropertyIsReadByDefault(testCase)
@@ -350,18 +348,18 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyEqual(instances{1}.givenName, "Ada")
         end
 
-        function testNodeWithRequiredPropertiesIsReadWhenStrict(testCase)
+        function testNodeWithRequiredPropertiesIsReadInStrictMode(testCase)
             document = DeserializerTest.collectionDocument(sprintf( ...
                 '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada"}', ...
                 DeserializerTest.TypeIRI));
 
             instances = testCase.verifyWarningFree( ...
-                @() testCase.deserializeStrictly(document));
+                @() DeserializerTest.deserializeStrictly(document));
 
             testCase.verifyNumElements(instances, 1)
         end
 
-        function testMissingRequiredPropertyOfEmbeddedValueIsNamed(testCase)
+        function testMissingRequiredPropertyOfEmbeddedValueIsNamedInStrictMode(testCase)
         % An embedded value is checked against the schema of its own
         % type. The error gives the path from the node to the property,
         % with the position of the value when the property holds a list.
@@ -375,15 +373,38 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '{"@type": "%s", "value": 2}, {"@type": "%s"}]}'], ...
                     DeserializerTest.TypeIRI, quantitativeValue, quantitativeValue));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, ...
-                '_:circle-1: required properties are missing: radius.value')
-            testCase.verifySubstring(exception.message, ...
-                '_:ellipse-1: required properties are missing: diameters(2).value')
+            DeserializerTest.verifyStrictReadFails(testCase, document, [ ...
+                "_:circle-1: required properties are missing: radius.value", ...
+                "_:ellipse-1: required properties are missing: diameters(2).value"])
         end
 
-        function testEmbeddedValueIsCheckedAgainstItsOwnType(testCase)
+        function testValueInListOfOneHasPositionInStrictMode(testCase)
+        % A list of one decodes like a single value. The path still gives
+        % the position, because the property holds a list.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", ', ...
+                 '"contribution": [{"@type": "%sContribution", ', ...
+                 '"type": [{"@id": "https://openminds.om-i.org/instances/contributionType/acquisition"}]}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                "contribution(1).contributor")
+        end
+
+        function testEmbeddedValueWithOnlyIdIsCheckedInStrictMode(testCase)
+        % A property that only embeds cannot hold a link, so a value with
+        % an @id and no @type is read as an embedded value and checked.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:circle-1", "@type": "%sCircle", "radius": {"@id": "_:radius-1"}}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                "_:circle-1: required properties are missing: radius.value")
+        end
+
+        function testEmbeddedValueIsCheckedAgainstItsOwnTypeInStrictMode(testCase)
         % A property that accepts several embedded types is checked
         % against the type the value names, not the first one declared.
 
@@ -392,13 +413,11 @@ classdef DeserializerTest < matlab.unittest.TestCase
                  '"relativeTimeIndication": {"@type": "%sQuantitativeValueRange", "minValue": 1}}'], ...
                 DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, ...
-                '_:state-1: required properties are missing: relativeTimeIndication.maxValue')
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                "_:state-1: required properties are missing: relativeTimeIndication.maxValue")
         end
 
-        function testRequiredPropertyUnderSchemaNameIsFound(testCase)
+        function testRequiredPropertyUnderSchemaNameIsFoundInStrictMode(testCase)
         % A required property whose schema name is not a valid MATLAB
         % identifier is present under the spelling decoding gives it.
 
@@ -412,7 +431,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 DeserializerTest.TypeIRI, quantitativeValue, quantitativeValue, quantitativeValue));
 
             instances = testCase.verifyWarningFree( ...
-                @() testCase.deserializeStrictly(document));
+                @() DeserializerTest.deserializeStrictly(document));
 
             testCase.assertNumElements(instances, 1)
             testCase.verifyNotEmpty(instances{1}.zStepSize)
@@ -424,30 +443,36 @@ classdef DeserializerTest < matlab.unittest.TestCase
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
         end
+    end
 
-        function instances = deserializeStrictly(~, documents)
+    methods (Static, Access = private)
+        function instances = deserializeStrictly(documents)
+        % Read JSON-LD text with UnreadableNodePolicy="error".
+
             deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-                "UnreadableNodePolicy", "error");
+                UnreadableNodePolicy="error");
             instances = deserializer.deserialize(documents);
         end
 
-        function exception = verifyStrictReadFails(testCase, document)
-        % Read under the error policy and return the error it raises.
+        function verifyStrictReadFails(testCase, documents, expectedText)
+        % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
+        % message contains expectedText (string array: every element must appear).
 
             exception = MException.empty();
             try
-                testCase.deserializeStrictly(document);
+                DeserializerTest.deserializeStrictly(documents);
             catch exception
-                % The error is returned for the caller to check.
+                % Checked below.
             end
 
             testCase.assertNotEmpty(exception, 'Reading under the error policy should fail.')
             testCase.verifyEqual(string(exception.identifier), ...
                 "openMINDS:Deserializer:UnreadableNodes")
+            for text = reshape(string(expectedText), 1, [])
+                testCase.verifySubstring(exception.message, char(text))
+            end
         end
-    end
 
-    methods (Static, Access = private)
         function document = collectionDocument(varargin)
         % Wrap node documents in a collection document with an @graph.
 
