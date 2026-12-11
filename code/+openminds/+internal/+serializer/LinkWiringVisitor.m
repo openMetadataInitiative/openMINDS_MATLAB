@@ -20,8 +20,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 
     properties (SetAccess = private)
         % Links left unwired because the instance they name is of a type
-        % the property does not accept. One entry per link, naming the
-        % node that holds it. Filled only when CheckLinkTypes is true.
+        % the property does not accept. One entry per document node, with
+        % one reason per link. A link held by an embedded instance is
+        % listed under the document node the instance is embedded in.
+        % Filled only when CheckLinkTypes is true.
         DisallowedLinks = struct('Identifier', {}, 'Reason', {})
     end
 
@@ -32,6 +34,12 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         % Whether to compare the type of a link target with the types its
         % property accepts before wiring it
         CheckLinkTypes (1,1) logical = false
+
+        % Identifiers of the document nodes being visited, innermost last.
+        % An embedded instance has a generated identifier that the
+        % document does not contain, so its links are reported under the
+        % last of these.
+        DocumentNodeIds (1,:) string = string.empty
     end
 
     methods
@@ -57,9 +65,9 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             for i = 1:numel(children)
                 [children{i}, isDisallowed] = obj.wireChild(parentNode, propertyName, children{i});
 
-                % A child left in place carries the identifier of a node in
-                % the document. Visiting it would hand back that node,
-                % which the property does not accept.
+                % A child left in place names an instance the property
+                % does not accept. Visiting it would hand back that
+                % instance.
                 if ~isDisallowed
                     children{i} = obj.visit(children{i});
                 end
@@ -72,6 +80,18 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 
             for i = 1:numel(children)
                 children{i} = obj.visit(children{i});
+            end
+        end
+
+        function node = onVisitNode(obj, node)
+            if obj.InstancesById.isKey(char(node.id))
+                obj.DocumentNodeIds(end+1) = node.id;
+            end
+        end
+
+        function onLeaveNode(obj, node)
+            if ~isempty(obj.DocumentNodeIds) && obj.DocumentNodeIds(end) == node.id
+                obj.DocumentNodeIds(end) = [];
             end
         end
     end
@@ -91,12 +111,16 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
 
             % The check covers every child, not only stubs: a controlled
-            % term built from an identifier that is not in the instance
-            % library is not marked as a reference, yet names a node.
-            if obj.CheckLinkTypes && ~isAcceptedBy(parentNode, propertyName, target)
-                obj.recordDisallowedLink(parentNode, propertyName, target)
-                isDisallowed = true;
-                return
+            % term built from an IRI that is not an openMINDS instance IRI
+            % is not marked as a reference, yet names a node.
+            if obj.CheckLinkTypes
+                acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
+                isAccepted = any(arrayfun(@(className) isa(target, className), acceptedClassNames));
+                if ~isAccepted
+                    obj.recordDisallowedLink(parentNode, propertyName, target, acceptedClassNames)
+                    isDisallowed = true;
+                    return
+                end
             end
 
             if child.isReference()
@@ -123,23 +147,25 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
         end
 
-        function recordDisallowedLink(obj, parentNode, propertyName, target)
-            acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
-            reason = sprintf(['the property "%s" of %s links to "%s", an ', ...
+        function recordDisallowedLink(obj, parentNode, propertyName, target, acceptedClassNames)
+        % recordDisallowedLink - Add a link to DisallowedLinks under its document node
+
+            reason = string(sprintf(['the property "%s" of %s links to "%s", an ', ...
                 'instance of %s. The property accepts: %s.'], ...
                 propertyName, class(parentNode), target.id, class(target), ...
-                strjoin(acceptedClassNames, ', '));
+                strjoin(acceptedClassNames, ', ')));
 
-            obj.DisallowedLinks(end+1) = struct( ...
-                'Identifier', string(parentNode.id), ...
-                'Reason', string(reason));
+            identifier = obj.DocumentNodeIds(end);
+            isSameNode = string({obj.DisallowedLinks.Identifier}) == identifier;
+            if any(isSameNode)
+                entry = find(isSameNode, 1);
+                obj.DisallowedLinks(entry).Reason = ...
+                    obj.DisallowedLinks(entry).Reason + " " + reason;
+            else
+                obj.DisallowedLinks(end+1) = struct( ...
+                    'Identifier', identifier, ...
+                    'Reason', reason);
+            end
         end
     end
-end
-
-function tf = isAcceptedBy(parentNode, propertyName, target)
-% Whether a property of parentNode accepts target as a linked instance.
-
-    acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
-    tf = any(arrayfun(@(className) isa(target, className), acceptedClassNames));
 end

@@ -35,6 +35,9 @@ classdef (Abstract) Deserializer < handle
         % type the property does not accept. Under "warning", a node with
         % such an @id is read, and the last two raise the error of the
         % type lookup or of the property.
+        % Links are checked only once every node has been read, so with
+        % "error" a document that has unreadable nodes is reported without
+        % its disallowed links.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -45,6 +48,12 @@ classdef (Abstract) Deserializer < handle
         %
         %   Returns a cell array of openMINDS instances. Nodes that cannot
         %   be read are left out and reported.
+        %
+        %   With UnreadableNodePolicy "error", nodes are reported in two
+        %   rounds: first the nodes that cannot be built, then, once every
+        %   node is built and the links are wired, the nodes holding a link
+        %   to an instance of a type the property does not accept. An error
+        %   in the first round ends the read before the second.
 
             rawStructs = obj.parseToStructs(data);
             [instances, unreadable, dropped] = obj.instantiateAll(rawStructs);
