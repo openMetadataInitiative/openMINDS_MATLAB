@@ -75,9 +75,8 @@ classdef (Abstract) Deserializer < handle
         %   its schema requires, itself or in a value embedded in it, is
         %   not read either. A node written out in full as the value of a
         %   linked property is not checked. Under the "warning" policy an
-        %   incomplete node is read as it is:
-        %   data from the Knowledge Graph is often incomplete, and reading
-        %   it is a deliberate use.
+        %   incomplete node is read as it is: data from the Knowledge Graph
+        %   is often incomplete, and reading it is a deliberate use.
 
             instances = cell(1, numel(rawStructs));
             unreadable = struct('Identifier', {}, 'Reason', {});
@@ -221,14 +220,19 @@ function names = missingRequiredProperties(node, className)
 %   A property counts as present when the node has a field for it,
 %   whatever its value, which is how JSON Schema's required keyword
 %   reads a document. The value itself is left to the property's
-%   validators. A property inside an embedded value is named by its path
-%   from the node, such as "radius.value", with the position of the
-%   value when the property holds a list, such as "diameters(2).value".
+%   validators. Properties are named as the schema names them, and a
+%   property inside an embedded value by its path from the node, such as
+%   "radius.value", with the position of the value when the property
+%   holds a list, such as "diameters(2).value".
 
     metaType = openminds.introspection.fromClassName(className);
     fieldNames = reshape(string(fieldnames(node)), 1, []);
     propertyNames = metaType.getPropertyNamesFromFieldNames(fieldNames);
+
     names = setdiff(metaType.RequiredPropertyNames, propertyNames, 'stable');
+    for iName = 1:numel(names)
+        names(iName) = metaType.getSchemaPropertyName(names(iName));
+    end
 
     for iField = 1:numel(fieldNames)
         propertyName = propertyNames(iField);
@@ -244,7 +248,7 @@ function names = missingRequiredProperties(node, className)
         end
 
         declaredClassNames = metaType.listEmbeddedTypesForProperty(propertyName);
-        isLinkedProperty = metaType.isPropertyWithLinkedType(propertyName);
+        schemaName = metaType.getSchemaPropertyName(propertyName);
         % A list of one decodes to a scalar struct, so the position is
         % given by what the schema allows, not by what was decoded.
         isListProperty = ~metaType.isPropertyValueScalar(propertyName);
@@ -254,40 +258,31 @@ function names = missingRequiredProperties(node, className)
             if ~isstruct(embeddedValue)
                 continue
             end
-            valueClassName = embeddedClassName(embeddedValue, declaredClassNames, isLinkedProperty);
-            if valueClassName == ""
-                continue
-            end
 
-            innerNames = missingRequiredProperties(embeddedValue, valueClassName);
+            innerNames = missingRequiredProperties(embeddedValue, ...
+                embeddedClassName(embeddedValue, declaredClassNames));
             if isListProperty
-                propertyPath = sprintf("%s(%d)", propertyName, iValue);
+                propertyPath = sprintf("%s(%d)", schemaName, iValue);
             else
-                propertyPath = propertyName;
+                propertyPath = schemaName;
             end
             names = [names, propertyPath + "." + innerNames]; %#ok<AGROW>
         end
     end
 end
 
-function className = embeddedClassName(embeddedValue, declaredClassNames, isLinkedProperty)
-% Class of a value given to a property that embeds values, or "" when the
-% value is not checked as an embedded value.
+function className = embeddedClassName(embeddedValue, declaredClassNames)
+% Class an embedded value is built as, and so checked against.
 %
-%   An embedded value is read as the type its @type names. A value whose
-%   @type names a type the property does not embed is not checked. In a
-%   property that also links, a value with an @id and no @type is a link,
-%   and the node it points to is checked on its own. Any other value
-%   without @type is read as the first type the property embeds.
+%   A property with one embedded type builds that type whatever @type the
+%   value carries. A property with several embedded types builds the type
+%   the @type names; an unknown @type there makes fromAtType raise, and
+%   the node is reported as unreadable with that error.
 
-    className = "";
-    if isfield(embeddedValue, 'at_type')
-        typeClassName = string(openminds.enum.Types.fromAtType(embeddedValue.at_type).ClassName);
-        if ismember(typeClassName, declaredClassNames)
-            className = typeClassName;
-        end
-    elseif ~(isLinkedProperty && (isfield(embeddedValue, 'at_id') || isfield(embeddedValue, 'x_id')))
-        className = declaredClassNames(1);
+    if isscalar(declaredClassNames)
+        className = declaredClassNames;
+    else
+        className = string(openminds.enum.Types.fromAtType(embeddedValue.at_type).ClassName);
     end
 end
 
