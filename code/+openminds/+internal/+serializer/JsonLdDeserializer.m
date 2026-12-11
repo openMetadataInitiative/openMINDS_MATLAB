@@ -10,6 +10,13 @@ classdef JsonLdDeserializer < openminds.base.Deserializer
 %   deserializer = openminds.internal.serializer.JsonLdDeserializer();
 %   instances = deserializer.deserialize(jsonText);
 %
+%   deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+%       "UnreadableNodePolicy", "error");
+%   raises an error for a document with a node that cannot be read,
+%   instead of a warning. A node is then also unreadable when a property
+%   holds a value of a JSON type the schema does not allow, such as a
+%   number for a string property.
+%
 %   See also openminds.internal.serializer.JsonLdSerializer
 
     properties (Constant)
@@ -46,6 +53,13 @@ classdef JsonLdDeserializer < openminds.base.Deserializer
 
                 rawStructs = [rawStructs, reshape(decoded, 1, [])]; %#ok<AGROW>
             end
+        end
+
+        function descriptions = findInvalidValues(~, node, className)
+        % findInvalidValues - Property values whose JSON type the schema does not allow
+        %
+        %   See also openminds.internal.serializer.jsonld.findValueTypeMismatches
+            descriptions = openminds.internal.serializer.jsonld.findValueTypeMismatches(node, className);
         end
     end
 end

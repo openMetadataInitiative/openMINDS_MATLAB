@@ -26,7 +26,9 @@ classdef (Abstract) Deserializer < handle
         % such node is collected while the document is read and reported
         % once at the end. "warning" then returns the readable nodes;
         % "error" throws, so the caller gets nothing rather than a partial
-        % document.
+        % document. With "error", a node that holds a value the format
+        % does not allow for its property (see findInvalidValues) is also
+        % unreadable.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -61,7 +63,7 @@ classdef (Abstract) Deserializer < handle
     end
 
     methods (Access = protected)
-        function [instances, unreadable, dropped] = instantiateAll(~, rawStructs)
+        function [instances, unreadable, dropped] = instantiateAll(obj, rawStructs)
         % instantiateAll - Build one instance per node of the document
         %
         %   Also returns the nodes that could not be read, and the nodes
@@ -101,6 +103,16 @@ classdef (Abstract) Deserializer < handle
 
                 typeEnum = openminds.enum.Types.fromAtType(node.at_type);
 
+                if obj.UnreadableNodePolicy == "error"
+                    invalidValues = obj.findInvalidValues(node, typeEnum.ClassName);
+                    if ~isempty(invalidValues)
+                        unreadable(end+1) = struct( ...
+                            'Identifier', nodeIdentifier(node), ...
+                            'Reason', strjoin(invalidValues, "; ")); %#ok<AGROW>
+                        continue
+                    end
+                end
+
                 try
                     instances{i} = feval(typeEnum.ClassName, node);
                     seenIdentifiers(end+1) = identifier; %#ok<AGROW>
@@ -118,6 +130,27 @@ classdef (Abstract) Deserializer < handle
             end
 
             instances = instances(~cellfun(@isempty, instances));
+        end
+
+        function descriptions = findInvalidValues(~, node, className) %#ok<INUSD>
+        % findInvalidValues - Values of a node that the format does not allow for their property
+        %
+        %   descriptions = findInvalidValues(obj, node, className) returns
+        %   one string for each value of the parsed node that the type
+        %   className does not allow, saying which property holds it and
+        %   why. It is called for each node before the instance is built,
+        %   and only when UnreadableNodePolicy is "error". A node with such
+        %   a value is reported as unreadable, with the descriptions as the
+        %   reason.
+        %
+        %   Assigning a value to a property can convert it, so a value of
+        %   the wrong type can only be seen in the parsed node. Under the
+        %   "warning" policy the node is built with the converted value.
+        %
+        %   This implementation finds none. A subclass whose parsed
+        %   values carry the type they were written with overrides it.
+
+            descriptions = strings(1, 0);
         end
 
         function reportUnreadableNodes(obj, unreadable)
