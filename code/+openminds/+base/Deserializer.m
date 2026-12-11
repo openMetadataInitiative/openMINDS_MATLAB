@@ -26,7 +26,13 @@ classdef (Abstract) Deserializer < handle
         % such node is collected while the document is read and reported
         % once at the end. "warning" then returns the readable nodes;
         % "error" throws, so the caller gets nothing rather than a partial
-        % document.
+        % document. "error" also counts as unreadable a node whose @type
+        % names no type of the active model, and a node with a link to a
+        % node of a type the property does not accept. With "warning",
+        % those raise the error of the type lookup or of the property.
+        % Links are checked only once every node has been read, so with
+        % "error" a document that has unreadable nodes is reported
+        % without its disallowed links.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -37,6 +43,12 @@ classdef (Abstract) Deserializer < handle
         %
         %   Returns a cell array of openMINDS instances. Nodes that cannot
         %   be read are left out and reported.
+        %
+        %   With UnreadableNodePolicy "error", nodes are reported in two
+        %   rounds: first the nodes that cannot be built, then, once every
+        %   node is built and the links are wired, the nodes holding a link
+        %   to an instance of a type the property does not accept. An error
+        %   in the first round ends the read before the second.
 
             rawStructs = obj.parseToStructs(data);
             [instances, unreadable, dropped] = obj.instantiateAll(rawStructs);
@@ -48,10 +60,31 @@ classdef (Abstract) Deserializer < handle
                 return
             end
 
-            visitor = openminds.internal.serializer.LinkWiringVisitor(instances);
+            % A link to a node of a type its property does not accept is
+            % found only here, once the targets of the links are known.
+            % With the "error" policy the visitor leaves such a link
+            % unwired and records it, so it is reported like any other
+            % node that cannot be read rather than as the error the
+            % property raises on assignment.
+            visitor = openminds.internal.serializer.LinkWiringVisitor(instances, ...
+                CheckLinkTypes=(obj.UnreadableNodePolicy == "error"));
             for i = 1:numel(instances)
                 visitor.visit(instances{i});
             end
+
+            % A node written without an @id was given a generated one,
+            % which the caller cannot find in the document. It is named
+            % as the first round names such a node.
+            disallowedLinks = visitor.DisallowedLinks;
+            documentIdentifiers = string(cellfun( ...
+                @openminds.internal.utility.getStructIdentifier, rawStructs, ...
+                'UniformOutput', false));
+            for i = 1:numel(disallowedLinks)
+                if ~any(documentIdentifiers == disallowedLinks(i).Identifier)
+                    disallowedLinks(i).Identifier = unidentifiedNodeLabel();
+                end
+            end
+            obj.reportUnreadableNodes(disallowedLinks);
         end
     end
 
@@ -61,7 +94,7 @@ classdef (Abstract) Deserializer < handle
     end
 
     methods (Access = protected)
-        function [instances, unreadable, dropped] = instantiateAll(~, rawStructs)
+        function [instances, unreadable, dropped] = instantiateAll(obj, rawStructs)
         % instantiateAll - Build one instance per node of the document
         %
         %   Also returns the nodes that could not be read, and the nodes
@@ -85,12 +118,6 @@ classdef (Abstract) Deserializer < handle
                     continue
                 end
 
-                % Resolving the type is deliberately outside the try. A
-                % type in an unknown namespace means the whole document
-                % was written for a different model version, which is a
-                % document-level problem rather than one bad node, and
-                % reporting it as a skipped node would leave the caller
-                % with an empty result and a warning.
                 identifier = openminds.internal.utility.getStructIdentifier(node);
                 if identifier ~= "" && any(seenIdentifiers == identifier)
                     unreadable(end+1) = struct( ...
@@ -99,7 +126,27 @@ classdef (Abstract) Deserializer < handle
                     continue
                 end
 
-                typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                % Resolving the type is deliberately outside the try
+                % below. A type in an unknown namespace means the whole
+                % document was written for a different model version,
+                % which is a document-level problem rather than one bad
+                % node, and reporting it as a skipped node would leave the
+                % caller with an empty result and a warning. With the
+                % "error" policy the caller gets no result either way, so
+                % a type name the model does not have is reported with the
+                % other nodes that cannot be read.
+                try
+                    typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                catch ME
+                    if ME.identifier == "OPENMINDS_MATLAB:Types:UnknownAtType" ...
+                            && obj.UnreadableNodePolicy == "error"
+                        unreadable(end+1) = struct( ...
+                            'Identifier', nodeIdentifier(node), ...
+                            'Reason', string(ME.message)); %#ok<AGROW>
+                        continue
+                    end
+                    rethrow(ME)
+                end
 
                 try
                     instances{i} = feval(typeEnum.ClassName, node);
@@ -198,6 +245,12 @@ function identifier = nodeIdentifier(node)
 
     identifier = openminds.internal.utility.getStructIdentifier(node);
     if identifier == ""
-        identifier = "<node without an identifier>";
+        identifier = unidentifiedNodeLabel();
     end
+end
+
+function label = unidentifiedNodeLabel()
+% How a report names a node that has no @id in the document.
+
+    label = "<node without an identifier>";
 end

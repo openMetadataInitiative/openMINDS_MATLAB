@@ -321,6 +321,229 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Types and links the model does not accept, read strictly
+
+        function testUnknownTypeIsUnreadableNodeInStrictMode(testCase)
+        % A @type in the openMINDS namespace that names no type of the
+        % model makes that node unreadable. A strict read reports it, by
+        % identifier, with the other unreadable nodes.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:unknown-1", "@type": "%sNotAType"}', DeserializerTest.TypeIRI), ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ["_:unknown-1", "NotAType"])
+        end
+
+        function testLinkToDisallowedTypeIsUnreadableNodeInStrictMode(testCase)
+        % contactInformation accepts only ContactInformation. A link from
+        % it to a Person node is reported for the node holding the link,
+        % naming the property, rather than raised by the property setter.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                    '"contactInformation": {"@id": "_:person-2"}}'], ...
+                    DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "contactInformation", "openminds.core.actors.Person"])
+        end
+
+        function testNodeWithSeveralDisallowedLinksIsOneNodeInStrictMode(testCase)
+        % Each link is named, but the node holding them is counted once.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                DeserializerTest.personNode("_:person-3", "Alan"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                    '"contactInformation": {"@id": "_:person-2"}, ', ...
+                    '"digitalIdentifier": [{"@id": "_:person-3"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["1 of the nodes", "_:person-1", "ContactInformation; the property", ...
+                "digitalIdentifier"])
+        end
+
+        function testDisallowedLinkOfNodeWithoutIdentifierInStrictMode(testCase)
+        % A node written without an @id is given a generated identifier
+        % that is not in the document. It is reported as a node without
+        % an identifier, as when it cannot be built.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@type": "%sPerson", "preferredName": "Ada", ', ...
+                    '"contactInformation": {"@id": "_:person-2"}}'], ...
+                    DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["<node without an identifier>", "contactInformation"])
+        end
+
+        function testDisallowedLinkIsReportedUnderLinkingNodeInStrictMode(testCase)
+        % The funder of _:funding-1 is _:person-1, an accepted link. The
+        % contactInformation of _:person-1 links to another Person. The
+        % node holding that link is _:person-1, reached through the
+        % funder link, not _:funding-1.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                    '"contactInformation": {"@id": "_:person-2"}}'], ...
+                    DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:person-1"}}'], DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "contactInformation"])
+
+            try
+                DeserializerTest.deserializeStrictly(document);
+            catch exception
+                testCase.verifyFalse(contains(exception.message, "_:funding-1"), ...
+                    "The accepted link of _:funding-1 is not reported: " + exception.message)
+            end
+        end
+
+        function testLinkToDisallowedTypeInMixedTypePropertyInStrictMode(testCase)
+        % funder accepts an Organization or a Person.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                    '"email": ["ada@example.org"]}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:contact-1"}}'], DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ["_:funding-1", "funder"])
+        end
+
+        function testInstanceIriOfDisallowedTypeInMixedTypePropertyInStrictMode(testCase)
+        % A link to a controlled instance of the library that the
+        % property does not accept is reported for the node holding it.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                '"funder": {"@id": "https://openminds.om-i.org/instances/unitOfMeasurement/second"}}'], ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, "_:funding-1")
+        end
+
+        function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)
+        % countryOfFormation accepts only a SovereignState, a controlled
+        % term. A link from it to an IRI that is not an openMINDS
+        % instance IRI is read as a term that keeps the IRI as its
+        % identifier and is not marked as a reference. It must still be
+        % checked against the document node with that identifier.
+
+            personId = "https://kg.ebrains.eu/api/instances/person-1";
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode(personId, "Ada"), ...
+                sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
+                    '"name": "Example Org", ', ...
+                    '"type": {"@id": "https://openminds.om-i.org/instances/organizationType/legalEntity"}, ', ...
+                    '"countryOfFormation": {"@id": "%s"}}'], ...
+                    DeserializerTest.TypeIRI, personId));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:organization-1", "countryOfFormation"])
+        end
+
+        function testLinkToDisallowedTypeFromEmbeddedInstanceInStrictMode(testCase)
+        % An embedded instance holds links of its own. The chemical
+        % product of an embedded amount of chemical accepts a chemical
+        % mixture, a chemical substance or a molecular entity. The
+        % embedded instance is not a node of the document, so the link
+        % is reported under the node it is embedded in.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                    '"email": ["ada@example.org"]}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:contact-2", "@type": "%sContactInformation", ', ...
+                    '"email": ["grace@example.org"]}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:mixture-1", "@type": "%sChemicalMixture", ', ...
+                    '"type": {"@id": "https://openminds.om-i.org/instances/chemicalMixtureType/solution"}, ', ...
+                    '"hasPart": [', ...
+                    '{"@type": "%sAmountOfChemical", "chemicalProduct": {"@id": "_:contact-1"}}, ', ...
+                    '{"@type": "%sAmountOfChemical", "chemicalProduct": {"@id": "_:contact-2"}}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:mixture-1", "chemicalProduct", "openminds.chemicals.AmountOfChemical"])
+        end
+
+        function testAcceptedLinksAreWiredInStrictMode(testCase)
+        % A strict read wires a link to a node of an accepted type, here
+        % one of the types of a mixed-type property, and keeps a
+        % controlled term that was taken from the instance library when
+        % its node was built.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:person-1"}}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:square-1", "@type": "%sSquare", ', ...
+                    '"sideLength": {"@type": "%sQuantitativeValue", "value": 2, ', ...
+                    '"unit": {"@id": "https://openminds.om-i.org/instances/unitOfMeasurement/second"}}}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree( ...
+                @() DeserializerTest.deserializeStrictly(document));
+
+            funding = DeserializerTest.findById(instances, "_:funding-1");
+            testCase.assertNotEmpty(funding)
+            testCase.verifyEqual(funding.funder.preferredName, "Ada")
+
+            square = DeserializerTest.findById(instances, "_:square-1");
+            testCase.assertNotEmpty(square)
+            testCase.verifyEqual(square.sideLength.unit.name, "second", ...
+                'The controlled term from the instance library is kept.')
+        end
+
+        function testTypeOutsideTheNamespacesRaisesInStrictMode(testCase)
+        % A type outside the openMINDS namespaces means the document was
+        % written for another model. That is a document-level error, not
+        % an unreadable node, under either policy.
+
+            document = DeserializerTest.collectionDocument( ...
+                '{"@id": "_:other-1", "@type": "https://example.org/types/Person"}');
+
+            testCase.verifyError(@() DeserializerTest.deserializeStrictly(document), ...
+                'OPENMINDS_MATLAB:Types:InvalidAtType')
+        end
+    end
+
+    methods (Test) % Types and links the model does not accept, default policy
+
+        function testUnknownTypeRaisesTypeErrorByDefault(testCase)
+        % Only a strict read reports an unknown type name as an
+        % unreadable node. The default policy raises the error of the
+        % type lookup rather than return a partial result.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:unknown-1", "@type": "%sNotAType"}', DeserializerTest.TypeIRI), ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            testCase.verifyError(@() testCase.deserialize(document), ...
+                'OPENMINDS_MATLAB:Types:UnknownAtType')
+        end
+
+        function testLinkToDisallowedTypeRaisesPropertyErrorByDefault(testCase)
+        % Only a strict read checks link types. The default policy wires
+        % the link, and the property raises its own error.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                    '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            testCase.verifyError(@() testCase.deserialize(document), ...
+                'LinkedProperty:InvalidType')
+        end
+    end
+
     methods (Access = private)
         function instances = deserialize(~, documents)
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
@@ -329,6 +552,33 @@ classdef DeserializerTest < matlab.unittest.TestCase
     end
 
     methods (Static, Access = private)
+        function instances = deserializeStrictly(documents)
+        % Read JSON-LD text with UnreadableNodePolicy="error".
+
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                UnreadableNodePolicy="error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function verifyStrictReadFails(testCase, documents, expectedText)
+        % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
+        % message contains expectedText (string array: every element must appear).
+
+            exception = MException.empty();
+            try
+                DeserializerTest.deserializeStrictly(documents);
+            catch exception
+                % Checked below.
+            end
+
+            testCase.assertNotEmpty(exception, 'Reading under the error policy should fail.')
+            testCase.verifyEqual(string(exception.identifier), ...
+                "openMINDS:Deserializer:UnreadableNodes")
+            for expectedPart = reshape(string(expectedText), 1, [])
+                testCase.verifySubstring(exception.message, char(expectedPart))
+            end
+        end
+
         function document = collectionDocument(varargin)
         % Wrap node documents in a collection document with an @graph.
 
@@ -339,8 +589,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
 
         function node = personNode(identifier, givenName)
-            node = sprintf('{"@id": "%s", "@type": "%sPerson", "givenName": "%s"}', ...
-                identifier, DeserializerTest.TypeIRI, givenName);
+            node = sprintf(['{"@id": "%s", "@type": "%sPerson", "givenName": "%s", ', ...
+                '"preferredName": "%s"}'], identifier, DeserializerTest.TypeIRI, givenName, givenName);
         end
 
         function instance = findByClass(instances, className)
