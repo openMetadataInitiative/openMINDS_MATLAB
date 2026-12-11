@@ -117,7 +117,7 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 % gives as empty text, so they are written back.
                 isGivenAsEmptyText = false(1, numel(fieldNames));
                 for iProp = 1:numel(fieldNames)
-                    isGivenAsEmptyText(iProp) = isEmptyText(propertyValues{iProp}) ...
+                    isGivenAsEmptyText(iProp) = openminds.internal.utility.isEmptyText(propertyValues{iProp}) ...
                         && isstring(obj(i).(fieldNames{iProp}));
                 end
                 if any(isGivenAsEmptyText)
@@ -320,14 +320,6 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
             propertyNames = {mc.PropertyList.Name};
         end
     end
-end
-
-function tf = isEmptyText(value)
-% Whether a decoded value is empty text. jsondecode gives "" as an empty
-% character vector; a struct built in MATLAB may hold "" as a string.
-
-    tf = (ischar(value) && isempty(value)) ...
-        || (isstring(value) && isscalar(value) && ~ismissing(value) && strlength(value) == 0);
 end
 
 function mustBeSameLengthAs(S, obj)

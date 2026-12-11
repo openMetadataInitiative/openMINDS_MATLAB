@@ -260,12 +260,15 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   may still list every property with an empty value, which is
         %   what a serializer writes for an unpopulated term when it
         %   includes empty properties, so the test is on values rather
-        %   than on the presence of fields.
+        %   than on the presence of fields. Empty text is a value: the
+        %   schemas allow it, so a document that gives it describes the
+        %   term.
 
             valueFields = setdiff(string(fieldnames(structure))', ...
                 openminds.internal.utility.jsonLdKeywordFields());
             hasValue = arrayfun(@(name) ...
-                ~openminds.base.ControlledTerm.isEmptyValue(structure.(name)), valueFields);
+                openminds.internal.utility.isEmptyText(structure.(name)) ...
+                || ~openminds.base.ControlledTerm.isEmptyValue(structure.(name)), valueFields);
             tf = ~any(hasValue);
         end
 
