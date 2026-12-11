@@ -20,6 +20,17 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         IncludePrivate (1,1) logical = false
         ExcludeSuperclass (1,:) cell = {} % Cell array with names of superclasses to exclude (Todo)
     end
+
+    properties (SetAccess = protected, Hidden)
+        % EmptyTextPropertyNames - Text properties that fromStruct was given as empty text
+        %
+        %   A text property that was never set holds empty text, and the
+        %   serializer leaves such a property out. The schemas allow empty
+        %   text as a value, so a property that the struct gives as empty
+        %   text, as a document read from JSON-LD can, is listed here,
+        %   and the serializer writes it while it holds empty text.
+        EmptyTextPropertyNames (1,:) string = string.empty(1, 0)
+    end
     
     properties (Access = private)
         % Cache names of properties that should be included in struct
@@ -98,7 +109,22 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 [fieldNames, iA] = intersect(cellstr(fieldNames), allowedPropertyNames, 'stable');
 
                 propertyValues = C(iA);
-    
+
+                % The schemas allow empty text where they allow text, but
+                % a text property that was never set holds empty text as
+                % well, so setting it would not tell the two apart. The
+                % instance records instead which properties the struct
+                % gives as empty text, so they are written back.
+                isGivenAsEmptyText = false(1, numel(fieldNames));
+                for iProp = 1:numel(fieldNames)
+                    isGivenAsEmptyText(iProp) = isEmptyText(propertyValues{iProp}) ...
+                        && isstring(obj(i).(fieldNames{iProp}));
+                end
+                if any(isGivenAsEmptyText)
+                    obj(i).EmptyTextPropertyNames = union(obj(i).EmptyTextPropertyNames, ...
+                        reshape(string(fieldNames(isGivenAsEmptyText)), 1, []), "stable");
+                end
+
                 % If empty values are not of correct type, setting them
                 % will cause error. Therefore we skip setting empty values
                 keep = cellfun(@(c) ~isempty(c), propertyValues);
@@ -294,6 +320,14 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
             propertyNames = {mc.PropertyList.Name};
         end
     end
+end
+
+function tf = isEmptyText(value)
+% Whether a decoded value is empty text. jsondecode gives "" as an empty
+% character vector; a struct built in MATLAB may hold "" as a string.
+
+    tf = (ischar(value) && isempty(value)) ...
+        || (isstring(value) && isscalar(value) && ~ismissing(value) && strlength(value) == 0);
 end
 
 function mustBeSameLengthAs(S, obj)

@@ -301,6 +301,72 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Empty text
+
+        function testEmptyTextIsWrittenBack(testCase)
+        % The schemas allow empty text where they allow text. A property
+        % that a document gives as empty text is written back with it,
+        % and a property the document does not give stays absent.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                 '"givenName": "", "familyName": "Lovelace"}'], DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+            testCase.assertNumElements(instances, 1)
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.assertTrue(isfield(written, 'givenName'), ...
+                'A property read as empty text is written.')
+            testCase.verifyEqual(written.givenName, '')
+            testCase.verifyEqual(written.familyName, 'Lovelace')
+            testCase.verifyFalse(isfield(written, 'preferredName'), ...
+                'A property the document does not give is not written.')
+        end
+
+        function testEmptyTextInEmbeddedValueIsWrittenBack(testCase)
+        % An embedded value is built from its own struct, and keeps the
+        % empty text it is given in the same way.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:file-1", "@type": "%sFile", ', ...
+                 '"IRI": "https://example.org/file.txt", "name": "file.txt", ', ...
+                 '"hash": [{"@type": "%sHash", "algorithm": "", "digest": "abc"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+            testCase.assertNumElements(instances, 1)
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.assertTrue(isfield(written.hash, 'algorithm'), ...
+                'A property of an embedded value read as empty text is written.')
+            testCase.verifyEqual(written.hash.algorithm, '')
+        end
+
+        function testEmptyTextReplacedByValueIsWritten(testCase)
+        % A property read as empty text and then assigned a value is
+        % written with that value.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", ""));
+            instances = testCase.deserialize(document);
+            instances{1}.givenName = "Ada";
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.verifyEqual(written.givenName, 'Ada')
+        end
+
+        function testUnsetTextIsNotWritten(testCase)
+        % A text property of an instance created in MATLAB holds empty
+        % text until it is set, and is not written.
+
+            person = openminds.core.actors.Person(familyName="Lovelace");
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
+    end
+
     methods (Test) % Malformed documents
 
         function testDuplicateIdentifiersAreReported(testCase)
