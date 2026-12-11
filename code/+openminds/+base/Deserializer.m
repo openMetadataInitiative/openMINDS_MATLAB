@@ -72,7 +72,19 @@ classdef (Abstract) Deserializer < handle
                 visitor.visit(instances{i});
             end
 
-            obj.reportUnreadableNodes(visitor.DisallowedLinks);
+            % A node written without an @id was given a generated one,
+            % which the caller cannot find in the document. It is named
+            % as the first round names such a node.
+            disallowedLinks = visitor.DisallowedLinks;
+            documentIdentifiers = string(cellfun( ...
+                @openminds.internal.utility.getStructIdentifier, rawStructs, ...
+                'UniformOutput', false));
+            for i = 1:numel(disallowedLinks)
+                if ~any(documentIdentifiers == disallowedLinks(i).Identifier)
+                    disallowedLinks(i).Identifier = unidentifiedNodeLabel();
+                end
+            end
+            obj.reportUnreadableNodes(disallowedLinks);
         end
     end
 
@@ -233,6 +245,12 @@ function identifier = nodeIdentifier(node)
 
     identifier = openminds.internal.utility.getStructIdentifier(node);
     if identifier == ""
-        identifier = "<node without an identifier>";
+        identifier = unidentifiedNodeLabel();
     end
+end
+
+function label = unidentifiedNodeLabel()
+% How a report names a node that has no @id in the document.
+
+    label = "<node without an identifier>";
 end

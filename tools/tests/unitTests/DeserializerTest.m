@@ -362,7 +362,48 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     DeserializerTest.TypeIRI));
 
             DeserializerTest.verifyStrictReadFails(testCase, document, ...
-                ["1 of the nodes", "_:person-1", "contactInformation", "digitalIdentifier"])
+                ["1 of the nodes", "_:person-1", "ContactInformation; the property", ...
+                "digitalIdentifier"])
+        end
+
+        function testDisallowedLinkOfNodeWithoutIdentifierInStrictMode(testCase)
+        % A node written without an @id is given a generated identifier
+        % that is not in the document. It is reported as a node without
+        % an identifier, as when it cannot be built.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@type": "%sPerson", "givenName": "Ada", ', ...
+                    '"contactInformation": [{"@id": "_:person-2"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["<node without an identifier>", "contactInformation"])
+        end
+
+        function testDisallowedLinkIsReportedUnderLinkingNodeInStrictMode(testCase)
+        % The funder of _:funding-1 is _:person-1, an accepted link. The
+        % contactInformation of _:person-1 links to another Person. The
+        % node holding that link is _:person-1, reached through the
+        % funder link, not _:funding-1.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                    '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
+                    DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:person-1"}}'], DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "contactInformation"])
+
+            try
+                DeserializerTest.deserializeStrictly(document);
+            catch exception
+                testCase.verifyFalse(contains(exception.message, "_:funding-1"), ...
+                    "The accepted link of _:funding-1 is not reported: " + exception.message)
+            end
         end
 
         function testLinkToDisallowedTypeInMixedTypePropertyInStrictMode(testCase)
@@ -375,6 +416,18 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '"funder": {"@id": "_:contact-1"}}'], DeserializerTest.TypeIRI));
 
             DeserializerTest.verifyStrictReadFails(testCase, document, ["_:funding-1", "funder"])
+        end
+
+        function testInstanceIriOfDisallowedTypeInMixedTypePropertyInStrictMode(testCase)
+        % A link to a controlled instance of the library that the
+        % property does not accept is reported for the node holding it.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                '"funder": {"@id": "https://openminds.om-i.org/instances/unitOfMeasurement/second"}}'], ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, "_:funding-1")
         end
 
         function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)
@@ -416,9 +469,10 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
 
         function testAcceptedLinksAreWiredInStrictMode(testCase)
-        % Checking link types must not stop links of accepted types from
-        % being wired, including one type of a mixed-type property, and
-        % must keep a controlled term taken from the instance library.
+        % A strict read wires a link to a node of an accepted type, here
+        % one of the types of a mixed-type property, and keeps a
+        % controlled term that was taken from the instance library when
+        % its node was built.
 
             document = DeserializerTest.collectionDocument( ...
                 sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
