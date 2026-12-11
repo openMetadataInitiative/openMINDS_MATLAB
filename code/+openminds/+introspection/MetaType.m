@@ -28,6 +28,8 @@ classdef MetaType < handle
 %       NumProperties        - How many properties the type has
 %       RenamedPropertyNames - Properties whose schema name is not their
 %                              MATLAB name
+%       RequiredPropertyNames - Properties the schema of the type lists
+%                               as required, by their MATLAB name
 %
 %   A schema may spell a property name in a way that is not a valid MATLAB
 %   identifier, such as "z-stepSize". The generated class then declares
@@ -53,6 +55,7 @@ classdef MetaType < handle
         ClassName char              % Full MATLAB class name of of openMINDS metadata type
         PropertyNames (1,:) string  % List of property names for a metadata type
         RenamedPropertyNames (1,:) string  % Properties the schema names differently
+        RequiredPropertyNames (1,:) string % Properties the schema requires
     end
 
     properties (Dependent)
@@ -94,6 +97,7 @@ classdef MetaType < handle
             obj.SchemaNameOfProperty = obj.readPropertyNameMap();
             obj.RenamedPropertyNames = reshape( ...
                 string(fieldnames(obj.SchemaNameOfProperty)), 1, []);
+            obj.RequiredPropertyNames = obj.readRequiredPropertyNames();
 
             if ~nargout
                 clear obj
@@ -191,6 +195,20 @@ classdef MetaType < handle
             metaProperty = obj.getMetaProperty(obj.PROPERTY_NAME_MAP_CONSTANT);
             if ~isempty(metaProperty) && metaProperty.HasDefault
                 nameMap = metaProperty.DefaultValue;
+            end
+        end
+
+        function propertyNames = readRequiredPropertyNames(obj)
+        % readRequiredPropertyNames - The Required property, or an empty list
+        %
+        %   Every generated type class declares Required, holding the
+        %   names of the properties its schema requires. A class that is
+        %   not a type, such as a test double, may not.
+
+            propertyNames = strings(1, 0);
+            metaProperty = obj.getMetaProperty("Required");
+            if ~isempty(metaProperty) && metaProperty.HasDefault
+                propertyNames = reshape(string(metaProperty.DefaultValue), 1, []);
             end
         end
 
