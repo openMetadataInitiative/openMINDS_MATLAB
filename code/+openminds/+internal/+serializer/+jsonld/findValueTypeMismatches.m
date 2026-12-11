@@ -32,10 +32,12 @@ function mismatches = findValueTypeMismatches(node, className)
 %   one string decode differently, and both are checked.
 %
 %   Empty values (null, "" and []) are not checked. fromStruct does not
-%   assign them.
+%   assign them. A null inside an array of numbers is not seen as null:
+%   jsondecode decodes it to NaN, which is a number.
 %
-%   Fields that name no property of the class are not checked. The
-%   deserializer reports them as dropped properties.
+%   Fields that name no property of the class are not checked. On the node
+%   itself the deserializer reports them as dropped properties; inside an
+%   embedded node they are dropped without a report.
 %
 %   See also openminds.base.Deserializer, jsondecode
 
@@ -84,11 +86,7 @@ function mismatches = checkEmbeddedNodes(value, embeddedTypes, propertyPath)
 % Check each embedded node of a property value with the class of its type.
 
     mismatches = strings(1, 0);
-    if iscell(value)
-        items = reshape(value, 1, []);
-    else
-        items = num2cell(reshape(value, 1, []));
-    end
+    items = listItems(value);
 
     for i = 1:numel(items)
         itemClassName = embeddedClassName(items{i}, embeddedTypes);
@@ -111,8 +109,7 @@ function className = embeddedClassName(item, embeddedTypes)
 %   A property with one embedded type gives that type, whatever the
 %   @type of the node says. For a property with several embedded types,
 %   the node is matched by the last segment of its @type. A node that
-%   matches none of several types is not checked: building the instance
-%   reports it.
+%   matches none of several types is not checked here.
 
     className = "";
     if isscalar(embeddedTypes)
@@ -158,12 +155,8 @@ function mismatch = describeMismatch(value, itemType, isList)
         expected = "an array of " + itemType + "s";
         valueType = jsonTypeAs(value, itemType);
         if valueType == "array"
-            if iscell(value)
-                items = value;
-            else
-                items = num2cell(value);
-            end
-            itemTypes = string(cellfun(@(item) jsonTypeAs(item, itemType), items, UniformOutput=false));
+            itemTypes = string(cellfun(@(item) jsonTypeAs(item, itemType), listItems(value), ...
+                UniformOutput=false));
             wrongItemTypes = unique(itemTypes(itemTypes ~= itemType), "stable");
             isMismatch = ~isempty(wrongItemTypes);
             received = "an array with " + strjoin(withArticle(wrongItemTypes), " and ");
@@ -201,7 +194,8 @@ function valueType = jsonType(value)
 %   A JSON array decodes to a cell array, or to a numeric, logical or
 %   struct array when its items share one type. It decodes to the item
 %   itself when it holds one number, boolean or object. null decodes to
-%   an empty double. jsondecode gives no other classes.
+%   an empty double, except inside an array of numbers, where it decodes
+%   to NaN. jsondecode gives no other classes.
 
     if ischar(value)
         valueType = "string";
@@ -215,6 +209,16 @@ function valueType = jsonType(value)
         valueType = "boolean";
     else % struct
         valueType = "object";
+    end
+end
+
+function items = listItems(value)
+% The items of a decoded value as a row cell array: the elements of a cell, or of a numeric, logical or struct array.
+
+    if iscell(value)
+        items = reshape(value, 1, []);
+    else
+        items = num2cell(reshape(value, 1, []));
     end
 end
 
