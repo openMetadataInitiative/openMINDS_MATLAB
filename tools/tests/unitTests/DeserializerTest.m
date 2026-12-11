@@ -8,12 +8,19 @@ classdef DeserializerTest < matlab.unittest.TestCase
     end
 
     properties (TestParameter)
-        % Identifiers as written in a JSON document, escapes included
+        % Each value is an identifier as written in a JSON document,
+        % escapes included, and the reason a strict read gives for it.
         MalformedIdentifier = struct( ...
-            'Empty', "", ...
-            'Space', " ", ...
-            'ControlCharacter', "\u0007", ...
-            'ContainsSpace', "person 1")
+            'Empty', ["", "the @id is empty"], ...
+            'ContainsSpace', ["person 1", "the @id contains a space or a control character"], ...
+            'ControlCharacter', ["\u0007", "the @id contains a space or a control character"], ...
+            'C1ControlCharacter', ["\u0085", "the @id contains a space or a control character"], ...
+            'BlankNodeWithoutLabel', ["_:", "the blank node identifier has no label"])
+        % Values of @id that are not strings, as written in a JSON document
+        NonStringIdentifier = struct( ...
+            'Number', "12345", ...
+            'Boolean', "true", ...
+            'Null', "null")
         WellFormedIdentifier = struct( ...
             'HttpsIri', "https://kg.ebrains.eu/api/instances/0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
             'UrnIri', "urn:uuid:0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
@@ -338,12 +345,25 @@ classdef DeserializerTest < matlab.unittest.TestCase
 
         function testMalformedIdentifierIsAnErrorInStrictMode(testCase, MalformedIdentifier)
         % A node's @id must be an absolute IRI or a blank node identifier.
-        % A strict read rejects any other identifier and names it.
+        % A strict read rejects any other identifier, names it and says
+        % why. Control characters are named by their JSON escape.
 
+            identifier = MalformedIdentifier(1);
             document = DeserializerTest.collectionDocument( ...
-                DeserializerTest.personNode(MalformedIdentifier, "Ada"));
+                DeserializerTest.personNode(identifier, "Ada"));
 
-            testCase.verifyStrictReadError(document, sprintf('"%s"', MalformedIdentifier))
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                [sprintf('"%s"', identifier), MalformedIdentifier(2)])
+        end
+
+        function testNonStringIdentifierIsAnErrorInStrictMode(testCase, NonStringIdentifier)
+        % An @id that is a number, a boolean or null is not an identifier.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": %s, "@type": "%sPerson", "givenName": "Ada"}', ...
+                NonStringIdentifier, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, "the @id is not a string")
         end
 
         function testRelativeReferenceIsAnErrorInStrictMode(testCase)
@@ -353,26 +373,22 @@ classdef DeserializerTest < matlab.unittest.TestCase
             document = DeserializerTest.collectionDocument( ...
                 DeserializerTest.personNode("12345", "Ada"));
 
-            testCase.verifyStrictReadError(document, "relative reference")
+            DeserializerTest.verifyStrictReadFails(testCase, document, "the @id is a relative reference")
         end
 
         function testWellFormedIdentifierIsReadInStrictMode(testCase, WellFormedIdentifier)
-        % Absolute IRIs of any scheme and blank node identifiers are read,
-        % together with a link to an instance of the instance library.
+        % Absolute IRIs of any scheme and blank node identifiers are read.
 
-            typeIRI = "https://openminds.om-i.org/instances/contributionType/acquisition";
-            document = DeserializerTest.collectionDocument(sprintf( ...
-                ['{"@id": "%s", "@type": "%sDatasetVersion", "shortName": "ids", ', ...
-                 '"contribution": [{"@type": "%sContribution", "type": [{"@id": "%s"}]}]}'], ...
-                WellFormedIdentifier, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, typeIRI));
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode(WellFormedIdentifier, "Ada"));
 
-            instances = testCase.verifyWarningFree(@() testCase.deserializeStrictly(document));
+            instances = testCase.verifyWarningFree(@() DeserializerTest.deserializeStrictly(document));
 
             testCase.assertNumElements(instances, 1)
             testCase.verifyEqual(string(instances{1}.id), WellFormedIdentifier)
         end
 
-        function testEmbeddedObjectIdentifierIsNotChecked(testCase)
+        function testEmbeddedObjectIdentifierIsNotCheckedInStrictMode(testCase)
         % An embedded object sits inside the node that holds it, and the
         % openMINDS schemas accept any string as its @id. Only the @id of
         % a node of the graph must be an IRI.
@@ -382,7 +398,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
                  '"contribution": [{"@id": "contribution 1", "@type": "%sContribution"}]}'], ...
                 DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
 
-            instances = testCase.verifyWarningFree(@() testCase.deserializeStrictly(document));
+            instances = testCase.verifyWarningFree(@() DeserializerTest.deserializeStrictly(document));
 
             testCase.verifyNumElements(instances, 1)
         end
@@ -406,28 +422,32 @@ classdef DeserializerTest < matlab.unittest.TestCase
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
         end
-
-        function instances = deserializeStrictly(~, documents)
-            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-                "UnreadableNodePolicy", "error");
-            instances = deserializer.deserialize(documents);
-        end
-
-        function verifyStrictReadError(testCase, documents, expectedText)
-        % A strict read reports the documents as unreadable, with a
-        % message that contains expectedText.
-
-            try
-                testCase.deserializeStrictly(documents);
-                testCase.verifyFail('A strict read of the documents should raise an error.')
-            catch ME
-                testCase.verifyEqual(string(ME.identifier), "openMINDS:Deserializer:UnreadableNodes")
-                testCase.verifySubstring(string(ME.message), string(expectedText))
-            end
-        end
     end
 
     methods (Static, Access = private)
+        function instances = deserializeStrictly(documents)
+        % Read JSON-LD text with UnreadableNodePolicy="error".
+
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                UnreadableNodePolicy="error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function verifyStrictReadFails(testCase, documents, expectedText)
+        % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
+        % message contains expectedText (string array: every element must appear).
+
+            try
+                DeserializerTest.deserializeStrictly(documents);
+                testCase.verifyFail('A strict read of the documents should raise an error.')
+            catch ME
+                testCase.verifyEqual(string(ME.identifier), "openMINDS:Deserializer:UnreadableNodes")
+                for expectedPart = string(expectedText)
+                    testCase.verifySubstring(string(ME.message), expectedPart)
+                end
+            end
+        end
+
         function document = collectionDocument(varargin)
         % Wrap node documents in a collection document with an @graph.
 

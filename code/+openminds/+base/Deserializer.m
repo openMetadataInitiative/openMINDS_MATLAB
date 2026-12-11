@@ -22,12 +22,13 @@ classdef (Abstract) Deserializer < handle
 %   openminds.internal.serializer.LinkWiringVisitor
 
     properties (Access = protected)
-        % What to do with nodes that cannot be turned into instances. Every
-        % such node is collected while the document is read and reported
-        % once at the end. "warning" then returns the readable nodes;
-        % "error" throws, so the caller gets nothing rather than a partial
-        % document. "error" also reads strictly: a node whose @id is not
-        % an absolute IRI or a blank node identifier is unreadable.
+        % Which nodes count as readable, and what to do with the others.
+        % Every unreadable node is collected while the document is read
+        % and reported once at the end. "warning" returns the readable
+        % nodes. "error" throws, so the caller gets nothing rather than a
+        % partial document, and also counts more nodes as unreadable: a
+        % node whose @id is not an absolute IRI or a blank node identifier
+        % is read under "warning" but is unreadable under "error".
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -90,12 +91,8 @@ classdef (Abstract) Deserializer < handle
                 if obj.UnreadableNodePolicy == "error"
                     problem = identifierProblem(node);
                     if problem ~= ""
-                        % jsonencode quotes the identifier and escapes
-                        % control characters, so the report shows an
-                        % empty or invisible identifier.
                         unreadable(end+1) = struct( ...
-                            'Identifier', string(jsonencode( ...
-                                openminds.internal.utility.getStructIdentifier(node))), ...
+                            'Identifier', identifierForReport(node), ...
                             'Reason', problem); %#ok<AGROW>
                         continue
                     end
@@ -222,16 +219,25 @@ function problem = identifierProblem(node)
         return
     end
 
-    identifier = openminds.internal.utility.getStructIdentifier(node);
     requirement = "an @id must be an absolute IRI, such as " + ...
         """https://example.org/person-1"", or a blank node identifier, such as ""_:person-1""";
 
+    rawValue = rawIdentifier(node);
+    if ~(ischar(rawValue) || isStringScalar(rawValue))
+        % A number, a boolean or null in the document
+        problem = "the @id is not a string; " + requirement;
+        return
+    end
+
+    identifier = string(rawValue);
     if identifier == ""
         problem = "the @id is empty; " + requirement;
     elseif ~isempty(regexp(identifier, '[\x{0}-\x{20}\x{7F}-\x{9F}]', 'once'))
         % Space and the C0 and C1 control characters cannot occur in an IRI.
         problem = "the @id contains a space or a control character; " + requirement;
-    elseif startsWith(identifier, "_:") && strlength(identifier) > 2
+    elseif identifier == "_:"
+        problem = "the blank node identifier has no label; " + requirement;
+    elseif startsWith(identifier, "_:")
         problem = "";
     elseif ~openminds.utility.isIRI(identifier)
         % An identifier without a scheme is a relative reference. It is
@@ -242,6 +248,31 @@ function problem = identifierProblem(node)
     else
         problem = "";
     end
+end
+
+function rawValue = rawIdentifier(node)
+% The @id of a decoded node as decoded, before any conversion to text.
+
+    if isfield(node, 'at_id')
+        rawValue = node.at_id;
+    else
+        rawValue = node.x_id;
+    end
+end
+
+function reportText = identifierForReport(node)
+% The @id of a node written as JSON, so that the report shows an empty
+% identifier and every control character.
+%
+%   jsonencode escapes the C0 control characters but writes DEL and the
+%   C1 control characters as they are, so those are escaped here.
+
+    reportText = jsonencode(rawIdentifier(node));
+    isUnescaped = reportText >= char(127) & reportText <= char(159);
+    for character = unique(reportText(isUnescaped))
+        reportText = strrep(reportText, character, sprintf('\\u%04X', double(character)));
+    end
+    reportText = string(reportText);
 end
 
 function identifier = nodeIdentifier(node)
