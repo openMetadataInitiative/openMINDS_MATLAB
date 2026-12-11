@@ -26,9 +26,11 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         %
         %   A text property that was never set holds empty text, and the
         %   serializer leaves such a property out. The schemas allow empty
-        %   text as a value, so a property that the struct gives as empty
-        %   text, as a document read from JSON-LD can, is listed here,
-        %   and the serializer writes it while it holds empty text.
+        %   text as a value, so a property that a decoded document gives
+        %   as "", which decodes to an empty character vector, is listed
+        %   here, and the serializer writes it while it holds empty text.
+        %   A scalar string "" in the struct is not listed: toTable and
+        %   structs built in MATLAB hold it for a property never set.
         EmptyTextPropertyNames (1,:) string = string.empty(1, 0)
     end
     
@@ -113,8 +115,8 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 % The schemas allow empty text where they allow text, but
                 % a text property that was never set holds empty text as
                 % well, so setting it would not tell the two apart. The
-                % instance records instead which properties the struct
-                % gives as empty text, so they are written back.
+                % instance records instead which properties the decoded
+                % document gives as "", so they are written back.
                 isGivenAsEmptyText = false(1, numel(fieldNames));
                 for iProp = 1:numel(fieldNames)
                     isGivenAsEmptyText(iProp) = openminds.internal.utility.isEmptyText(propertyValues{iProp}) ...

@@ -365,6 +365,31 @@ classdef DeserializerTest < matlab.unittest.TestCase
             written = jsondecode(char(person.serialize()));
             testCase.verifyFalse(isfield(written, 'givenName'))
         end
+
+        function testUnsetTextCopiedThroughTableIsNotWritten(testCase)
+        % toTable holds "" for a text property that was never set. A copy
+        % made with fromTable does not write it.
+
+            person = openminds.core.actors.Person(familyName="Lovelace");
+            copied = openminds.core.actors.Person();
+            copied.fromTable(person.toTable());
+
+            written = jsondecode(char(copied.serialize()));
+            testCase.verifyEqual(written.familyName, 'Lovelace')
+            testCase.verifyFalse(isfield(written, 'givenName'))
+            testCase.verifyFalse(isfield(written, 'preferredName'))
+        end
+
+        function testStringEmptyInStructIsNotWritten(testCase)
+        % A struct built in MATLAB holds the string "" for a text property
+        % it leaves unset, which is not the "" of a decoded document.
+
+            person = openminds.core.actors.Person( ...
+                struct("familyName", "Lovelace", "givenName", ""));
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
     end
 
     methods (Test) % Malformed documents

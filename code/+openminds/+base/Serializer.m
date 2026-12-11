@@ -411,7 +411,8 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             propNamesIgnore = false(size(propNames));
             for i = 1:numel(propValues)
                 isGivenEmptyText = ismember(propNames{i}, emptyTextPropertyNames) ...
-                    && openminds.internal.utility.isEmptyText(propValues{i});
+                    && isstring(propValues{i}) && isscalar(propValues{i}) ...
+                    && strlength(propValues{i}) == 0;
                 if obj.isEmptyPropertyValue(propValues{i}) && ~isGivenEmptyText
                     propNamesIgnore(i) = true;
                 end
