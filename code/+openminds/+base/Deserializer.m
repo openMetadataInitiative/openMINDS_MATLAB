@@ -26,12 +26,15 @@ classdef (Abstract) Deserializer < handle
         % Every unreadable node is collected while the document is read
         % and reported once at the end. "warning" returns the readable
         % nodes. "error" throws, so the caller gets nothing rather than a
-        % partial document, and also counts more nodes as unreadable. A
-        % node whose @id is not an absolute IRI or a blank node identifier
-        % is read under "warning" but is unreadable under "error". So is
-        % a node that lacks a property its schema requires, and a node
-        % that holds a value the format does not allow for its property
-        % (see findInvalidValues).
+        % partial document, and also counts more nodes as unreadable: a
+        % node whose @id is not an absolute IRI or a blank node
+        % identifier, a node that lacks a property its schema requires, a
+        % node that holds a value the format does not allow for its
+        % property (see findInvalidValues), a node whose @type names no
+        % type of the active model, and a node with a link to a node of a
+        % type the property does not accept. Under "warning", a node with
+        % such an @id is read, and the last two raise the error of the
+        % type lookup or of the property.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -53,10 +56,19 @@ classdef (Abstract) Deserializer < handle
                 return
             end
 
-            visitor = openminds.internal.serializer.LinkWiringVisitor(instances);
+            % A link to a node of a type its property does not accept is
+            % found only here, once the targets of the links are known.
+            % With the "error" policy the visitor leaves such a link
+            % unwired and records it, so it is reported like any other
+            % node that cannot be read rather than as the error the
+            % property raises on assignment.
+            visitor = openminds.internal.serializer.LinkWiringVisitor(instances, ...
+                CheckLinkTypes=(obj.UnreadableNodePolicy == "error"));
             for i = 1:numel(instances)
                 visitor.visit(instances{i});
             end
+
+            obj.reportUnreadableNodes(visitor.DisallowedLinks);
         end
     end
 
@@ -109,12 +121,6 @@ classdef (Abstract) Deserializer < handle
                     end
                 end
 
-                % Resolving the type is deliberately outside the try. A
-                % type in an unknown namespace means the whole document
-                % was written for a different model version, which is a
-                % document-level problem rather than one bad node, and
-                % reporting it as a skipped node would leave the caller
-                % with an empty result and a warning.
                 identifier = openminds.internal.utility.getStructIdentifier(node);
                 if identifier ~= "" && any(seenIdentifiers == identifier)
                     unreadable(end+1) = struct( ...
@@ -123,7 +129,27 @@ classdef (Abstract) Deserializer < handle
                     continue
                 end
 
-                typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                % Resolving the type is deliberately outside the try
+                % below. A type in an unknown namespace means the whole
+                % document was written for a different model version,
+                % which is a document-level problem rather than one bad
+                % node, and reporting it as a skipped node would leave the
+                % caller with an empty result and a warning. With the
+                % "error" policy the caller gets no result either way, so
+                % a type name the model does not have is reported with the
+                % other nodes that cannot be read.
+                try
+                    typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                catch ME
+                    if ME.identifier == "OPENMINDS_MATLAB:Types:UnknownAtType" ...
+                            && obj.UnreadableNodePolicy == "error"
+                        unreadable(end+1) = struct( ...
+                            'Identifier', nodeIdentifier(node), ...
+                            'Reason', string(ME.message)); %#ok<AGROW>
+                        continue
+                    end
+                    rethrow(ME)
+                end
 
                 % fromAtType returns one type for each type the @type
                 % names, and an instance is built from one class.
