@@ -321,6 +321,211 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Values of the wrong JSON type
+
+        function testNumberForStringIsAnErrorInStrictMode(testCase)
+        % Assigning a number to a string property converts it, so the
+        % value is checked before the instance is built.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "givenName": 42}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                '_:person-1: property "givenName" holds a number where the schema expects a string')
+        end
+
+        function testStringForNumberIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:value-1", "@type": "%sQuantitativeValue", "value": "2"}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "value" holds a string where the schema expects a number')
+        end
+
+        function testNumberForArrayOfStringsIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "alternateName": 42}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "alternateName" holds a number where the schema expects an array of strings')
+        end
+
+        function testArrayItemOfWrongTypeIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                 '"alternateName": ["Ada", 42]}'], DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "alternateName" holds an array with a number where the schema expects an array of strings')
+        end
+
+        function testArrayForStringIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "givenName": ["Ada"]}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "givenName" holds an array where the schema expects a string')
+        end
+
+        function testNumberForLinkIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "contactInformation": 42}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "contactInformation" holds a number where the schema expects an object')
+        end
+
+        function testWrongTypeInEmbeddedNodeIsAnErrorInStrictMode(testCase)
+        % An embedded node is checked with the class of its type and its
+        % property is named by its path from the node.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"), ...
+                DeserializerTest.bookNode(sprintf( ...
+                    '"copyright": {"@type": "%sCopyright", "holder": [{"@id": "_:person-1"}], "year": 2024}', ...
+                    DeserializerTest.TypeIRI)));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "copyright.year" holds a number where the schema expects an array of strings')
+        end
+
+        function testEmbeddedNodeWithOtherTypeIsCheckedInStrictMode(testCase)
+        % A property with one embedded type is checked against that type,
+        % whatever the @type of the embedded node says.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"), ...
+                DeserializerTest.bookNode(sprintf( ...
+                    '"copyright": {"@type": "%sCopyrights", "holder": [{"@id": "_:person-1"}], "year": 2024}', ...
+                    DeserializerTest.TypeIRI)));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "copyright.year" holds a number where the schema expects an array of strings')
+        end
+
+        function testEmbeddedNodeIsMatchedByTypeInStrictMode(testCase)
+        % A property with several embedded types checks an embedded node
+        % with the type its @type names.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"), ...
+                sprintf(['{"@id": "_:source-1", "@type": "%sProductSource", "productName": "Saline", ', ...
+                    '"provider": {"@id": "_:person-1"}, ', ...
+                    '"purity": {"@type": "%sQuantitativeValue", "value": "2"}}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "purity.value" holds a string where the schema expects a number')
+        end
+
+        function testListOfEmbeddedNodesIsNamedByIndexInStrictMode(testCase)
+            contributionType = "https://openminds.om-i.org/instances/contributionType/acquisition";
+            contribution = sprintf(['{"@type": "%sContribution", ', ...
+                '"contributor": [{"@id": "_:person-1"}], "type": %%s}'], DeserializerTest.TypeIRI);
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"), ...
+                DeserializerTest.bookNode(sprintf('"contribution": [%s, %s]', ...
+                    sprintf(contribution, sprintf('{"@id": "%s"}', contributionType)), ...
+                    sprintf(contribution, '42'))));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "contribution(2).type" holds a number where the schema expects an object')
+        end
+
+        function testFractionInListOfIntegersIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:file-1", "@type": "%sFile", ', ...
+                    '"IRI": "https://example.org/image.tif", "name": "image.tif"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:image-1", "@type": "%sGridImage", ', ...
+                    '"dataLocation": {"@id": "_:file-1"}, "dimension": [512, 4.5], ', ...
+                    '"pixelSize": [{"@type": "%sQuantitativeValue", "value": 1}, ', ...
+                    '{"@type": "%sQuantitativeValue", "value": 2}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "dimension" holds an array with a number where the schema expects an array of integers')
+        end
+
+        function testFractionForIntegerIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:polygon-1", "@type": "%sRegularPolygon", "numberOfSides": 4.5, ', ...
+                 '"circumradius": {"@type": "%sQuantitativeValue", "value": 2}}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "numberOfSides" holds a number where the schema expects an integer')
+        end
+
+        function testValuesOfTheRightTypeAreReadInStrictMode(testCase)
+        % Arrays of one or more items, embedded nodes, links and whole
+        % numbers for integers are of the type their properties expect,
+        % and the nodes are read.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                    '"email": ["ada@example.org"]}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                    '"givenName": "Ada", "alternateName": ["A. L.", "Ada"], ', ...
+                    '"contactInformation": {"@id": "_:contact-1"}}'], DeserializerTest.TypeIRI), ...
+                DeserializerTest.bookNode(sprintf( ...
+                    '"copyright": {"@type": "%sCopyright", "holder": [{"@id": "_:person-1"}], "year": ["2024"]}', ...
+                    DeserializerTest.TypeIRI)), ...
+                sprintf(['{"@id": "_:value-1", "@type": "%sQuantitativeValue", ', ...
+                    '"value": 2, "uncertainty": [1, 3]}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:polygon-1", "@type": "%sRegularPolygon", "numberOfSides": 4, ', ...
+                    '"circumradius": {"@type": "%sQuantitativeValue", "value": 2}}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = DeserializerTest.deserializeStrictly(document);
+
+            testCase.verifyNumElements(instances, 5)
+        end
+
+        function testStringForArrayOfStringsIsAnErrorInStrictMode(testCase)
+        % A single string decodes differently from an array of one
+        % string, so it is reported.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "alternateName": "A. L."}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "alternateName" holds a string where the schema expects an array of strings')
+        end
+
+        function testSerializedListOfOneValueIsReadInStrictMode(testCase)
+        % A document the serializer writes is read in strict mode, also
+        % when a list property holds one value.
+
+            person = openminds.core.Person(preferredName="Ada", alternateName="A. L.");
+            document = string(person.serialize());
+
+            instances = DeserializerTest.deserializeStrictly(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(instances{1}.alternateName, "A. L.")
+        end
+
+        function testWrongTypeIsReadUnderDefaultPolicy(testCase)
+        % Values are checked only in strict mode. Under the default policy
+        % the value is converted to the type of the property.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "givenName": 42}', ...
+                DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(instances{1}.givenName, "42")
+        end
+    end
+
     methods (Access = private)
         function instances = deserialize(~, documents)
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
@@ -329,6 +534,33 @@ classdef DeserializerTest < matlab.unittest.TestCase
     end
 
     methods (Static, Access = private)
+        function instances = deserializeStrictly(documents)
+        % Read JSON-LD text with UnreadableNodePolicy="error".
+
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                UnreadableNodePolicy="error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function verifyStrictReadFails(testCase, documents, expectedText)
+        % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
+        % message contains expectedText (string array: every element must appear).
+
+            exception = MException.empty();
+            try
+                DeserializerTest.deserializeStrictly(documents);
+            catch exception
+                % Checked below.
+            end
+
+            testCase.assertNotEmpty(exception, 'Reading under the error policy should fail.')
+            testCase.verifyEqual(string(exception.identifier), ...
+                "openMINDS:Deserializer:UnreadableNodes")
+            for expectedPart = reshape(string(expectedText), 1, [])
+                testCase.verifySubstring(exception.message, char(expectedPart))
+            end
+        end
+
         function document = collectionDocument(varargin)
         % Wrap node documents in a collection document with an @graph.
 
@@ -339,8 +571,14 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
 
         function node = personNode(identifier, givenName)
-            node = sprintf('{"@id": "%s", "@type": "%sPerson", "givenName": "%s"}', ...
-                identifier, DeserializerTest.TypeIRI, givenName);
+            node = sprintf(['{"@id": "%s", "@type": "%sPerson", "givenName": "%s", ', ...
+                '"preferredName": "%s"}'], identifier, DeserializerTest.TypeIRI, givenName, givenName);
+        end
+
+        function node = bookNode(properties)
+        % A Book node with its required properties and the given JSON properties.
+            node = sprintf(['{"@id": "_:book-1", "@type": "%sBook", "name": "A book", ', ...
+                '"publicationDate": "2024-01-01", %s}'], DeserializerTest.TypeIRI, properties);
         end
 
         function instance = findByClass(instances, className)
