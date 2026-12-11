@@ -26,7 +26,10 @@ classdef (Abstract) Deserializer < handle
         % such node is collected while the document is read and reported
         % once at the end. "warning" then returns the readable nodes;
         % "error" throws, so the caller gets nothing rather than a partial
-        % document.
+        % document. "error" also counts as unreadable a node whose @type
+        % names no type of the active model, and a node with a link to a
+        % node of a type the property does not accept. With "warning",
+        % those raise the error of the type lookup or of the property.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -48,10 +51,19 @@ classdef (Abstract) Deserializer < handle
                 return
             end
 
-            visitor = openminds.internal.serializer.LinkWiringVisitor(instances);
+            % A link to a node of a type its property does not accept is
+            % found only here, once the targets of the links are known.
+            % With the "error" policy the visitor leaves such a link
+            % unwired and records it, so it is reported like any other
+            % node that cannot be read rather than as the error the
+            % property raises on assignment.
+            visitor = openminds.internal.serializer.LinkWiringVisitor(instances, ...
+                CheckLinkTypes=(obj.UnreadableNodePolicy == "error"));
             for i = 1:numel(instances)
                 visitor.visit(instances{i});
             end
+
+            obj.reportUnreadableNodes(visitor.DisallowedLinks);
         end
     end
 
@@ -61,7 +73,7 @@ classdef (Abstract) Deserializer < handle
     end
 
     methods (Access = protected)
-        function [instances, unreadable, dropped] = instantiateAll(~, rawStructs)
+        function [instances, unreadable, dropped] = instantiateAll(obj, rawStructs)
         % instantiateAll - Build one instance per node of the document
         %
         %   Also returns the nodes that could not be read, and the nodes
@@ -85,12 +97,6 @@ classdef (Abstract) Deserializer < handle
                     continue
                 end
 
-                % Resolving the type is deliberately outside the try. A
-                % type in an unknown namespace means the whole document
-                % was written for a different model version, which is a
-                % document-level problem rather than one bad node, and
-                % reporting it as a skipped node would leave the caller
-                % with an empty result and a warning.
                 identifier = openminds.internal.utility.getStructIdentifier(node);
                 if identifier ~= "" && any(seenIdentifiers == identifier)
                     unreadable(end+1) = struct( ...
@@ -99,7 +105,27 @@ classdef (Abstract) Deserializer < handle
                     continue
                 end
 
-                typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                % Resolving the type is deliberately outside the try
+                % below. A type in an unknown namespace means the whole
+                % document was written for a different model version,
+                % which is a document-level problem rather than one bad
+                % node, and reporting it as a skipped node would leave the
+                % caller with an empty result and a warning. With the
+                % "error" policy the caller gets no result either way, so
+                % a type name the model does not have is reported with the
+                % other nodes that cannot be read.
+                try
+                    typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+                catch ME
+                    if ME.identifier == "OPENMINDS_MATLAB:Types:UnknownAtType" ...
+                            && obj.UnreadableNodePolicy == "error"
+                        unreadable(end+1) = struct( ...
+                            'Identifier', nodeIdentifier(node), ...
+                            'Reason', string(ME.message)); %#ok<AGROW>
+                        continue
+                    end
+                    rethrow(ME)
+                end
 
                 try
                     instances{i} = feval(typeEnum.ClassName, node);

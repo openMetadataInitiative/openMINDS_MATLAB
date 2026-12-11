@@ -321,10 +321,147 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Types and links the model does not accept, read strictly
+
+        function testUnknownTypeIsUnreadableNodeWhenStrict(testCase)
+        % A @type in the openMINDS namespace that names no type of the
+        % model makes that node unreadable. With the "error" policy it is
+        % reported, by identifier, with the other unreadable nodes.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:unknown-1", "@type": "%sNotAType"}', DeserializerTest.TypeIRI), ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, "_:unknown-1")
+            testCase.verifySubstring(exception.message, "NotAType")
+        end
+
+        function testLinkToDisallowedTypeIsUnreadableNodeWhenStrict(testCase)
+        % contactInformation accepts only ContactInformation. A link from
+        % it to a Person node is reported for the node holding the link,
+        % naming the property, rather than raised by the property setter.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                    '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, "_:person-1")
+            testCase.verifySubstring(exception.message, "contactInformation")
+            testCase.verifySubstring(exception.message, "openminds.core.actors.Person")
+        end
+
+        function testLinkToDisallowedTypeInMixedTypePropertyWhenStrict(testCase)
+        % funder accepts a Consortium, an Organization or a Person.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                    '"email": "ada@example.org"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:contact-1"}}'], DeserializerTest.TypeIRI));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, "_:funding-1")
+            testCase.verifySubstring(exception.message, "funder")
+        end
+
+        function testControlledTermLinkToDisallowedTypeWhenStrict(testCase)
+        % accessibility accepts only a ProductAccessibility. A link from it
+        % to an identifier the instance library does not hold is read as
+        % a term rather than as a reference, and must still be checked
+        % against the node of the document that carries the identifier.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
+                    '"name": "Example Org"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "a", ', ...
+                    '"accessibility": {"@id": "_:organization-1"}}'], DeserializerTest.TypeIRI));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, "_:dataset-1")
+            testCase.verifySubstring(exception.message, "accessibility")
+        end
+
+        function testLinkToDisallowedTypeFromEmbeddedInstanceWhenStrict(testCase)
+        % An embedded instance holds links of its own. The contributor of
+        % an embedded contribution accepts a Consortium, an Organization
+        % or a Person.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                    '"email": "ada@example.org"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "a", ', ...
+                    '"contribution": [{"@type": "%sContribution", ', ...
+                    '"contributor": [{"@id": "_:contact-1"}]}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, "contributor")
+            testCase.verifySubstring(exception.message, "openminds.core.actors.Contribution")
+        end
+
+        function testAcceptedLinksAreWiredWhenStrict(testCase)
+        % Checking link types must not stop links of accepted types,
+        % including one type of a mixed-type property and a controlled
+        % term from the instance library, from being wired.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
+                    '"name": "Example Org"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
+                    '"funder": {"@id": "_:organization-1"}}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:analysis-1", "@type": "%sDataAnalysis", "lookupLabel": "a", ', ...
+                    '"resourceUsage": [{"@type": "%sQuantitativeValue", "value": 2, ', ...
+                    '"unit": {"@id": "https://openminds.om-i.org/instances/unitOfMeasurement/second"}}]}'], ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                "UnreadableNodePolicy", "error");
+            instances = testCase.verifyWarningFree(@() deserializer.deserialize(document));
+
+            funding = DeserializerTest.findById(instances, "_:funding-1");
+            testCase.assertNotEmpty(funding)
+            testCase.verifyEqual(funding.funder.name, "Example Org")
+
+            analysis = DeserializerTest.findById(instances, "_:analysis-1");
+            testCase.assertNotEmpty(analysis)
+            unit = analysis.resourceUsage(1).unit;
+            testCase.verifyFalse(unit.isReference(), ...
+                'A controlled term is taken from the instance library.')
+            testCase.verifyEqual(unit.name, "second")
+        end
+    end
+
     methods (Access = private)
         function instances = deserialize(~, documents)
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
+        end
+
+        function exception = verifyStrictReadFails(testCase, document)
+        % Read with the "error" policy and return the unreadable-node error.
+
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                "UnreadableNodePolicy", "error");
+
+            exception = MException.empty;
+            try
+                deserializer.deserialize(document);
+            catch exception
+                % The exception is checked below.
+            end
+
+            testCase.assertNotEmpty(exception, 'The strict read should fail.')
+            testCase.verifyEqual(exception.identifier, 'openMINDS:Deserializer:UnreadableNodes', ...
+                "Unexpected error: " + exception.message)
         end
     end
 
