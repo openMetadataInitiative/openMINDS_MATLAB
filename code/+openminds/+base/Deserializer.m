@@ -26,7 +26,8 @@ classdef (Abstract) Deserializer < handle
         % such node is collected while the document is read and reported
         % once at the end. "warning" then returns the readable nodes;
         % "error" throws, so the caller gets nothing rather than a partial
-        % document.
+        % document. Under "error" a node that lacks a property its schema
+        % requires is also unreadable.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -61,7 +62,7 @@ classdef (Abstract) Deserializer < handle
     end
 
     methods (Access = protected)
-        function [instances, unreadable, dropped] = instantiateAll(~, rawStructs)
+        function [instances, unreadable, dropped] = instantiateAll(obj, rawStructs)
         % instantiateAll - Build one instance per node of the document
         %
         %   Also returns the nodes that could not be read, and the nodes
@@ -69,6 +70,12 @@ classdef (Abstract) Deserializer < handle
         %   whose identifier an earlier node already carries is not read:
         %   two nodes cannot both be the target of one link, and the
         %   earlier one is kept.
+        %
+        %   Under the "error" policy a node that lacks a property its
+        %   schema requires, itself or in a value embedded in it, is not
+        %   read either. Under the "warning" policy it is read as it is:
+        %   data from the Knowledge Graph is often incomplete, and reading
+        %   it is a deliberate use.
 
             instances = cell(1, numel(rawStructs));
             unreadable = struct('Identifier', {}, 'Reason', {});
@@ -102,9 +109,22 @@ classdef (Abstract) Deserializer < handle
                 typeEnum = openminds.enum.Types.fromAtType(node.at_type);
 
                 try
-                    instances{i} = feval(typeEnum.ClassName, node);
+                    instance = feval(typeEnum.ClassName, node);
+
+                    if obj.UnreadableNodePolicy == "error"
+                        missingNames = missingRequiredProperties(node, typeEnum.ClassName);
+                        if ~isempty(missingNames)
+                            unreadable(end+1) = struct( ...
+                                'Identifier', nodeIdentifier(node), ...
+                                'Reason', "required properties are missing: " + ...
+                                    strjoin(missingNames, ", ")); %#ok<AGROW>
+                            continue
+                        end
+                    end
+
+                    instances{i} = instance;
                     seenIdentifiers(end+1) = identifier; %#ok<AGROW>
-                    droppedNames = droppedPropertyNames(node, instances{i});
+                    droppedNames = droppedPropertyNames(node, instance);
                     if ~isempty(droppedNames)
                         dropped(end+1) = struct( ...
                             'Identifier', nodeIdentifier(node), ...
@@ -190,6 +210,78 @@ function names = droppedPropertyNames(node, instance)
     if ~isempty(names)
         metaType = openminds.introspection.fromInstance(instance);
         names = setdiff(metaType.getPropertyNamesFromFieldNames(fields), known, 'stable');
+    end
+end
+
+function names = missingRequiredProperties(node, className)
+% Required properties that a decoded node, or a value embedded in it, lacks.
+%
+%   A property counts as present when the node has a field for it,
+%   whatever its value, which is how JSON Schema's required keyword
+%   reads a document. The value itself is left to the property's
+%   validators. A property inside an embedded value is named by its path
+%   from the node, such as "radius.value", with the position of the
+%   value when the property holds a list, such as "diameters(2).value".
+
+    metaType = openminds.introspection.fromClassName(className);
+    fieldNames = reshape(string(fieldnames(node)), 1, []);
+    propertyNames = metaType.getPropertyNamesFromFieldNames(fieldNames);
+    names = setdiff(metaType.RequiredPropertyNames, propertyNames, 'stable');
+
+    for iField = 1:numel(fieldNames)
+        propertyName = propertyNames(iField);
+        if ~metaType.isPropertyWithEmbeddedType(propertyName)
+            continue
+        end
+
+        values = node.(fieldNames(iField));
+        if isstruct(values)
+            values = num2cell(values);
+        elseif ~iscell(values)
+            continue
+        end
+
+        declaredClassNames = metaType.listEmbeddedTypesForProperty(propertyName);
+        for iValue = 1:numel(values)
+            value = values{iValue};
+            if ~isstruct(value)
+                continue
+            end
+            valueClassName = embeddedClassName(value, declaredClassNames);
+            if valueClassName == ""
+                continue
+            end
+
+            innerNames = missingRequiredProperties(value, valueClassName);
+            if isscalar(values)
+                path = propertyName;
+            else
+                path = sprintf("%s(%d)", propertyName, iValue);
+            end
+            names = [names, path + "." + innerNames]; %#ok<AGROW>
+        end
+    end
+end
+
+function className = embeddedClassName(value, declaredClassNames)
+% Class of a value given to a property that embeds values, or "" when the
+% value is not embedded.
+%
+%   An embedded value is read as the type its @type names. Some properties
+%   also accept a link, which carries an @id and no @type, or names a type
+%   the property links to rather than embeds; the node such a link points
+%   to is checked on its own. A value with neither @type nor @id is read
+%   as the one type the property embeds, since a property that embeds
+%   several types cannot read a value without @type.
+
+    className = "";
+    if isfield(value, 'at_type')
+        typeClassName = string(openminds.enum.Types.fromAtType(value.at_type).ClassName);
+        if ismember(typeClassName, declaredClassNames)
+            className = typeClassName;
+        end
+    elseif ~isfield(value, 'at_id') && ~isfield(value, 'x_id')
+        className = declaredClassNames(1);
     end
 end
 

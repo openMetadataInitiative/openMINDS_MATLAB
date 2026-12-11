@@ -321,10 +321,129 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Required properties
+
+        function testMissingRequiredPropertyIsAnErrorWhenStrict(testCase)
+        % Under the error policy a node that lacks a property its schema
+        % requires is unreadable, and the error names the node and the
+        % property.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, ...
+                '_:person-1: required properties are missing: preferredName')
+        end
+
+        function testMissingRequiredPropertyIsReadByDefault(testCase)
+        % Data from the Knowledge Graph is often incomplete and is read on
+        % purpose. Under the default policy such a node is read as it is.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(instances{1}.givenName, "Ada")
+        end
+
+        function testNodeWithRequiredPropertiesIsReadWhenStrict(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada"}', ...
+                DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree( ...
+                @() testCase.deserializeStrictly(document));
+
+            testCase.verifyNumElements(instances, 1)
+        end
+
+        function testMissingRequiredPropertyOfEmbeddedValueIsNamed(testCase)
+        % An embedded value is checked against the schema of its own
+        % type. The error gives the path from the node to the property,
+        % with the position of the value when the property holds a list.
+
+            quantitativeValue = DeserializerTest.TypeIRI + "QuantitativeValue";
+            document = DeserializerTest.collectionDocument( ...
+                sprintf(['{"@id": "_:circle-1", "@type": "%sCircle", ', ...
+                    '"radius": {"@type": "%s"}}'], ...
+                    DeserializerTest.TypeIRI, quantitativeValue), ...
+                sprintf(['{"@id": "_:ellipse-1", "@type": "%sEllipse", "diameters": [', ...
+                    '{"@type": "%s", "value": 2}, {"@type": "%s"}]}'], ...
+                    DeserializerTest.TypeIRI, quantitativeValue, quantitativeValue));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, ...
+                '_:circle-1: required properties are missing: radius.value')
+            testCase.verifySubstring(exception.message, ...
+                '_:ellipse-1: required properties are missing: diameters(2).value')
+        end
+
+        function testEmbeddedValueIsCheckedAgainstItsOwnType(testCase)
+        % A property that accepts several embedded types is checked
+        % against the type the value names, not the first one declared.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:state-1", "@type": "%sTissueSampleState", ', ...
+                 '"relativeTimeIndication": {"@type": "%sQuantitativeValueRange", "minValue": 1}}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            exception = testCase.verifyStrictReadFails(document);
+
+            testCase.verifySubstring(exception.message, ...
+                '_:state-1: required properties are missing: relativeTimeIndication.maxValue')
+        end
+
+        function testRequiredPropertyUnderSchemaNameIsFound(testCase)
+        % A required property whose schema name is not a valid MATLAB
+        % identifier is present under the spelling decoding gives it.
+
+            quantitativeValue = DeserializerTest.TypeIRI + "QuantitativeValue";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:stack-1", "@type": "%sGridImageStack", ', ...
+                 '"dataLocation": {"@id": "https://example.org/files/stack.tif"}, ', ...
+                 '"dimension": [512, 512], ', ...
+                 '"pixelSize": [{"@type": "%s", "value": 1}, {"@type": "%s", "value": 1}], ', ...
+                 '"z-stepSize": {"@type": "%s", "value": 2}}'], ...
+                DeserializerTest.TypeIRI, quantitativeValue, quantitativeValue, quantitativeValue));
+
+            instances = testCase.verifyWarningFree( ...
+                @() testCase.deserializeStrictly(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyNotEmpty(instances{1}.zStepSize)
+        end
+    end
+
     methods (Access = private)
         function instances = deserialize(~, documents)
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
+        end
+
+        function instances = deserializeStrictly(~, documents)
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                "UnreadableNodePolicy", "error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function exception = verifyStrictReadFails(testCase, document)
+        % Read under the error policy and return the error it raises.
+
+            exception = MException.empty();
+            try
+                testCase.deserializeStrictly(document);
+            catch exception
+                % The error is returned for the caller to check.
+            end
+
+            testCase.assertNotEmpty(exception, 'Reading under the error policy should fail.')
+            testCase.verifyEqual(string(exception.identifier), ...
+                "openMINDS:Deserializer:UnreadableNodes")
         end
     end
 
