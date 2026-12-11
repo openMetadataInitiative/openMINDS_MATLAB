@@ -390,6 +390,37 @@ classdef DeserializerTest < matlab.unittest.TestCase
             written = jsondecode(char(person.serialize()));
             testCase.verifyFalse(isfield(written, 'givenName'))
         end
+
+        function testCharEmptyInStructIsNotWritten(testCase)
+        % A struct built in MATLAB carries no type, so an empty character
+        % vector in it was not given by a document and is not written.
+
+            person = openminds.core.actors.Person( ...
+                struct('familyName', 'Lovelace', 'givenName', ''));
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
+
+        function testBlankCellsOfCharTableAreNotWritten(testCase)
+        % readtable gives an empty character vector for a blank text cell
+        % by default. Neither fromTable nor a struct made from the table
+        % writes those cells.
+
+            T = table({'Lovelace'}, {''}, {''}, ...
+                VariableNames=["familyName", "givenName", "preferredName"]);
+
+            copied = openminds.core.actors.Person();
+            copied.fromTable(T);
+            fromStruct = openminds.core.actors.Person(table2struct(T)');
+
+            for person = {copied, fromStruct}
+                written = jsondecode(char(person{1}.serialize()));
+                testCase.verifyEqual(written.familyName, 'Lovelace')
+                testCase.verifyFalse(isfield(written, 'givenName'))
+                testCase.verifyFalse(isfield(written, 'preferredName'))
+            end
+        end
     end
 
     methods (Test) % Malformed documents
