@@ -7,6 +7,19 @@ classdef DeserializerTest < matlab.unittest.TestCase
         TypeIRI = "https://openminds.om-i.org/types/"
     end
 
+    properties (TestParameter)
+        % Identifiers as written in a JSON document, escapes included
+        MalformedIdentifier = struct( ...
+            'Empty', "", ...
+            'Space', " ", ...
+            'ControlCharacter', "\u0007", ...
+            'ContainsSpace', "person 1")
+        WellFormedIdentifier = struct( ...
+            'HttpsIri', "https://kg.ebrains.eu/api/instances/0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
+            'UrnIri', "urn:uuid:0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
+            'BlankNode', "_:b0")
+    end
+
     methods (Test)
         function testCollectionDocumentIsRead(testCase)
             document = DeserializerTest.collectionDocument( ...
@@ -321,10 +334,96 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Node identifiers
+
+        function testMalformedIdentifierIsAnErrorInStrictMode(testCase, MalformedIdentifier)
+        % A node's @id must be an absolute IRI or a blank node identifier.
+        % A strict read rejects any other identifier and names it.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode(MalformedIdentifier, "Ada"));
+
+            testCase.verifyStrictReadError(document, sprintf('"%s"', MalformedIdentifier))
+        end
+
+        function testRelativeReferenceIsAnErrorInStrictMode(testCase)
+        % An identifier without a scheme is a relative reference, which
+        % this library does not resolve against a base IRI.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("12345", "Ada"));
+
+            testCase.verifyStrictReadError(document, "relative reference")
+        end
+
+        function testWellFormedIdentifierIsReadInStrictMode(testCase, WellFormedIdentifier)
+        % Absolute IRIs of any scheme and blank node identifiers are read,
+        % together with a link to an instance of the instance library.
+
+            typeIRI = "https://openminds.om-i.org/instances/contributionType/acquisition";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "%s", "@type": "%sDatasetVersion", "shortName": "ids", ', ...
+                 '"contribution": [{"@type": "%sContribution", "type": [{"@id": "%s"}]}]}'], ...
+                WellFormedIdentifier, DeserializerTest.TypeIRI, DeserializerTest.TypeIRI, typeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserializeStrictly(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(string(instances{1}.id), WellFormedIdentifier)
+        end
+
+        function testEmbeddedObjectIdentifierIsNotChecked(testCase)
+        % An embedded object sits inside the node that holds it, and the
+        % openMINDS schemas accept any string as its @id. Only the @id of
+        % a node of the graph must be an IRI.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "ids", ', ...
+                 '"contribution": [{"@id": "contribution 1", "@type": "%sContribution"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserializeStrictly(document));
+
+            testCase.verifyNumElements(instances, 1)
+        end
+
+        function testMalformedIdentifierIsReadByDefault(testCase)
+        % The identifier check belongs to the strict read. A default read
+        % keeps the node and its identifier.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("person 1", "Ada"));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(string(instances{1}.id), "person 1")
+        end
+    end
+
     methods (Access = private)
         function instances = deserialize(~, documents)
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
+        end
+
+        function instances = deserializeStrictly(~, documents)
+            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
+                "UnreadableNodePolicy", "error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function verifyStrictReadError(testCase, documents, expectedText)
+        % A strict read reports the documents as unreadable, with a
+        % message that contains expectedText.
+
+            try
+                testCase.deserializeStrictly(documents);
+                testCase.verifyFail('A strict read of the documents should raise an error.')
+            catch ME
+                testCase.verifyEqual(string(ME.identifier), "openMINDS:Deserializer:UnreadableNodes")
+                testCase.verifySubstring(string(ME.message), string(expectedText))
+            end
         end
     end
 

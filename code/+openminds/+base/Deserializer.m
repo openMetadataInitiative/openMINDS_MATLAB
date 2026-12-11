@@ -26,7 +26,8 @@ classdef (Abstract) Deserializer < handle
         % such node is collected while the document is read and reported
         % once at the end. "warning" then returns the readable nodes;
         % "error" throws, so the caller gets nothing rather than a partial
-        % document.
+        % document. "error" also reads strictly: a node whose @id is not
+        % an absolute IRI or a blank node identifier is unreadable.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -61,14 +62,15 @@ classdef (Abstract) Deserializer < handle
     end
 
     methods (Access = protected)
-        function [instances, unreadable, dropped] = instantiateAll(~, rawStructs)
+        function [instances, unreadable, dropped] = instantiateAll(obj, rawStructs)
         % instantiateAll - Build one instance per node of the document
         %
         %   Also returns the nodes that could not be read, and the nodes
         %   that carried properties the active model does not have. A node
         %   whose identifier an earlier node already carries is not read:
         %   two nodes cannot both be the target of one link, and the
-        %   earlier one is kept.
+        %   earlier one is kept. In a strict read, a node whose @id is not
+        %   an absolute IRI or a blank node identifier is not read either.
 
             instances = cell(1, numel(rawStructs));
             unreadable = struct('Identifier', {}, 'Reason', {});
@@ -83,6 +85,20 @@ classdef (Abstract) Deserializer < handle
                         'Identifier', nodeIdentifier(node), ...
                         'Reason', "the node has no @type"); %#ok<AGROW>
                     continue
+                end
+
+                if obj.UnreadableNodePolicy == "error"
+                    problem = identifierProblem(node);
+                    if problem ~= ""
+                        % jsonencode quotes the identifier and escapes
+                        % control characters, so the report shows an
+                        % empty or invisible identifier.
+                        unreadable(end+1) = struct( ...
+                            'Identifier', string(jsonencode( ...
+                                openminds.internal.utility.getStructIdentifier(node))), ...
+                            'Reason', problem); %#ok<AGROW>
+                        continue
+                    end
                 end
 
                 % Resolving the type is deliberately outside the try. A
@@ -190,6 +206,41 @@ function names = droppedPropertyNames(node, instance)
     if ~isempty(names)
         metaType = openminds.introspection.fromInstance(instance);
         names = setdiff(metaType.getPropertyNamesFromFieldNames(fields), known, 'stable');
+    end
+end
+
+function problem = identifierProblem(node)
+% Why the @id of a node does not name it, or "" when it does.
+%
+%   A node is the target of links from the rest of the graph, so its @id
+%   must be an absolute IRI (a scheme followed by ":") or a blank node
+%   identifier ("_:" followed by a label). A node without an @id is not
+%   checked: it is given a blank node identifier when it is read.
+
+    if ~isfield(node, 'at_id') && ~isfield(node, 'x_id')
+        problem = "";
+        return
+    end
+
+    identifier = openminds.internal.utility.getStructIdentifier(node);
+    requirement = "an @id must be an absolute IRI, such as " + ...
+        """https://example.org/person-1"", or a blank node identifier, such as ""_:person-1""";
+
+    if identifier == ""
+        problem = "the @id is empty; " + requirement;
+    elseif ~isempty(regexp(identifier, '[\x{0}-\x{20}\x{7F}-\x{9F}]', 'once'))
+        % Space and the C0 and C1 control characters cannot occur in an IRI.
+        problem = "the @id contains a space or a control character; " + requirement;
+    elseif startsWith(identifier, "_:") && strlength(identifier) > 2
+        problem = "";
+    elseif ~openminds.utility.isIRI(identifier)
+        % An identifier without a scheme is a relative reference. It is
+        % resolved against the base IRI of the document, which this
+        % deserializer does not read, so the node would keep an
+        % identifier that names nothing outside the document.
+        problem = "the @id is a relative reference; " + requirement;
+    else
+        problem = "";
     end
 end
 
