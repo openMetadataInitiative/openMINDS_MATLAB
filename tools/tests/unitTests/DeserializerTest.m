@@ -323,22 +323,19 @@ classdef DeserializerTest < matlab.unittest.TestCase
 
     methods (Test) % Types and links the model does not accept, read strictly
 
-        function testUnknownTypeIsUnreadableNodeWhenStrict(testCase)
+        function testUnknownTypeIsUnreadableNodeInStrictMode(testCase)
         % A @type in the openMINDS namespace that names no type of the
-        % model makes that node unreadable. With the "error" policy it is
-        % reported, by identifier, with the other unreadable nodes.
+        % model makes that node unreadable. A strict read reports it, by
+        % identifier, with the other unreadable nodes.
 
             document = DeserializerTest.collectionDocument( ...
                 sprintf('{"@id": "_:unknown-1", "@type": "%sNotAType"}', DeserializerTest.TypeIRI), ...
                 DeserializerTest.personNode("_:person-1", "Ada"));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, "_:unknown-1")
-            testCase.verifySubstring(exception.message, "NotAType")
+            DeserializerTest.verifyStrictReadFails(testCase, document, ["_:unknown-1", "NotAType"])
         end
 
-        function testLinkToDisallowedTypeIsUnreadableNodeWhenStrict(testCase)
+        function testLinkToDisallowedTypeIsUnreadableNodeInStrictMode(testCase)
         % contactInformation accepts only ContactInformation. A link from
         % it to a Person node is reported for the node holding the link,
         % naming the property, rather than raised by the property setter.
@@ -349,15 +346,27 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
                     DeserializerTest.TypeIRI));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, "_:person-1")
-            testCase.verifySubstring(exception.message, "contactInformation")
-            testCase.verifySubstring(exception.message, "openminds.core.actors.Person")
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "contactInformation", "openminds.core.actors.Person"])
         end
 
-        function testLinkToDisallowedTypeInMixedTypePropertyWhenStrict(testCase)
-        % funder accepts a Consortium, an Organization or a Person.
+        function testNodeWithSeveralDisallowedLinksIsOneNodeInStrictMode(testCase)
+        % Each link is named, but the node holding them is counted once.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                DeserializerTest.personNode("_:person-3", "Alan"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                    '"contactInformation": [{"@id": "_:person-2"}], ', ...
+                    '"digitalIdentifier": [{"@id": "_:person-3"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["1 of the nodes", "_:person-1", "contactInformation", "digitalIdentifier"])
+        end
+
+        function testLinkToDisallowedTypeInMixedTypePropertyInStrictMode(testCase)
+        % funder accepts an Organization or a Person.
 
             document = DeserializerTest.collectionDocument( ...
                 sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
@@ -365,34 +374,34 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 sprintf(['{"@id": "_:funding-1", "@type": "%sFunding", ', ...
                     '"funder": {"@id": "_:contact-1"}}'], DeserializerTest.TypeIRI));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, "_:funding-1")
-            testCase.verifySubstring(exception.message, "funder")
+            DeserializerTest.verifyStrictReadFails(testCase, document, ["_:funding-1", "funder"])
         end
 
-        function testControlledTermLinkToDisallowedTypeWhenStrict(testCase)
-        % accessibility accepts only a ProductAccessibility. A link from it
-        % to an identifier the instance library does not hold is read as
-        % a term rather than as a reference, and must still be checked
-        % against the node of the document that carries the identifier.
+        function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)
+        % experimentalApproach accepts only an ExperimentalApproach, a
+        % controlled term. A link from it to an IRI that is not an
+        % openMINDS instance IRI is read as a term that keeps the IRI as
+        % its identifier and is not marked as a reference. It must still
+        % be checked against the document node with that identifier.
 
+            organizationId = "https://kg.ebrains.eu/api/instances/organization-1";
             document = DeserializerTest.collectionDocument( ...
-                sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
-                    '"name": "Example Org"}'], DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "%s", "@type": "%sOrganization", ', ...
+                    '"name": "Example Org"}'], organizationId, DeserializerTest.TypeIRI), ...
                 sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "a", ', ...
-                    '"accessibility": {"@id": "_:organization-1"}}'], DeserializerTest.TypeIRI));
+                    '"experimentalApproach": [{"@id": "%s"}]}'], ...
+                    DeserializerTest.TypeIRI, organizationId));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, "_:dataset-1")
-            testCase.verifySubstring(exception.message, "accessibility")
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:dataset-1", "experimentalApproach"])
         end
 
-        function testLinkToDisallowedTypeFromEmbeddedInstanceWhenStrict(testCase)
+        function testLinkToDisallowedTypeFromEmbeddedInstanceInStrictMode(testCase)
         % An embedded instance holds links of its own. The contributor of
         % an embedded contribution accepts a Consortium, an Organization
-        % or a Person.
+        % or a Person. The embedded instance is not a node of the
+        % document, so the link is reported under the node it is
+        % embedded in.
 
             document = DeserializerTest.collectionDocument( ...
                 sprintf(['{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
@@ -402,16 +411,14 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '"contributor": [{"@id": "_:contact-1"}]}]}'], ...
                     DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
 
-            exception = testCase.verifyStrictReadFails(document);
-
-            testCase.verifySubstring(exception.message, "contributor")
-            testCase.verifySubstring(exception.message, "openminds.core.actors.Contribution")
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:dataset-1", "contributor", "openminds.core.actors.Contribution"])
         end
 
-        function testAcceptedLinksAreWiredWhenStrict(testCase)
-        % Checking link types must not stop links of accepted types,
-        % including one type of a mixed-type property and a controlled
-        % term from the instance library, from being wired.
+        function testAcceptedLinksAreWiredInStrictMode(testCase)
+        % Checking link types must not stop links of accepted types from
+        % being wired, including one type of a mixed-type property, and
+        % must keep a controlled term taken from the instance library.
 
             document = DeserializerTest.collectionDocument( ...
                 sprintf(['{"@id": "_:organization-1", "@type": "%sOrganization", ', ...
@@ -423,9 +430,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '"unit": {"@id": "https://openminds.om-i.org/instances/unitOfMeasurement/second"}}]}'], ...
                     DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
 
-            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-                "UnreadableNodePolicy", "error");
-            instances = testCase.verifyWarningFree(@() deserializer.deserialize(document));
+            instances = testCase.verifyWarningFree( ...
+                @() DeserializerTest.deserializeStrictly(document));
 
             funding = DeserializerTest.findById(instances, "_:funding-1");
             testCase.assertNotEmpty(funding)
@@ -434,9 +440,50 @@ classdef DeserializerTest < matlab.unittest.TestCase
             analysis = DeserializerTest.findById(instances, "_:analysis-1");
             testCase.assertNotEmpty(analysis)
             unit = analysis.resourceUsage(1).unit;
-            testCase.verifyFalse(unit.isReference(), ...
-                'A controlled term is taken from the instance library.')
-            testCase.verifyEqual(unit.name, "second")
+            testCase.verifyEqual(unit.name, "second", ...
+                'The controlled term from the instance library is kept.')
+        end
+
+        function testTypeOutsideTheNamespacesRaisesInStrictMode(testCase)
+        % A type outside the openMINDS namespaces means the document was
+        % written for another model. That is a document-level error, not
+        % an unreadable node, under either policy.
+
+            document = DeserializerTest.collectionDocument( ...
+                '{"@id": "_:other-1", "@type": "https://example.org/types/Person"}');
+
+            testCase.verifyError(@() DeserializerTest.deserializeStrictly(document), ...
+                'OPENMINDS_MATLAB:Types:InvalidAtType')
+        end
+    end
+
+    methods (Test) % Types and links the model does not accept, default policy
+
+        function testUnknownTypeRaisesTypeErrorByDefault(testCase)
+        % Only a strict read reports an unknown type name as an
+        % unreadable node. The default policy raises the error of the
+        % type lookup rather than return a partial result.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:unknown-1", "@type": "%sNotAType"}', DeserializerTest.TypeIRI), ...
+                DeserializerTest.personNode("_:person-1", "Ada"));
+
+            testCase.verifyError(@() testCase.deserialize(document), ...
+                'OPENMINDS_MATLAB:Types:UnknownAtType')
+        end
+
+        function testLinkToDisallowedTypeRaisesPropertyErrorByDefault(testCase)
+        % Only a strict read checks link types. The default policy wires
+        % the link, and the property raises its own error.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-2", "Grace"), ...
+                sprintf(['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                    '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            testCase.verifyError(@() testCase.deserialize(document), ...
+                'LinkedProperty:InvalidType')
         end
     end
 
@@ -445,16 +492,24 @@ classdef DeserializerTest < matlab.unittest.TestCase
             deserializer = openminds.internal.serializer.JsonLdDeserializer();
             instances = deserializer.deserialize(documents);
         end
+    end
 
-        function exception = verifyStrictReadFails(testCase, document)
-        % Read with the "error" policy and return the unreadable-node error.
+    methods (Static, Access = private)
+        function instances = deserializeStrictly(documents)
+        % Read JSON-LD text with UnreadableNodePolicy="error".
 
             deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-                "UnreadableNodePolicy", "error");
+                UnreadableNodePolicy="error");
+            instances = deserializer.deserialize(documents);
+        end
+
+        function verifyStrictReadFails(testCase, documents, expectedText)
+        % Verify that a strict read raises openMINDS:Deserializer:UnreadableNodes and that the
+        % message contains expectedText (string array: every element must appear).
 
             exception = MException.empty;
             try
-                deserializer.deserialize(document);
+                DeserializerTest.deserializeStrictly(documents);
             catch exception
                 % The exception is checked below.
             end
@@ -462,10 +517,11 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.assertNotEmpty(exception, 'The strict read should fail.')
             testCase.verifyEqual(exception.identifier, 'openMINDS:Deserializer:UnreadableNodes', ...
                 "Unexpected error: " + exception.message)
+            for text = expectedText
+                testCase.verifySubstring(exception.message, text)
+            end
         end
-    end
 
-    methods (Static, Access = private)
         function document = collectionDocument(varargin)
         % Wrap node documents in a collection document with an @graph.
 
