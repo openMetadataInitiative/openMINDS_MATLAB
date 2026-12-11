@@ -92,6 +92,28 @@ classdef ControlledTermTest < matlab.unittest.TestCase
             testCase.verifyEqual(string(term.id), "_:aTerm")
         end
 
+        function testTermReadFromAFileKeepsEmptyText(testCase)
+        % A term document that gives "" for a property is written back
+        % with it, also when the term is constructed from the file path.
+
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            folder = testCase.applyFixture(TemporaryFolderFixture).Folder;
+            filePath = fullfile(folder, "aUnit.jsonld");
+            document = [ ...
+                '{"@id": "_:aUnit",' ...
+                ' "@type": "https://openminds.om-i.org/types/UnitOfMeasurement",' ...
+                ' "name": ""}'];
+            fid = fopen(filePath, "wt");
+            fwrite(fid, document);
+            fclose(fid);
+
+            term = openminds.controlledterms.UnitOfMeasurement(filePath);
+
+            written = jsondecode(char(term.serialize()));
+            testCase.assertTrue(isfield(written, 'name'))
+            testCase.verifyEqual(written.name, '')
+        end
+
         function testDocumentOfAnotherTypeIsRejected(testCase)
             import matlab.unittest.fixtures.TemporaryFolderFixture
             folder = testCase.applyFixture(TemporaryFolderFixture).Folder;
