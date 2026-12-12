@@ -26,9 +26,10 @@ classdef (Abstract) Deserializer < handle
         % Every unreadable node is collected while the document is read
         % and reported once at the end. "warning" returns the readable
         % nodes. "error" throws, so the caller gets nothing rather than a
-        % partial document, and also counts more nodes as unreadable: a
+        % partial document, and also counts more nodes as unreadable. A
         % node whose @id is not an absolute IRI or a blank node identifier
-        % is read under "warning" but is unreadable under "error".
+        % is read under "warning" but is unreadable under "error". So is
+        % a node that lacks a property its schema requires.
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -72,6 +73,13 @@ classdef (Abstract) Deserializer < handle
         %   two nodes cannot both be the target of one link, and the
         %   earlier one is kept. In a strict read, a node whose @id is not
         %   an absolute IRI or a blank node identifier is not read either.
+        %
+        %   Under the "error" policy a top-level node that lacks a property
+        %   its schema requires, itself or in a value embedded in it, is
+        %   not read either. A node written out in full as the value of a
+        %   linked property is not checked. Under the "warning" policy an
+        %   incomplete node is read as it is: data from the Knowledge Graph
+        %   is often incomplete, and reading it is a deliberate use.
 
             instances = cell(1, numel(rawStructs));
             unreadable = struct('Identifier', {}, 'Reason', {});
@@ -115,9 +123,22 @@ classdef (Abstract) Deserializer < handle
                 typeEnum = openminds.enum.Types.fromAtType(node.at_type);
 
                 try
-                    instances{i} = feval(typeEnum.ClassName, node);
+                    instance = feval(typeEnum.ClassName, node);
+
+                    if obj.UnreadableNodePolicy == "error"
+                        missingNames = missingRequiredProperties(node, typeEnum.ClassName);
+                        if ~isempty(missingNames)
+                            unreadable(end+1) = struct( ...
+                                'Identifier', nodeIdentifier(node), ...
+                                'Reason', "required properties are missing: " + ...
+                                    strjoin(missingNames, ", ")); %#ok<AGROW>
+                            continue
+                        end
+                    end
+
+                    instances{i} = instance;
                     seenIdentifiers(end+1) = identifier; %#ok<AGROW>
-                    droppedNames = droppedPropertyNames(node, instances{i});
+                    droppedNames = droppedPropertyNames(node, instance);
                     if ~isempty(droppedNames)
                         dropped(end+1) = struct( ...
                             'Identifier', nodeIdentifier(node), ...
@@ -281,6 +302,78 @@ function reportText = identifierForReport(node)
         reportText = strrep(reportText, character, sprintf('\\u%04X', double(character)));
     end
     reportText = string(reportText);
+end
+
+function names = missingRequiredProperties(node, className)
+% Required properties that a decoded node, or a value embedded in it, lacks.
+%
+%   A property counts as present when the node has a field for it,
+%   whatever its value, which is how JSON Schema's required keyword
+%   reads a document. The value itself is left to the property's
+%   validators. Properties are named as the schema names them, and a
+%   property inside an embedded value by its path from the node, such as
+%   "radius.value", with the position of the value when the property
+%   holds a list, such as "diameters(2).value".
+
+    metaType = openminds.introspection.fromClassName(className);
+    fieldNames = reshape(string(fieldnames(node)), 1, []);
+    propertyNames = metaType.getPropertyNamesFromFieldNames(fieldNames);
+
+    names = setdiff(metaType.RequiredPropertyNames, propertyNames, 'stable');
+    for iName = 1:numel(names)
+        names(iName) = metaType.getSchemaPropertyName(names(iName));
+    end
+
+    for iField = 1:numel(fieldNames)
+        propertyName = propertyNames(iField);
+        if ~metaType.isPropertyWithEmbeddedType(propertyName)
+            continue
+        end
+
+        propertyValues = node.(fieldNames(iField));
+        if isstruct(propertyValues)
+            propertyValues = num2cell(propertyValues);
+        elseif ~iscell(propertyValues)
+            continue
+        end
+
+        declaredClassNames = metaType.listEmbeddedTypesForProperty(propertyName);
+        schemaName = metaType.getSchemaPropertyName(propertyName);
+        % A list of one decodes to a scalar struct, so the position is
+        % given by what the schema allows, not by what was decoded.
+        isListProperty = ~metaType.isPropertyValueScalar(propertyName);
+
+        for iValue = 1:numel(propertyValues)
+            embeddedValue = propertyValues{iValue};
+            if ~isstruct(embeddedValue)
+                continue
+            end
+
+            innerNames = missingRequiredProperties(embeddedValue, ...
+                embeddedClassName(embeddedValue, declaredClassNames));
+            if isListProperty
+                propertyPath = sprintf("%s(%d)", schemaName, iValue);
+            else
+                propertyPath = schemaName;
+            end
+            names = [names, propertyPath + "." + innerNames]; %#ok<AGROW>
+        end
+    end
+end
+
+function className = embeddedClassName(embeddedValue, declaredClassNames)
+% Class an embedded value is built as, and so checked against.
+%
+%   A property with one embedded type builds that type whatever @type the
+%   value carries. A property with several embedded types builds the type
+%   the @type names; an unknown @type there makes fromAtType raise, and
+%   the node is reported as unreadable with that error.
+
+    if isscalar(declaredClassNames)
+        className = declaredClassNames;
+    else
+        className = string(openminds.enum.Types.fromAtType(embeddedValue.at_type).ClassName);
+    end
 end
 
 function identifier = nodeIdentifier(node)
