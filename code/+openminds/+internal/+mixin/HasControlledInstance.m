@@ -22,7 +22,8 @@ classdef HasControlledInstance < handle
                     fileread(instances.Filepath(isMatch)));
                 instance = feval(type.ClassName, data);
             else
-                error(['Could not find data for instance of type "%s" ', ...
+                error('openMINDS:HasControlledInstance:UnknownInstanceName', ...
+                    ['Could not find data for instance of type "%s" ', ...
                     'with name "%s"'], string(type), name)
             end
         end
