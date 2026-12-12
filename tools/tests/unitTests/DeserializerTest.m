@@ -7,6 +7,29 @@ classdef DeserializerTest < matlab.unittest.TestCase
         TypeIRI = "https://openminds.om-i.org/types/"
     end
 
+    properties (TestParameter)
+        % Each value is an identifier as written in a JSON document,
+        % escapes included, and the reason a strict read gives for it.
+        MalformedIdentifier = struct( ...
+            'Empty', ["", "the @id is empty"], ...
+            'ContainsSpace', ["person 1", "a character that cannot occur in an IRI"], ...
+            'UriTemplate', ["https://example.org/datasets/{uuid}", "a character that cannot occur in an IRI"], ...
+            'Nul', ["\u0000", "a character that cannot occur in an IRI"], ...
+            'ControlCharacter', ["\u0007", "a character that cannot occur in an IRI"], ...
+            'Delete', ["\u007F", "a character that cannot occur in an IRI"], ...
+            'C1ControlCharacter', ["\u0085", "a character that cannot occur in an IRI"], ...
+            'BlankNodeWithoutLabel', ["_:", "the blank node identifier has no label"])
+        % Values of @id that are not strings, as written in a JSON document
+        NonStringIdentifier = struct( ...
+            'Number', "12345", ...
+            'Boolean', "true", ...
+            'Null', "null")
+        WellFormedIdentifier = struct( ...
+            'HttpsIri', "https://kg.ebrains.eu/api/instances/0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
+            'UrnIri', "urn:uuid:0a3c8c33-58e2-4a4d-9b3c-1b6f0a2d7c11", ...
+            'BlankNode', "_:b0")
+    end
+
     methods (Test)
         function testCollectionDocumentIsRead(testCase)
             document = DeserializerTest.collectionDocument( ...
@@ -96,10 +119,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
             document = DeserializerTest.collectionDocument( ...
                 '{"@id": "_:untyped-2", "name": "no type here"}');
 
-            deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-                "UnreadableNodePolicy", "error");
-
-            testCase.verifyError(@() deserializer.deserialize(document), ...
+            testCase.verifyError(@() DeserializerTest.deserializeStrictly(document), ...
                 'openMINDS:Deserializer:UnreadableNodes')
         end
     end
@@ -318,6 +338,83 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.assertNumElements(instances, 1)
             testCase.verifyEqual(instances{1}.givenName, "First", ...
                 'The first node with the identifier is the one kept.')
+        end
+    end
+
+    methods (Test) % Node identifiers
+
+        function testMalformedIdentifierIsAnErrorInStrictMode(testCase, MalformedIdentifier)
+        % A node's @id must be an absolute IRI or a blank node identifier.
+        % A strict read rejects any other identifier, names it and says
+        % why. Control characters are named by their JSON escape.
+
+            identifier = MalformedIdentifier(1);
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode(identifier, "Ada"));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                [sprintf('"%s"', identifier), MalformedIdentifier(2)])
+        end
+
+        function testNonStringIdentifierIsAnErrorInStrictMode(testCase, NonStringIdentifier)
+        % An @id that is a number, a boolean or null is not an identifier.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": %s, "@type": "%sPerson", "givenName": "Ada", "preferredName": "Ada"}', ...
+                NonStringIdentifier, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                NonStringIdentifier + ": the @id is not a string")
+        end
+
+        function testRelativeReferenceIsAnErrorInStrictMode(testCase)
+        % An identifier without a scheme is a relative reference, which
+        % this library does not resolve against a base IRI.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("12345", "Ada"));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, "the @id is a relative reference")
+        end
+
+        function testWellFormedIdentifierIsReadInStrictMode(testCase, WellFormedIdentifier)
+        % Absolute IRIs of any scheme and blank node identifiers are read.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode(WellFormedIdentifier, "Ada"));
+
+            instances = testCase.verifyWarningFree(@() DeserializerTest.deserializeStrictly(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(string(instances{1}.id), WellFormedIdentifier)
+        end
+
+        function testEmbeddedObjectIdentifierIsNotCheckedInStrictMode(testCase)
+        % An embedded object sits inside the node that holds it, and the
+        % openMINDS schemas accept any string as its @id. Only the @id of
+        % a node of the graph must be an IRI.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:circle-1", "@type": "%sCircle", ', ...
+                 '"radius": {"@id": "radius 1", "@type": "%sQuantitativeValue", "value": 2}}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() DeserializerTest.deserializeStrictly(document));
+
+            testCase.verifyNumElements(instances, 1)
+        end
+
+        function testMalformedIdentifierIsReadByDefault(testCase)
+        % The identifier check belongs to the strict read. A default read
+        % keeps the node and its identifier.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("person 1", "Ada"));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(string(instances{1}.id), "person 1")
         end
     end
 
