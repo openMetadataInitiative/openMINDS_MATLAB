@@ -321,6 +321,128 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Empty text
+
+        function testEmptyTextIsWrittenBack(testCase)
+        % The schemas allow empty text where they allow text. A property
+        % that a document gives as empty text is written back with it,
+        % and a property the document does not give stays absent.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", ', ...
+                 '"givenName": "", "familyName": "Lovelace"}'], DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+            testCase.assertNumElements(instances, 1)
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.assertTrue(isfield(written, 'givenName'), ...
+                'A property read as empty text is written.')
+            testCase.verifyEqual(written.givenName, '')
+            testCase.verifyEqual(written.familyName, 'Lovelace')
+            testCase.verifyFalse(isfield(written, 'preferredName'), ...
+                'A property the document does not give is not written.')
+        end
+
+        function testEmptyTextInEmbeddedValueIsWrittenBack(testCase)
+        % An embedded value is built from its own struct, and keeps the
+        % empty text it is given in the same way.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:file-1", "@type": "%sFile", ', ...
+                 '"IRI": "https://example.org/file.txt", "name": "file.txt", ', ...
+                 '"hash": [{"@type": "%sHash", "algorithm": "", "digest": "abc"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+            testCase.assertNumElements(instances, 1)
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.assertTrue(isfield(written.hash, 'algorithm'), ...
+                'A property of an embedded value read as empty text is written.')
+            testCase.verifyEqual(written.hash.algorithm, '')
+        end
+
+        function testEmptyTextReplacedByValueIsWritten(testCase)
+        % A property read as empty text and then assigned a value is
+        % written with that value.
+
+            document = DeserializerTest.collectionDocument( ...
+                DeserializerTest.personNode("_:person-1", ""));
+            instances = testCase.deserialize(document);
+            instances{1}.givenName = "Ada";
+
+            written = jsondecode(char(instances{1}.serialize()));
+            testCase.verifyEqual(written.givenName, 'Ada')
+        end
+
+        function testUnsetTextIsNotWritten(testCase)
+        % A text property of an instance created in MATLAB holds empty
+        % text until it is set, and is not written.
+
+            person = openminds.core.actors.Person(familyName="Lovelace");
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
+
+        function testUnsetTextCopiedThroughTableIsNotWritten(testCase)
+        % toTable holds "" for a text property that was never set. A copy
+        % made with fromTable does not write it.
+
+            person = openminds.core.actors.Person(familyName="Lovelace");
+            copied = openminds.core.actors.Person();
+            copied.fromTable(person.toTable());
+
+            written = jsondecode(char(copied.serialize()));
+            testCase.verifyEqual(written.familyName, 'Lovelace')
+            testCase.verifyFalse(isfield(written, 'givenName'))
+            testCase.verifyFalse(isfield(written, 'preferredName'))
+        end
+
+        function testStringEmptyInStructIsNotWritten(testCase)
+        % A struct built in MATLAB holds the string "" for a text property
+        % it leaves unset, which is not the "" of a decoded document.
+
+            person = openminds.core.actors.Person( ...
+                struct("familyName", "Lovelace", "givenName", ""));
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
+
+        function testCharEmptyInStructIsNotWritten(testCase)
+        % A struct built in MATLAB carries no type, so an empty character
+        % vector in it was not given by a document and is not written.
+
+            person = openminds.core.actors.Person( ...
+                struct('familyName', 'Lovelace', 'givenName', ''));
+
+            written = jsondecode(char(person.serialize()));
+            testCase.verifyFalse(isfield(written, 'givenName'))
+        end
+
+        function testBlankCellsOfCharTableAreNotWritten(testCase)
+        % readtable gives an empty character vector for a blank text cell
+        % by default. Neither fromTable nor a struct made from the table
+        % writes those cells.
+
+            T = table({'Lovelace'}, {''}, {''}, ...
+                VariableNames=["familyName", "givenName", "preferredName"]);
+
+            copied = openminds.core.actors.Person();
+            copied.fromTable(T);
+            fromStruct = openminds.core.actors.Person(table2struct(T)');
+
+            for person = {copied, fromStruct}
+                written = jsondecode(char(person{1}.serialize()));
+                testCase.verifyEqual(written.familyName, 'Lovelace')
+                testCase.verifyFalse(isfield(written, 'givenName'))
+                testCase.verifyFalse(isfield(written, 'preferredName'))
+            end
+        end
+    end
+
     methods (Test) % Malformed documents
 
         function testDuplicateIdentifiersAreReported(testCase)

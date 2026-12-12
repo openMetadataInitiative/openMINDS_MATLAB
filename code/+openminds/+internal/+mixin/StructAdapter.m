@@ -20,6 +20,23 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         IncludePrivate (1,1) logical = false
         ExcludeSuperclass (1,:) cell = {} % Cell array with names of superclasses to exclude (Todo)
     end
+
+    properties (SetAccess = protected, Hidden)
+        % EmptyTextPropertyNames - Text properties that fromStruct was given as empty text
+        %
+        %   A text property that was never set holds empty text, and the
+        %   serializer leaves such a property out. The schemas allow empty
+        %   text as a value, so a property that a decoded document gives
+        %   as "", which decodes to an empty character vector, is listed
+        %   here, and the serializer writes it while it holds empty text.
+        %   Only a struct that carries a type (an at_type or x_type field)
+        %   counts as a decoded document: a decoded node or embedded value
+        %   always carries one, and a struct or table built in MATLAB does
+        %   not. A listed property is written while it holds "", also
+        %   after it was assigned another value and then "" again. A copy
+        %   made with toTable and fromTable does not carry the list.
+        EmptyTextPropertyNames (1,:) string = string.empty(1, 0)
+    end
     
     properties (Access = private)
         % Cache names of properties that should be included in struct
@@ -77,6 +94,10 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
             numInstances = numel(S);
             allowedPropertyNames = [obj(1).PropertyNames];
+
+            % A decoded node or embedded value carries its type. Empty text
+            % in a struct without one was not given by a document.
+            isDecodedDocument = isfield(S, 'at_type') || isfield(S, 'x_type');
             knownFieldNames = [string(allowedPropertyNames), ...
                 openminds.internal.utility.jsonLdKeywordFields()];
 
@@ -98,7 +119,24 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 [fieldNames, iA] = intersect(cellstr(fieldNames), allowedPropertyNames, 'stable');
 
                 propertyValues = C(iA);
-    
+
+                % The schemas allow empty text where they allow text, but
+                % a text property that was never set holds empty text as
+                % well, so setting it would not tell the two apart. The
+                % instance records instead which properties the decoded
+                % document gives as "", so they are written back.
+                if isDecodedDocument
+                    isGivenAsEmptyText = false(1, numel(fieldNames));
+                    for iProp = 1:numel(fieldNames)
+                        isGivenAsEmptyText(iProp) = openminds.internal.utility.isEmptyText(propertyValues{iProp}) ...
+                            && isstring(obj(i).(fieldNames{iProp}));
+                    end
+                    if any(isGivenAsEmptyText)
+                        obj(i).EmptyTextPropertyNames = union(obj(i).EmptyTextPropertyNames, ...
+                            reshape(string(fieldNames(isGivenAsEmptyText)), 1, []), "stable");
+                    end
+                end
+
                 % If empty values are not of correct type, setting them
                 % will cause error. Therefore we skip setting empty values
                 keep = cellfun(@(c) ~isempty(c), propertyValues);

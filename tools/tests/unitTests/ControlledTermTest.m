@@ -92,6 +92,28 @@ classdef ControlledTermTest < matlab.unittest.TestCase
             testCase.verifyEqual(string(term.id), "_:aTerm")
         end
 
+        function testTermReadFromAFileKeepsEmptyText(testCase)
+        % A term document that gives "" for a property is written back
+        % with it, also when the term is constructed from the file path.
+
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            folder = testCase.applyFixture(TemporaryFolderFixture).Folder;
+            filePath = fullfile(folder, "aUnit.jsonld");
+            document = [ ...
+                '{"@id": "_:aUnit",' ...
+                ' "@type": "https://openminds.om-i.org/types/UnitOfMeasurement",' ...
+                ' "name": ""}'];
+            fid = fopen(filePath, "wt");
+            fwrite(fid, document);
+            fclose(fid);
+
+            term = openminds.controlledterms.UnitOfMeasurement(filePath);
+
+            written = jsondecode(char(term.serialize()));
+            testCase.assertTrue(isfield(written, 'name'))
+            testCase.verifyEqual(written.name, '')
+        end
+
         function testDocumentOfAnotherTypeIsRejected(testCase)
             import matlab.unittest.fixtures.TemporaryFolderFixture
             folder = testCase.applyFixture(TemporaryFolderFixture).Folder;
@@ -213,6 +235,37 @@ classdef ControlledTermTest < matlab.unittest.TestCase
 
             testCase.verifyEqual(term.name, "Homo sapiens")
             testCase.verifyNotEmpty(term.definition)
+        end
+
+        function testReferenceWithNullPropertiesIsLookedUp(testCase)
+        % A null value decodes to [] and describes nothing, so a document
+        % whose properties are all null is still a reference.
+
+            structure = struct( ...
+                'at_id', "https://openminds.om-i.org/instances/species/homoSapiens", ...
+                'name', [], 'definition', []);
+
+            term = openminds.controlledterms.Species(structure);
+
+            testCase.verifyEqual(term.name, "Homo sapiens")
+        end
+
+        function testTermGivenEmptyTextIsReadFromTheDocument(testCase)
+        % Empty text is a value the schemas allow. A document that gives
+        % a term only empty text describes the term, so it is read from
+        % the document rather than looked up, and written back with it.
+
+            structure = struct( ...
+                'at_id', "_:a-term-with-empty-name", ...
+                'at_type', "https://openminds.om-i.org/types/Species", ...
+                'name', '');
+
+            term = openminds.controlledterms.Species(structure);
+
+            testCase.verifyEqual(string(term.id), "_:a-term-with-empty-name")
+            written = jsondecode(char(term.serialize()));
+            testCase.assertTrue(isfield(written, 'name'))
+            testCase.verifyEqual(written.name, '')
         end
 
         function testOlderControlledTermPropertiesAreAccepted(testCase)

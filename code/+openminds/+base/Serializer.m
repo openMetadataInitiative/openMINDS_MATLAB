@@ -216,7 +216,7 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             S = obj.listMultiValuedPrimitives(S, instance);
 
             if ~obj.SerializationConfiguration.IncludeEmptyProperties
-                S = obj.removeEmptyProperties(S);
+                S = obj.removeEmptyProperties(S, instance.EmptyTextPropertyNames);
             end
 
             S = obj.addOpenMindsType(S, instance);
@@ -400,13 +400,19 @@ classdef (Abstract) Serializer < openminds.base.Transformer
                 'Instance', instance, 'Depth', childDepth);
         end
 
-        function S = removeEmptyProperties(obj, S)
+        function S = removeEmptyProperties(obj, S, emptyTextPropertyNames)
+        % Leave out the properties that hold no value. A property in
+        % emptyTextPropertyNames was given empty text, which is a value,
+        % and is kept while it holds empty text.
+
             propNames = fieldnames(S);
             propValues = struct2cell(S);
 
             propNamesIgnore = false(size(propNames));
             for i = 1:numel(propValues)
-                if obj.isEmptyPropertyValue(propValues{i})
+                isGivenEmptyText = ismember(propNames{i}, emptyTextPropertyNames) ...
+                    && isequal(propValues{i}, "");
+                if obj.isEmptyPropertyValue(propValues{i}) && ~isGivenEmptyText
                     propNamesIgnore(i) = true;
                 end
             end
