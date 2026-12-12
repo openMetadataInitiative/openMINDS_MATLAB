@@ -21,6 +21,14 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         ExcludeSuperclass (1,:) cell = {} % Cell array with names of superclasses to exclude (Todo)
     end
     
+    properties (SetAccess = protected, Hidden)
+        % SchemaViolations - Values that fromStruct kept although they
+        % break a rule of the schema. It describes the values as they
+        % were read, and assigning a property later does not change it.
+        % See fromStruct for the fields.
+        SchemaViolations struct = struct("Property", {}, "Identifier", {}, "Message", {})
+    end
+
     properties (Access = private)
         % Cache names of properties that should be included in struct
         PropertyNames_ cell
@@ -67,12 +75,47 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
             end
         end
 
-        function obj = fromStruct(obj, S)
-        %Create instance/list of instances from a struct array
+        function obj = fromStruct(obj, S, options)
+        %fromStruct Populate instance/list of instances from a struct array
+        %
+        %   obj = fromStruct(obj, S) assigns the fields of each element of S
+        %   that name a property of obj. A value the property's validators
+        %   reject raises an error.
+        %
+        %   obj = fromStruct(obj, S, KeepInvalidValues=true) keeps a value
+        %   that breaks a rule of the schema, so that data that breaks the
+        %   rule can be read. This applies to the rules whose validators
+        %   report through
+        %   openminds.internal.validator.ValidationContext.reportViolation:
+        %   minItems (mustBeMinLength), maxItems (mustBeMaxLength) and
+        %   uniqueItems (mustBeListOfUniqueItems). Each such value is
+        %   recorded in the hidden property SchemaViolations, a struct
+        %   array with one element per violation and the string fields:
+        %       Property   - name of the property
+        %       Identifier - identifier of the error the validator raises
+        %                    without the option
+        %       Message    - message of that error
+        %   Each node read with the option gets a new SchemaViolations;
+        %   without it, SchemaViolations is left as it is. Embedded nodes
+        %   built by the same call are read the same way and record their
+        %   own violations. All other validation is unchanged. Assigning a
+        %   property later validates as usual and leaves SchemaViolations
+        %   as it is, so the record describes the values as they were read.
 
             arguments
                 obj (1,:) openminds.internal.mixin.StructAdapter
                 S (1,:) {mustBeSameLengthAs(S, obj)}
+                options.KeepInvalidValues (1,1) logical = false
+            end
+
+            import openminds.internal.validator.ValidationContext
+
+            % Embedded nodes are built by their constructors, which take
+            % no options, so they read the reading scope instead. The
+            % scope ends when endReading is cleared on exit, error or not.
+            keepInvalidValues = options.KeepInvalidValues || ValidationContext.isReading();
+            if keepInvalidValues
+                endReading = ValidationContext.startReading(); %#ok<NASGU>
             end
 
             numInstances = numel(S);
@@ -132,8 +175,13 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                     end
                 end
 
-                set(obj(i), propertyNames', propertyValues');
-                
+                if keepInvalidValues
+                    obj(i).SchemaViolations = setRecordingSchemaViolations( ...
+                        obj(i), propertyNames, propertyValues);
+                else
+                    set(obj(i), propertyNames', propertyValues');
+                end
+
                 identifier = []; % Todo: Should be handled by serializer
                 if isfield(S, 'at_id') % Not present for embedded values
                     identifier = S(i).at_id;
@@ -292,6 +340,29 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
         %getOwnPropertyNames Get list of property names for this superclass
             mc = meta.class.fromName('openminds.internal.mixin.StructAdapter');
             propertyNames = {mc.PropertyList.Name};
+        end
+    end
+end
+
+function violations = setRecordingSchemaViolations(obj, propertyNames, propertyValues)
+%setRecordingSchemaViolations Set properties one by one, keeping values that break a schema rule
+%   Each assignment runs inside its own frame, so a violation is recorded
+%   for the property whose validator reported it.
+
+    import openminds.internal.validator.ValidationContext
+
+    violations = struct("Property", {}, "Identifier", {}, "Message", {});
+    for iProp = 1:numel(propertyNames)
+        closeFrame = ValidationContext.openFrame();
+        set(obj, propertyNames{iProp}, propertyValues{iProp});
+        records = ValidationContext.frameRecords();
+        delete(closeFrame)
+
+        for iRecord = 1:numel(records)
+            violations(end+1) = struct( ...
+                "Property", string(propertyNames{iProp}), ...
+                "Identifier", records(iRecord).Identifier, ...
+                "Message", records(iRecord).Message); %#ok<AGROW>
         end
     end
 end
