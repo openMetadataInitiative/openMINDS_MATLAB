@@ -102,8 +102,8 @@ classdef LearningResource < openminds.Node
             {mustBeScalarOrEmpty(copyright)}
 
         % Enter the date on which this creative work was created, formatted as '2023-02-07'.
-        creationDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(creationDate), mustBeValidDate(creationDate)}
+        creationDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(creationDate), mustBeValidDate(creationDate)} = datetime.empty(1,0)
 
         % Add the globally unique and persistent digital identifier of this creative work.
         digitalIdentifier (1,:) openminds.core.digitalidentifier.DOI ...
@@ -125,8 +125,8 @@ classdef LearningResource < openminds.Node
         learningOutcome (1,1) string
 
         % Enter the date on which this creative work was last modified, formatted as '2023-02-07'.
-        modificationDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(modificationDate), mustBeValidDate(modificationDate)}
+        modificationDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(modificationDate), mustBeValidDate(modificationDate)} = datetime.empty(1,0)
 
         % Enter the name (or title) of this creative work.
         name (1,1) string
@@ -139,8 +139,8 @@ classdef LearningResource < openminds.Node
         prerequisite (1,1) string
 
         % Enter the date on which this creative work was published, formatted as '2023-02-07'.
-        publicationDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(publicationDate), mustBeValidDate(publicationDate)}
+        publicationDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(publicationDate), mustBeValidDate(publicationDate)} = datetime.empty(1,0)
 
         % Enter the time that is required to complete this learning resource.
         requiredTime (1,:) openminds.internal.mixedtype.learningresource.RequiredTime ...
@@ -197,6 +197,18 @@ classdef LearningResource < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.creationDate(obj, value)
+            obj.creationDate = openminds.internal.utility.convertToDatetime(value, "creationDate");
+        end
+
+        function set.modificationDate(obj, value)
+            obj.modificationDate = openminds.internal.utility.convertToDatetime(value, "modificationDate");
+        end
+
+        function set.publicationDate(obj, value)
+            obj.publicationDate = openminds.internal.utility.convertToDatetime(value, "publicationDate");
         end
     end
 

@@ -79,8 +79,8 @@ classdef BrainAtlasVersion < openminds.Node
         ontologyIdentifier (1,1) string
 
         % Enter the date of first publication of this brain atlas version.
-        releaseDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
+        releaseDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Enter a descriptive short name for this brain atlas version.
         shortName (1,1) string
@@ -122,6 +122,10 @@ classdef BrainAtlasVersion < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.releaseDate(obj, value)
+            obj.releaseDate = openminds.internal.utility.convertToDatetime(value, "releaseDate");
         end
     end
 

@@ -68,8 +68,8 @@ classdef DataAnalysis < openminds.Node
         description (1,1) string
 
         % Enter the date and/or time on when this activity ended, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
-        endTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(endTime), mustBeValidTime(endTime)}
+        endTime (1,:)  ...
+            {mustBeScalarDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
 
         % Add the computational environment in which this computation was executed.
         environment (1,:) openminds.internal.mixedtype.dataanalysis.Environment ...
@@ -103,8 +103,8 @@ classdef DataAnalysis < openminds.Node
             {mustBeMinLength(resourceUsage, 1), mustBeListOfUniqueItems(resourceUsage)}
 
         % Enter the date and/or time on when this activity started, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
-        startTime (1,:) datetime ...
-            {mustBeScalarOrEmpty(startTime), mustBeValidTime(startTime)}
+        startTime (1,:)  ...
+            {mustBeScalarDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
 
         % Add the agent that started this computation.
         startedBy (1,:) openminds.internal.mixedtype.dataanalysis.StartedBy ...
@@ -168,6 +168,14 @@ classdef DataAnalysis < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endTime(obj, value)
+            obj.endTime = openminds.internal.utility.convertToDatetime(value, "endTime");
+        end
+
+        function set.startTime(obj, value)
+            obj.startTime = openminds.internal.utility.convertToDatetime(value, "startTime");
         end
     end
 

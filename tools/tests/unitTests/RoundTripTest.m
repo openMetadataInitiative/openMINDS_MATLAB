@@ -93,6 +93,19 @@ classdef RoundTripTest < matlab.unittest.TestCase
                 sprintf(['Round trip changed the serialized document for "%s". ', ...
                 'A property was dropped or altered by save or load.'], MetadataType));
         end
+
+        function testSynthesizedInstanceHasDateValue(testCase)
+        % A date property is declared without a class, and a property the
+        % synthesizer leaves empty is not written, so it would pass the
+        % round trip without being exercised.
+
+            [instance, report] = ommtest.helper.synthesizeInstance( ...
+                "openminds.core.products.DatasetVersion", LinkDepth=0);
+
+            testCase.verifyClass(instance.releaseDate, "datetime")
+            testCase.verifyNotEmpty(instance.releaseDate)
+            testCase.verifyTrue(ismember("releaseDate", report.Populated))
+        end
     end
 
     methods (Access = private)

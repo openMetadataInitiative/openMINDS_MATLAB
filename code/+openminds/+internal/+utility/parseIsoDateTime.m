@@ -27,30 +27,53 @@ end
 
 function value = parseOne(text)
 
-    % Tried in order; a format with an offset sets the time zone so the
-    % offset is applied rather than ignored.
-    isoFormats = [ ...
-        "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", ...
-        "yyyy-MM-dd'T'HH:mm:ssXXX", ...
-        "yyyy-MM-dd'T'HH:mm:ss.SSSSSS", ...
-        "yyyy-MM-dd'T'HH:mm:ss", ...
-        "yyyy-MM-dd"];
+    isoFormat = chooseIsoFormat(text);
 
-    for isoFormat = isoFormats
-        try
-            if endsWith(isoFormat, "XXX")
-                value = datetime(text, "InputFormat", isoFormat, "TimeZone", "UTC");
-            else
-                value = datetime(text, "InputFormat", isoFormat);
-            end
-        catch
-            value = NaT; % Not this format, try the next
+    try
+        if endsWith(isoFormat, "XXX")
+            % The time zone is set so that the offset is applied rather
+            % than ignored.
+            value = datetime(text, "InputFormat", isoFormat, "TimeZone", "UTC");
+        else
+            value = datetime(text, "InputFormat", isoFormat);
         end
-
-        if ~isnat(value)
-            return
-        end
+    catch
+        value = NaT; % Not ISO 8601 text
     end
 
-    value = datetime(text);
+    if isnat(value)
+        value = datetime(text);
+    end
+end
+
+function isoFormat = chooseIsoFormat(text)
+% chooseIsoFormat - Format to read a text with, from the parts the text has
+%
+%   Only one format is tried, because datetime takes about 14 ms to fail
+%   on text that does not have the format it is given.
+
+    dateFormat = "yyyy-MM-dd";
+    timeFormat = "'T'HH:mm:ss";
+    fractionFormat = ".SSSSSS";
+    offsetFormat = "XXX";
+
+    % A "T" after a digit separates date and time. A word that datetime
+    % reads whatever the format, such as "Today", has no digit before its
+    % "T" and is read with the date format, which sets no time zone.
+    if contains(text, digitsPattern(1) + "T")
+        % A fraction and an offset are looked for after the "T", because
+        % the date has hyphens of its own. datetime reads "Z", "+00:00",
+        % "-05" and a zone name such as "UTC" as an offset.
+        timeText = extractAfter(text, "T");
+
+        isoFormat = dateFormat + timeFormat;
+        if contains(timeText, ".")
+            isoFormat = isoFormat + fractionFormat;
+        end
+        if contains(timeText, lettersPattern | "+" | "-")
+            isoFormat = isoFormat + offsetFormat;
+        end
+    else
+        isoFormat = dateFormat;
+    end
 end
