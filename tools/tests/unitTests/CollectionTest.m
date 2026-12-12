@@ -797,6 +797,53 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyEqual(string(reloadedLink.id), referenceIRI);
         end
 
+        function testControlledTermReferenceSurvivesRoundTrip(testCase)
+            % A reference to a controlled term in another graph is written
+            % as a link with only its identifier. Reading that link back
+            % gives a reference again, not an empty term that the
+            % collection counts as a node.
+            referenceIRI = "https://kg.ebrains.eu/api/instances/00000000-0000-4000-8000-000000000000";
+            state = openminds.core.SubjectGroupState("lookupLabel", "S");
+            state.attribute = openminds.controlledterms.SubjectAttribute( ...
+                "id", referenceIRI, "IsReference", true);
+
+            collection = openminds.Collection(state);
+            collection.save("term-reference.jsonld");
+
+            reloaded = openminds.Collection("term-reference.jsonld");
+            testCase.verifyEqual(length(reloaded), length(collection));
+
+            reloadedState = reloaded.list("SubjectGroupState");
+            testCase.verifyTrue(reloadedState.attribute.isReference());
+            testCase.verifyEqual(string(reloadedState.attribute.id), referenceIRI);
+
+            reloaded.save("term-reference-resaved.jsonld");
+            testCase.verifyEqual( ...
+                testCase.readAttributeLink("term-reference-resaved.jsonld"), ...
+                testCase.readAttributeLink("term-reference.jsonld"));
+        end
+
+        function testLinkToUserDefinedTermIsWiredOnReload(testCase)
+            % A term that is not in the instance library is written as a
+            % node of the document, and the instance that uses it links to
+            % it by its blank node identifier. Reading the document wires
+            % the link to that node instead of adding a second, empty term.
+            state = openminds.core.SubjectGroupState("lookupLabel", "S");
+            state.attribute = openminds.controlledterms.SubjectAttribute("name", "customTerm");
+
+            collection = openminds.Collection(state);
+            collection.save("user-defined-term.jsonld");
+
+            reloaded = openminds.Collection("user-defined-term.jsonld");
+            testCase.verifyEqual(length(reloaded), length(collection));
+
+            reloadedTerm = reloaded.list("SubjectGroupState").attribute;
+            testCase.verifyFalse(reloadedTerm.isReference());
+            testCase.verifyEqual(reloadedTerm.name, "customTerm");
+            testCase.verifyEqual(string(reloadedTerm.id), string(state.attribute.id));
+            testCase.verifyTrue(reloaded.get(reloadedTerm.id) == reloadedTerm);
+        end
+
         function testReferenceIsCreatedExplicitly(testCase)
             % A reference is made by asking for one. An id alone, whatever
             % it looks like, makes a node.
@@ -991,6 +1038,18 @@ classdef CollectionTest < matlab.unittest.TestCase
                 "description", "Test dataset", ...
                 "fullName", "Test dataset", ...
                 "shortName", "test-dataset");
+        end
+
+        function link = readAttributeLink(filePath)
+            % The attribute value written for the one SubjectGroupState in
+            % a collection document.
+            document = jsondecode(fileread(filePath));
+            nodes = document.x_graph;
+            if isstruct(nodes)
+                nodes = num2cell(nodes);
+            end
+            isState = cellfun(@(node) endsWith(node.x_type, "/SubjectGroupState"), nodes);
+            link = nodes{isState}.attribute;
         end
     end
 end
