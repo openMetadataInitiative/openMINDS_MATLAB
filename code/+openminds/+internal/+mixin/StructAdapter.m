@@ -98,10 +98,14 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 [fieldNames, iA] = intersect(cellstr(fieldNames), allowedPropertyNames, 'stable');
 
                 propertyValues = C(iA);
-    
-                % If empty values are not of correct type, setting them
-                % will cause error. Therefore we skip setting empty values
-                keep = cellfun(@(c) ~isempty(c), propertyValues);
+
+                % An empty value (a decoded null) is not set, because an
+                % empty value of another type cannot be assigned to every
+                % property. Empty text ('', a decoded "") is a value, and
+                % is set on a text property.
+                isTextProperty = cellfun(@(name) isstring(obj(i).(name)), fieldNames(:));
+                keep = cellfun(@(c) ~isempty(c), propertyValues(:)) ...
+                    | (cellfun(@ischar, propertyValues(:)) & isTextProperty);
                 propertyNames = fieldNames(keep);
                 propertyValues = propertyValues(keep);
 

@@ -28,7 +28,7 @@ function unitName = getUnitName(unit)
     end
 
     unitName = string(unit);
-    if ismissing(unitName)
+    if isempty(unitName) || ismissing(unitName)
         unitName = "";
     end
 end
