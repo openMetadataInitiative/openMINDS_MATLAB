@@ -13,7 +13,8 @@ classdef StockNumber < openminds.Node
 
     properties
         % Enter the stock number of an item provided by a store or company.
-        identifier (1,1) string
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier)}
 
         % Add the vendor that has the item with this identifier in stock.
         vendor (1,:) openminds.core.actors.Organization ...

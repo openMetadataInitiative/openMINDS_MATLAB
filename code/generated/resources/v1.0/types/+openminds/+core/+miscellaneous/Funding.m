@@ -19,13 +19,16 @@ classdef Funding < openminds.Node
 
     properties
         % Enter the acknowledgement that should be used with this funding.
-        acknowledgement (1,1) string
+        acknowledgement (1,:) string ...
+            {mustBeScalarOrEmpty(acknowledgement)}
 
         % Enter the associated award number of this funding.
-        awardNumber (1,1) string
+        awardNumber (1,:) string ...
+            {mustBeScalarOrEmpty(awardNumber)}
 
         % Enter the award title of this funding.
-        awardTitle (1,1) string
+        awardTitle (1,:) string ...
+            {mustBeScalarOrEmpty(awardTitle)}
 
         % Add the organization that provided this funding.
         funder (1,:) openminds.internal.mixedtype.funding.Funder ...

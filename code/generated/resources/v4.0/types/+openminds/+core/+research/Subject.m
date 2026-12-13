@@ -29,14 +29,16 @@ classdef Subject < openminds.Node
             {mustBeScalarOrEmpty(biologicalSex)}
 
         % Enter the identifier (or label) of this specimen that is used within the corresponding data files to identify this specimen.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add all subject groups of which this subject is a member.
         isPartOf (1,:) openminds.core.research.SubjectGroup ...
             {mustBeMinLength(isPartOf, 1), mustBeListOfUniqueItems(isPartOf)}
 
         % Enter a lookup label for this specimen that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the species or strain (a sub-type of a genetic variant of species) of this specimen.
         species (1,:) openminds.internal.mixedtype.subject.Species ...

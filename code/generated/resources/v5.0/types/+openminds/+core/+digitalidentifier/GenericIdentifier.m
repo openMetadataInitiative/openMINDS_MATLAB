@@ -20,10 +20,12 @@ classdef GenericIdentifier < openminds.Node
             {mustBeScalarOrEmpty(emitter)}
 
         % Enter a persistent, unique identifier emitted by an organization.
-        identifier (1,1) string
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier)}
 
         % Enter the type of identifier, e.g. 'PubMed ID'.
-        type (1,1) string
+        type (1,:) string ...
+            {mustBeScalarOrEmpty(type)}
     end
 
     properties (Access = protected)

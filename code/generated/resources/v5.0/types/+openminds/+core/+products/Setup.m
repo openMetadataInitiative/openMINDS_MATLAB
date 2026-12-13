@@ -25,21 +25,24 @@ classdef Setup < openminds.Node
 
     properties
         % Enter a short text describing this setup.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add all components, including other setups, that are part of this setup. Note that a setup should not be only composed of software.
         hasPart (1,:) openminds.internal.mixedtype.setup.HasPart ...
             {mustBeMinLength(hasPart, 2), mustBeListOfUniqueItems(hasPart)}
 
         % Enter the geographic location of this setup. This may include room number, building, institution and/or city.
-        location (1,1) string
+        location (1,:) string ...
+            {mustBeScalarOrEmpty(location)}
 
         % Add the manufacturer (private or industrial) that constructed this setup.
         manufacturer (1,:) openminds.internal.mixedtype.setup.Manufacturer ...
             {mustBeMinLength(manufacturer, 1), mustBeListOfUniqueItems(manufacturer)}
 
         % Enter a descriptive name for this setup.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all types that describe this setup.
         type (1,:) openminds.controlledterms.SetupType ...

@@ -22,20 +22,24 @@ classdef BrainAtlas < openminds.Node
 
     properties
         % Enter a short description for this brain atlas.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive full name for this brain atlas.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add one or several brain atlas versions that belong to this brain atlas.
         hasVersion (1,:) openminds.sands.BrainAtlasVersion ...
             {mustBeMinLength(hasVersion, 1), mustBeListOfUniqueItems(hasVersion)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this brain atlas.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter a descriptive short name for this brain atlas.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

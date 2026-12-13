@@ -16,7 +16,8 @@ classdef Location < openminds.Node
 
     properties
         % Enter the address of the location, in the format [Street address], City, [Region/State], [Postal code]. The minimum requested information is City.
-        address (1,1) string
+        address (1,:) string ...
+            {mustBeScalarOrEmpty(address)}
 
         % Enter the country in which the location is found.
         country (1,:) openminds.controlledterms.SovereignState ...

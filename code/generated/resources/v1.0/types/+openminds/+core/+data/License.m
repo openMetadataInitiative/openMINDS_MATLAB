@@ -19,13 +19,16 @@ classdef License < openminds.Node
 
     properties
         % Enter the full name of this license.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the legal code of this license.
-        legalCode (1,1) string
+        legalCode (1,:) string ...
+            {mustBeScalarOrEmpty(legalCode)}
 
         % Enter the short name of this license.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter one or several webpages related to this license (e.g. homepage).
         webpage (1,:) string ...

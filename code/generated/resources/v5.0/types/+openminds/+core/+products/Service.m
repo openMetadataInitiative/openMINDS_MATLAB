@@ -41,17 +41,20 @@ classdef Service < openminds.Node
             {mustBeMinLength(contribution, 1), mustBeListOfUniqueItems(contribution)}
 
         % Enter a description (or abstract) of this service.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the publication or file that acts as the documentation of this service.
         documentation (1,:) openminds.internal.mixedtype.service.Documentation ...
             {mustBeScalarOrEmpty(documentation)}
 
         % Enter a descriptive full name (or title) for this service.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the preferred citation text for this service.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add all relevant keywords to this service, either by adding controlled terms or by suggesting new terms.
         keyword (1,:) openminds.internal.mixedtype.service.Keyword ...
@@ -66,7 +69,8 @@ classdef Service < openminds.Node
             {mustBeMinLength(scope, 1), mustBeListOfUniqueItems(scope)}
 
         % Enter a short name (or alias) for this service that could be used as a shortened display title.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter all channels through which a user can receive support for using this service.
         supportChannel (1,:) string ...

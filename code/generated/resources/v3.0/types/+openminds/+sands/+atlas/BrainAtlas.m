@@ -46,7 +46,8 @@ classdef BrainAtlas < openminds.Node & openminds.internal.mixin.HasControlledIns
 
     properties
         % Enter the official abbreviation of this brain atlas.
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Add all parties that contributed to this brain atlas as authors.
         author (1,:) openminds.internal.mixedtype.brainatlas.Author ...
@@ -57,14 +58,16 @@ classdef BrainAtlas < openminds.Node & openminds.internal.mixin.HasControlledIns
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % Enter a description (or abstract) of this research product. Note that this should be a suitable description for all attached research product versions.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this research product. Note that this digital identifier will be used to reference all attached research product versions.
         digitalIdentifier (1,:) openminds.internal.mixedtype.brainatlas.DigitalIdentifier ...
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name (or title) for this research product. Note that this should be a suitable full name for all attached research product versions.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the parcellation terminology of this brain atlas.
         hasTerminology (1,:) openminds.sands.atlas.ParcellationTerminology ...
@@ -75,16 +78,20 @@ classdef BrainAtlas < openminds.Node & openminds.internal.mixin.HasControlledIns
             {mustBeMinLength(hasVersion, 1), mustBeListOfUniqueItems(hasVersion)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Enter the internationalized resource identifier (IRI) to the related ontological term matching this brain atlas.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Enter a short name (or alias) for this research product that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Add the species that was used for the creation of this brain atlas.
         usedSpecies (1,:) openminds.controlledterms.Species ...

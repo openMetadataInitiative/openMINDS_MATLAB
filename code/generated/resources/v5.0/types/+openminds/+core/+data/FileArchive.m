@@ -16,7 +16,8 @@ classdef FileArchive < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this file archive.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Add the content type of this file archive.
         format (1,:) openminds.core.data.ContentType ...

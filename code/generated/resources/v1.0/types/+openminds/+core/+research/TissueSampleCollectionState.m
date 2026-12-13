@@ -22,14 +22,16 @@ classdef TissueSampleCollectionState < openminds.Node
 
     properties
         % Enter additional remarks about the specimen (set) in this state.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the age of the specimen (set) in this state.
         age (1,:) openminds.internal.mixedtype.tissuesamplecollectionstate.Age ...
             {mustBeScalarOrEmpty(age)}
 
         % Enter a lookup label for this specimen (set) state that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the pathology of the specimen (set) in this state.
         pathology (1,:) openminds.internal.mixedtype.tissuesamplecollectionstate.Pathology ...

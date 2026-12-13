@@ -17,7 +17,8 @@ classdef PublicationIssue < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter the issue number of this publication issue.
-        issueNumber (1,1) string
+        issueNumber (1,:) string ...
+            {mustBeScalarOrEmpty(issueNumber)}
     end
 
     properties (Access = protected)

@@ -5,22 +5,28 @@ classdef (Abstract) ControlledTerm < openminds.base.ControlledTerm
 
     properties
         % Enter one sentence for defining this term.
-        definition (1,1) string
+        definition (1,:) string ...
+            {mustBeScalarOrEmpty(definition)}
 
         % Enter a short text describing this term.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the integrated ontology entry in the InterLex project.
-        interlexIdentifier (1,1) string
+        interlexIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(interlexIdentifier)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the wiki page of the corresponding term in the KnowledgeSpace.
-        knowledgeSpaceLink (1,1) string
+        knowledgeSpaceLink (1,:) string ...
+            {mustBeScalarOrEmpty(knowledgeSpaceLink)}
 
         % Controlled term originating from a defined terminology.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the preferred ontological term.
-        preferredOntologyIdentifier (1,1) string
+        preferredOntologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(preferredOntologyIdentifier)}
 
         % Enter one or several synonyms (including abbreviations) for this controlled term.
         synonym (1,:) string ...

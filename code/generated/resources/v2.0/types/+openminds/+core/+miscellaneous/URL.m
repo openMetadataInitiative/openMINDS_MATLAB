@@ -10,7 +10,8 @@ classdef URL < openminds.Node
 
     properties
         % Enter a uniform resource locator (URL).
-        URL (1,1) string
+        URL (1,:) string ...
+            {mustBeScalarOrEmpty(URL)}
     end
 
     properties (Access = protected)

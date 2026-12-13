@@ -58,10 +58,12 @@ classdef Book < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this creative work.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Enter the abstract or a short description of the creative work.
-        abstract (1,1) string
+        abstract (1,:) string ...
+            {mustBeScalarOrEmpty(abstract)}
 
         % Add all parties that contributed to this creative work as authors.
         author (1,:) openminds.internal.mixedtype.book.Author ...
@@ -108,7 +110,8 @@ classdef Book < openminds.Node
             {mustBeScalarOrEmpty(modificationDate), mustBeValidDate(modificationDate)}
 
         % Enter the name (or title) of this creative work.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the date on which this creative work was published, formatted as '2023-02-07'.
         publicationDate (1,:) datetime ...
@@ -119,7 +122,8 @@ classdef Book < openminds.Node
             {mustBeScalarOrEmpty(publisher)}
 
         % Enter the version identifier of this creative work.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
     end
 
     properties (Access = protected)

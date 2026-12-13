@@ -19,7 +19,8 @@ classdef LivePaperResourceItem < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this live paper resource item.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Add the web service or organization that hosts this live paper resource item.
         hostedBy (1,:) openminds.internal.mixedtype.livepaperresourceitem.HostedBy ...
@@ -30,7 +31,8 @@ classdef LivePaperResourceItem < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter a descriptive name for this live paper resource item.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
     end
 
     properties (Access = protected)

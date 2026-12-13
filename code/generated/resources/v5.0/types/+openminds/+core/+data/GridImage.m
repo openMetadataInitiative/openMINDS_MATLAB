@@ -28,7 +28,8 @@ classdef GridImage < openminds.Node
 
     properties
         % Enter any additional remarks concerning this grid image.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the coordinate space in which this grid image exists.
         coordinateFramework (1,:) openminds.internal.mixedtype.gridimage.CoordinateFramework ...
@@ -43,7 +44,8 @@ classdef GridImage < openminds.Node
             {mustBeMinLength(dimension, 2), mustBeMaxLength(dimension, 2)}
 
         % Enter a descriptive name of this grid image preferably matching the filename.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the used device for obtaining this grid image.
         obtainedWith (1,:) openminds.internal.mixedtype.gridimage.ObtainedWith ...

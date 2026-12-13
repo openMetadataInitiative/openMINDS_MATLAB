@@ -13,7 +13,8 @@ classdef NumericalParameter < openminds.Node
 
     properties
         % Enter a descriptive name for this numerical parameter.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add at least one quantitative value for this parameter.
         value (1,:) openminds.internal.mixedtype.numericalparameter.Value ...

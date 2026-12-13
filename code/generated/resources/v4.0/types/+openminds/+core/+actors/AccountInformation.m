@@ -17,7 +17,8 @@ classdef AccountInformation < openminds.Node
             {mustBeScalarOrEmpty(service)}
 
         % Enter the user name for this account.
-        userName (1,1) string
+        userName (1,:) string ...
+            {mustBeScalarOrEmpty(userName)}
     end
 
     properties (Access = protected)

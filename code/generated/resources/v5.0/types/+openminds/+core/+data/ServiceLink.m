@@ -26,10 +26,12 @@ classdef ServiceLink < openminds.Node
             {mustBeScalarOrEmpty(dataLocation)}
 
         % Enter a display label for this service link.
-        displayLabel (1,1) string
+        displayLabel (1,:) string ...
+            {mustBeScalarOrEmpty(displayLabel)}
 
         % Enter the internationalized resource identifier (IRI) to the linked data in the specified service.
-        openDataIn (1,1) string
+        openDataIn (1,:) string ...
+            {mustBeScalarOrEmpty(openDataIn)}
 
         % Add an image file to this service link that acts as a preview of its content or could function as an icon.
         previewImage (1,:) openminds.core.data.File ...

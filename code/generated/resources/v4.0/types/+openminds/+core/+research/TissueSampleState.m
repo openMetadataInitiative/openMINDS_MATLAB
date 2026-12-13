@@ -34,7 +34,8 @@ classdef TissueSampleState < openminds.Node
 
     properties
         % Enter any additional remarks concerning the specimen (set) in this state.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter the age of the specimen (set) in this state.
         age (1,:) openminds.internal.mixedtype.tissuesamplestate.Age ...
@@ -49,10 +50,12 @@ classdef TissueSampleState < openminds.Node
             {mustBeMinLength(descendedFrom, 1), mustBeListOfUniqueItems(descendedFrom)}
 
         % Enter the identifier (or label) of this specimen (set) state that is used within the corresponding data files to identify this specimen (set) state.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a lookup label for this specimen (set) state that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add all (human) diseases and/or conditions that the specimen (set) in this state has and/or is a model for.
         pathology (1,:) openminds.internal.mixedtype.tissuesamplestate.Pathology ...

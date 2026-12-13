@@ -34,7 +34,8 @@ classdef CustomCoordinateFramework < openminds.Node
             {mustBeMinLength(defaultImage, 1), mustBeListOfUniqueItems(defaultImage)}
 
         % Enter a descriptive name for this custom coordinate framework.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the native unit that is used for this custom coordinate framework.
         nativeUnit (1,:) openminds.controlledterms.UnitOfMeasurement ...

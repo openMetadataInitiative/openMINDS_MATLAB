@@ -22,14 +22,16 @@ classdef ChemicalMixture < openminds.Node
 
     properties
         % Enter any additional remarks concerning this chemical mixture.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter all components, including other mixtures, that are part of this chemical mixture.
         hasPart (1,:) openminds.chemicals.AmountOfChemical ...
             {mustBeMinLength(hasPart, 2), mustBeListOfUniqueItems(hasPart)}
 
         % Enter the name of this chemical mixture.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the source of this chemical mixture.
         productSource (1,:) openminds.chemicals.ProductSource ...

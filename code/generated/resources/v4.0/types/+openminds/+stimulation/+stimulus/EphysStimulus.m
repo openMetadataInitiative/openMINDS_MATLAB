@@ -35,7 +35,8 @@ classdef EphysStimulus < openminds.Node
             {mustBeScalarOrEmpty(deliveredBy)}
 
         % Enter a short text describing this stimulus.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the total epoch length of this stimulus.
         epoch (1,:) openminds.core.miscellaneous.QuantitativeValue ...
@@ -46,10 +47,12 @@ classdef EphysStimulus < openminds.Node
             {mustBeScalarOrEmpty(generatedBy)}
 
         % Enter the identifier (or label) of this stimulus that is used within the corresponding data files to identify this stimulus.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a lookup label for this stimulus that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the specification information for this stimulus.
         specification (1,:) openminds.internal.mixedtype.ephysstimulus.Specification ...

@@ -34,10 +34,12 @@ classdef File < openminds.Node
 
     properties
         % Enter the internationalized resource identifier of this single file.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Enter a short content description for this file instance.
-        content (1,1) string
+        content (1,:) string ...
+            {mustBeScalarOrEmpty(content)}
 
         % Add the over all repository to which this single file belongs.
         fileRepository (1,:) openminds.core.data.FileRepository ...
@@ -56,7 +58,8 @@ classdef File < openminds.Node
             {mustBeMinLength(isPartOf, 1), mustBeListOfUniqueItems(isPartOf)}
 
         % Enter the name of this single file.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add a special usage role for this single file.
         specialUsageRole (1,:) openminds.controlledterms.FileUsageRole ...

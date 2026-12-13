@@ -55,31 +55,36 @@ classdef AtlasAnnotation < openminds.Node
             {mustBeScalarOrEmpty(criteriaQualityType)}
 
         % Enter the preferred display color (HEX) for this atlas annotation.
-        displayColor (1,1) string ...
-            {mustMatchPattern(displayColor, '^#[0-9A-Fa-f]{6}$')}
+        displayColor (1,:) string ...
+            {mustBeScalarOrEmpty(displayColor), mustMatchPattern(displayColor, '^#[0-9A-Fa-f]{6}$')}
 
         % Add one or several (source) files that inspired the definition of this atlas annotation.
         inspiredBy (1,:) openminds.core.data.File ...
             {mustBeMinLength(inspiredBy, 1), mustBeListOfUniqueItems(inspiredBy)}
 
         % Enter the identifier used for this annotation within the file it is stored in.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add one or both sides of the body, bilateral organ or bilateral organ part that this atlas annotation is defined in.
         laterality (1,:) openminds.controlledterms.Laterality ...
             {mustBeMinLength(laterality, 1), mustBeMaxLength(laterality, 2), mustBeListOfUniqueItems(laterality)}
 
         % Enter a lookup label for this atlas annotation that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter a descriptive name for this atlas annotation.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the version identifier of this atlas annotation.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description of the novelties/peculiarities of this atlas annotation.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
 
         % Add the (source) image file in which this atlas annotation is visualized in.
         visualizedIn (1,:) openminds.core.data.File ...

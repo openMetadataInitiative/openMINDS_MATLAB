@@ -19,7 +19,8 @@ classdef AnatomicalTargetPosition < openminds.Node
 
     properties
         % Enter any additional remarks concerning this anatomical target position.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add all anatomical entities that describe the target position(s).
         anatomicalTarget (1,:) openminds.internal.mixedtype.anatomicaltargetposition.AnatomicalTarget ...

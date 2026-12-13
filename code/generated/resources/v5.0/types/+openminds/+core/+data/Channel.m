@@ -13,7 +13,8 @@ classdef Channel < openminds.Node
 
     properties
         % Enter the identifier (or label) used within the corresponding data files to uniquely identify this channel.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add the unit of measurement for this channel.
         unit (1,:) openminds.controlledterms.UnitOfMeasurement ...

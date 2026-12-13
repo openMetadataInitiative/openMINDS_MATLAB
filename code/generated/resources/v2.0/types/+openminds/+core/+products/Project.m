@@ -29,10 +29,12 @@ classdef Project < openminds.Node
             {mustBeMinLength(coordinator, 1), mustBeListOfUniqueItems(coordinator)}
 
         % Enter a description of this project.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive full name (title) for this project.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all research products or research product versions that are part of this project.
         hasResearchProducts (1,:) openminds.internal.mixedtype.project.HasResearchProducts ...
@@ -43,7 +45,8 @@ classdef Project < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter a short name (alias) for this project.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)
