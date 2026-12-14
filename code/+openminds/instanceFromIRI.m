@@ -11,6 +11,10 @@ function instance = instanceFromIRI(IRI)
 % Output Arguments:
 %   instance - A metadata instance corresponding to the given IRI.
 %
+%   Raises openMINDS:ParseInstanceIRI:UnresolvedType when the IRI names no
+%   type, and openMINDS:HasControlledInstance:UnknownInstanceName when the
+%   instance library has no instance of that name.
+%
 % Example:
 %
 %  IRI = "https://openminds.ebrains.eu/instances/biologicalSex/male";
@@ -37,7 +41,21 @@ function instance = instanceFromIRI(IRI)
     [typeEnum, instanceName] = openminds.utility.parseInstanceIRI(IRI);
 
     if contains(typeEnum.ClassName, "controlledterms")
+        % The constructor of a controlled term gives a term with a
+        % blank-node identifier, and a warning, for a name the library
+        % lacks, because a user may define a term of their own. Here the
+        % IRI names a library instance, so a name the library lacks is an
+        % error, as it is for the other types.
+        warningState = warning("off", "openMINDS:ControlledTerm:UnknownInstanceName");
+        restoreWarning = onCleanup(@() warning(warningState));
         instance = feval(typeEnum.ClassName, IRI);
+        clear restoreWarning
+
+        if startsWith(instance.id, "_:")
+            error("openMINDS:HasControlledInstance:UnknownInstanceName", ...
+                "Could not find data for instance of type ""%s"" with name ""%s""", ...
+                string(typeEnum), instanceName)
+        end
     else
         fcnStr = sprintf('%s.fromName', typeEnum.ClassName);
         instance = feval(fcnStr, instanceName);

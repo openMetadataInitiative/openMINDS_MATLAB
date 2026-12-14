@@ -14,8 +14,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %   is resolved from the local instance library instead. A stub naming an
 %   openMINDS instance IRI whose type segment names no type, or whose name
 %   the library lacks, is left as it is and recorded in UnresolvedLinks.
-%   A link to a controlled term is resolved when its node is built, so it
-%   does not reach this visitor as a stub.
+%   A link to a controlled term that the library holds is resolved when
+%   its node is built. A link to one the library lacks reaches this
+%   visitor as a stub, and is wired to the document node with its
+%   identifier or recorded in UnresolvedLinks.
 %
 %   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
 %   the type of each instance a link names with the types its property
@@ -212,8 +214,8 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         %
         %   The reason names the target by the identifier of the stub,
         %   which is the identifier the link has in the document. An
-        %   instance looked up for a term the instance library does not
-        %   hold has a generated identifier.
+        %   instance taken from the library for an IRI of another schema
+        %   version has the library's identifier instead.
 
             reason = sprintf("the property ""%s"" of %s links to ""%s"", an " + ...
                 "instance of %s. The property accepts: %s", ...
