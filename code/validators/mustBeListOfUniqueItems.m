@@ -10,6 +10,11 @@ function mustBeListOfUniqueItems(value)
 %
 % Note: If input is a list of typed metadata instances, equality is
 % determined by comparing the identifiers of the instances.
+%
+% A list that repeats an item is reported through
+% openminds.internal.validator.ValidationContext.reportViolation, which
+% raises the error, or records it on the node while
+% StructAdapter.fromStruct reads the node with KeepInvalidValues set.
 
     if isempty(value); return; end
 
@@ -17,7 +22,10 @@ function mustBeListOfUniqueItems(value)
         value = arrayfun(@(v) v.Instance, value, 'uni', 0);
         instanceTypes = cellfun(@(v) class(v), value, 'UniformOutput', 0);
         uniqueInstanceTypes = unique(instanceTypes);
-        
+
+        % All types are checked before reporting, so that a list which
+        % repeats instances of several types is reported once.
+        isUnique = true;
         for instanceType = uniqueInstanceTypes
             isOfThisType = strcmp(instanceTypes, instanceType);
             valuesOfThisType = [value{isOfThisType}];
@@ -25,14 +33,21 @@ function mustBeListOfUniqueItems(value)
             if isstruct(valuesOfThisType) % Instance is a struct with id, i.e unresolved link
                 assertValidMixedTypeReference(valuesOfThisType)
             end
-            assertUniqueInstances(valuesOfThisType)
+            isUnique = isUnique && hasUniqueIdentifiers(valuesOfThisType);
+        end
+        if ~isUnique
+            reportRepeatedInstances()
         end
 
     elseif openminds.utility.isInstance(value)
-        assertUniqueInstances(value)
+        if ~hasUniqueIdentifiers(value)
+            reportRepeatedInstances()
+        end
 
     else % Any other data type
-        assertUniqueValues(value)
+        if ~isequaln(sort(value), unique(value))
+            reportRepeatedValues()
+        end
     end
 end
 
@@ -43,17 +58,21 @@ function assertValidMixedTypeReference(structure)
         'to be a structure with an "id" field.'])
 end
 
-function assertUniqueInstances(instances)
+function tf = hasUniqueIdentifiers(instances)
     % Extract all instance identifiers to a string array. Individual ids
     % can be char or string type.
     instanceIdentifiers = arrayfun(@(i) string(i.id), instances);
-    assert(isequal(instanceIdentifiers, unique(instanceIdentifiers, 'stable')), ...
-        'OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique', ...
-        'Value must be an array of unique instances');
+    tf = isequal(instanceIdentifiers, unique(instanceIdentifiers, 'stable'));
 end
 
-function assertUniqueValues(values)
-    assert(isequaln(sort(values), unique(values)), ...
-        'OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique', ...
-        'Value must be an array of unique elements');
+function reportRepeatedInstances()
+    openminds.internal.validator.ValidationContext.reportViolation( ...
+        "OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique", ...
+        "Value must be an array of unique instances")
+end
+
+function reportRepeatedValues()
+    openminds.internal.validator.ValidationContext.reportViolation( ...
+        "OPENMINDS_MATLAB:PropertyValidator:ValuesMustBeUnique", ...
+        "Value must be an array of unique elements")
 end
