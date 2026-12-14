@@ -104,13 +104,12 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   A link is not looked up when its identifier is an IRI or a
         %   blank node identifier ("_:") and is not an openMINDS instance
         %   IRI. Such a link names a node the library does not have: one
-        %   elsewhere in the same document, or in another graph such as the
-        %   EBRAINS Knowledge Graph. It is read as a reference (IsReference
-        %   true) that keeps the identifier, so the deserializer can wire
-        %   it to that node, a collection does not count it as a node, and
-        %   saving writes the same link. A link with any other identifier,
-        %   an openMINDS instance IRI or a name such as "homoSapiens", is
-        %   looked up in the library.
+        %   elsewhere in the same document, or in another graph. It is read
+        %   as a reference (IsReference true) that keeps the identifier, so
+        %   the deserializer can wire it to that node, a collection does not
+        %   count it as a node, and saving writes the same link. A link with
+        %   any other identifier, an openMINDS instance IRI or a name such
+        %   as "homoSapiens", is looked up in the library.
 
             identifier = openminds.internal.utility.getStructIdentifier(structure);
 
