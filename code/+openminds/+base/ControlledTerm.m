@@ -57,6 +57,13 @@ classdef (Abstract) ControlledTerm < openminds.Node
                     end
                     for i = 1:numel(instanceSpec)
                         obj(i).initializeFromStructure(instanceSpec(i));
+
+                        % A structure whose identifier is empty or null
+                        % names no node, so the term gets its own
+                        % identifier, as a term built from values does.
+                        if isempty(char(obj(i).id))
+                            obj(i).id = obj(i).generateInstanceId();
+                        end
                     end
                 else
                     error('openMINDS:ControlledTerm:InvalidInput', ...
@@ -140,8 +147,8 @@ classdef (Abstract) ControlledTerm < openminds.Node
             obj.fromStruct(structure);
 
             % fromStruct assigns the identifier from an at_id or x_id
-            % field, but a document written without identifiers has
-            % neither, and the constructor has already generated one.
+            % field. A document written without identifiers has neither,
+            % and the constructor generates one.
             if ~openminds.base.ControlledTerm.isEmptyValue(identifier)
                 obj.assignInstanceId(identifier);
             end

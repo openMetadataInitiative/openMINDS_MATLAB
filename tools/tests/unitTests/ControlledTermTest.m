@@ -1,5 +1,10 @@
 classdef ControlledTermTest < matlab.unittest.TestCase
 
+    properties (TestParameter)
+        % Identifiers a decoded document can give a term that names no node
+        EmptyIdentifier = struct("emptyText", "", "null", [])
+    end
+
     methods (Test)
         function testKnownInstanceCreatesLightweightReference(testCase)
             term = testCase.verifyWarningFree( ...
@@ -208,6 +213,43 @@ classdef ControlledTermTest < matlab.unittest.TestCase
                 "https://openminds.om-i.org/instances/laterality/left")
             testCase.verifyEqual(string(terms(2).id), ...
                 "https://openminds.om-i.org/instances/laterality/right")
+        end
+
+        function testTermFromStructWithEmptyIdentifierGetsAnIdentifier(testCase, EmptyIdentifier)
+            term = openminds.controlledterms.Technique( ...
+                struct('at_id', EmptyIdentifier, 'name', "user-defined"));
+
+            testCase.verifyEqual(term.name, "user-defined")
+            testCase.verifyNotEmpty(char(term.id))
+        end
+
+        function testStructArrayWithEmptyIdentifiersGetsUniqueIdentifiers(testCase)
+        % Each element without an identifier gets its own, and an element
+        % with one keeps it.
+
+            structures = struct('at_id', {"", "_:technique-2", "", ""}, ...
+                'name', {"a", "b", "c", "d"});
+
+            terms = openminds.controlledterms.Technique(structures);
+
+            identifiers = [terms.id];
+            testCase.assertNumElements(identifiers, 4)
+            testCase.verifyEqual(identifiers(2), "_:technique-2")
+            testCase.verifyTrue(all(strlength(identifiers) > 0))
+            testCase.verifyNumElements(unique(identifiers), 4)
+        end
+
+        function testTermsWithoutIdentifiersFitListOfUniqueItems(testCase)
+        % technique holds a list of unique items. Terms written in place
+        % without identifiers are different terms, so the list accepts
+        % them.
+
+            datasetVersion = openminds.core.DatasetVersion();
+            datasetVersion.technique = struct('at_id', {"", ""}, ...
+                'at_type', "https://openminds.om-i.org/types/Technique", ...
+                'name', {"a", "b"});
+
+            testCase.verifyNumElements(datasetVersion.technique, 2)
         end
 
         function testMultiValuedControlledPropertyKeepsEveryEntry(testCase)
