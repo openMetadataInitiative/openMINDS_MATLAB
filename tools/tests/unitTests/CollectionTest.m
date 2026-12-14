@@ -14,6 +14,11 @@ classdef CollectionTest < matlab.unittest.TestCase
         OtherHomoSapiensIRI = struct( ...
             "legacyNamespace", "https://openminds.ebrains.eu/instances/species/homoSapiens", ...
             "otherCase", "https://openminds.om-i.org/instances/species/HomoSapiens")
+        % Identifiers of a user-defined term that the instance library
+        % cannot look up
+        UserTermIdentifier = struct( ...
+            "instanceIriWithUnknownName", "https://openminds.om-i.org/instances/subjectAttribute/customTerm", ...
+            "noScheme", "my-term-1")
     end
 
     methods (TestMethodSetup)
@@ -1015,6 +1020,67 @@ classdef CollectionTest < matlab.unittest.TestCase
 
             testCase.verifyEqual(sort(splitlines(string(secondDocument))), ...
                 sort(splitlines(string(firstDocument))));
+        end
+
+        function testReferenceToTermMissingFromLibrarySurvivesReload(testCase)
+            % A reference to an openMINDS instance IRI whose name the
+            % library lacks, such as a term of a newer library, keeps its
+            % identifier on a save and a load, and is still not a node.
+            testCase.setControlledInstancePreference(true)
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                ["openMINDS:ControlledTerm:UnknownInstanceName", ...
+                "openMINDS:Collection:ControlledInstanceNotFound", ...
+                "openMINDS:Deserializer:UnresolvedLinks"]));
+            missingTermIRI = "https://openminds.om-i.org/instances/subjectAttribute/notInLibrary";
+            state = openminds.core.SubjectGroupState("lookupLabel", "s");
+            state.attribute = openminds.controlledterms.SubjectAttribute( ...
+                "id", missingTermIRI, "IsReference", true);
+            collection = openminds.Collection(state);
+
+            testCase.saveCollection(collection, "missing-term.jsonld");
+            reloaded = openminds.Collection("missing-term.jsonld");
+
+            testCase.verifyEqual(length(reloaded), length(collection))
+            attribute = reloaded.list("SubjectGroupState").attribute;
+            testCase.verifyEqual(attribute.id, missingTermIRI)
+            testCase.verifyTrue(attribute.IsReference)
+        end
+
+        function testLinkToTermMissingFromLibraryKeepsItsIdentifier(testCase)
+            % A link to an openMINDS instance IRI whose name the library
+            % lacks, in a property that allows several types, is kept as
+            % a reference with that IRI, not replaced by an empty term.
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:MixedTypeSet:ControlledInstanceNotFound"));
+            missingTermIRI = "https://openminds.om-i.org/instances/species/notInTheLibrary";
+            subject = openminds.core.Subject();
+            subject.species = struct("at_id", missingTermIRI);
+
+            testCase.verifyClass(subject.species(1), "openminds.internal.MixedTypeReference")
+            testCase.verifyEqual(subject.species(1).id, missingTermIRI)
+        end
+
+        function testLinkToUserDefinedTermIsWiredByItsIdentifier(testCase, UserTermIdentifier)
+            % A term a user defined is a node of the document. A link to it
+            % by an identifier the library cannot look up, an openMINDS
+            % instance IRI with an unknown name or an identifier without a
+            % scheme, is wired to that node on reload.
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:ControlledTerm:UnknownInstanceName"));
+            state = openminds.core.SubjectGroupState("lookupLabel", "s");
+            state.attribute = openminds.controlledterms.SubjectAttribute( ...
+                "name", "customTerm", "id", UserTermIdentifier);
+            collection = openminds.Collection(state);
+
+            testCase.saveCollection(collection, "user-term.jsonld");
+            reloaded = openminds.Collection("user-term.jsonld");
+
+            testCase.verifyEqual(length(reloaded), length(collection))
+            attribute = reloaded.list("SubjectGroupState").attribute;
+            term = reloaded.list("SubjectAttribute");
+            testCase.verifyEqual(attribute.id, UserTermIdentifier)
+            testCase.verifySameHandle(attribute, term)
+            testCase.verifyEqual(term.name, "customTerm")
         end
 
         function testTypedReferenceSurvivesRoundTrip(testCase)

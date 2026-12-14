@@ -121,7 +121,17 @@ classdef (Abstract) ControlledTerm < openminds.Node
             end
 
             if openminds.base.ControlledTerm.isBareReference(structure)
-                obj.deserializeFromName(identifier);
+                isFound = obj.deserializeFromName(identifier);
+
+                % The library has no term of this name. The identifier
+                % still names a node: one in the same document, or a term
+                % of a newer library. It is kept, so the deserializer can
+                % wire a link to that node and saving writes the same
+                % identifier. A link is a reference to the node.
+                if ~isFound && identifier ~= ""
+                    obj.id = identifier;
+                    obj.IsReference = openminds.base.ControlledTerm.isLink(structure);
+                end
                 return
             end
 
@@ -170,7 +180,12 @@ classdef (Abstract) ControlledTerm < openminds.Node
             obj.id = loadedInstance.id;
         end
 
-        function deserializeFromName(obj, instanceName)
+        function isFound = deserializeFromName(obj, instanceName)
+        % deserializeFromName - Populate this term from the library instance of a name or IRI
+        %
+        %   isFound is false when the library has no instance of that name.
+        %   An IRI that is not an openMINDS instance IRI becomes the id of
+        %   the term, and counts as found.
 
             import openminds.internal.getControlledInstance
             import openminds.internal.utility.getTypeName
@@ -183,10 +198,12 @@ classdef (Abstract) ControlledTerm < openminds.Node
                      [~, instanceName] = openminds.utility.parseInstanceIRI(instanceName);
                 else
                     obj.id = instanceName;
+                    isFound = true;
                     return
                 end
             end
 
+            isFound = false;
             if ~any(strcmp(obj.CONTROLLED_INSTANCES, instanceName))
                 % Try to make a valid name
                 instanceName = strrep(instanceName, ' ', '');
@@ -196,6 +213,7 @@ classdef (Abstract) ControlledTerm < openminds.Node
             % Todo: Use a proper deserializer
             isMatchingInstance = strcmpi(obj.CONTROLLED_INSTANCES, instanceName);
             if any(isMatchingInstance)
+                isFound = true;
                 instanceName = obj.CONTROLLED_INSTANCES(find(isMatchingInstance, 1, 'first'));
                 obj.name = instanceName;
 
@@ -282,14 +300,20 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   identifier that is not an openMINDS instance IRI: an instance
         %   IRI, or a bare name, is looked up in the library instead.
 
-            fields = string(fieldnames(structure));
-            isLink = isscalar(fields) && ismember(fields, ["at_id", "x_id"]);
+            isLink = openminds.base.ControlledTerm.isLink(structure);
 
             isNodeIdentifier = startsWith(identifier, "_:") ...
                 || openminds.utility.isIRI(identifier);
 
             tf = isLink && isNodeIdentifier ...
                 && ~openminds.utility.isInstanceIRI(identifier);
+        end
+
+        function tf = isLink(structure)
+        % isLink - True for a structure whose only field is its identifier
+
+            fields = string(fieldnames(structure));
+            tf = isscalar(fields) && ismember(fields, ["at_id", "x_id"]);
         end
 
         function tf = isBareReference(structure)
