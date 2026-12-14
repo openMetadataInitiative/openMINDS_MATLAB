@@ -56,6 +56,14 @@ jobs:
           release: ${{ matrix.MATLABVersion }}
           cache: true
 
+      # MATLAB's user folder on Linux is $HOME/Documents/MATLAB, which the
+      # runner does not have. Without it userpath is empty, and R2026a (but
+      # not R2022a) warns "Unable to locate a personal folder" at startup and
+      # on every call to userpath or savepath. MATLAB reads the folder at
+      # startup, so it must exist before the first MATLAB step.
+      - name: Create the MATLAB user folder
+        run: mkdir -p "$HOME/Documents/MATLAB"
+
       # The interoperability test builds the same collection with the
       # Python reference implementation and compares the two exports. A
       # pull request runs against a pinned release, so it cannot go red
