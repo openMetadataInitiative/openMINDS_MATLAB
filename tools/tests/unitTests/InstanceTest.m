@@ -142,10 +142,8 @@ classdef InstanceTest < matlab.unittest.TestCase
         % reference implementation writes it, is read in UTC to the
         % microsecond.
 
-            testCase.suppressInvalidTimeWarning()
-
-            instance = openminds.computation.ModelValidation( ...
-                "startTime", "2019-06-20T22:31:29.186210+00:00");
+            instance = testCase.verifyWarningFree(@() openminds.computation.ModelValidation( ...
+                "startTime", "2019-06-20T22:31:29.186210+00:00"));
 
             expected = datetime(2019, 6, 20, 22, 31, 29.18621, "TimeZone", "UTC");
             testCase.verifyClass(instance.startTime, "datetime")
@@ -157,7 +155,6 @@ classdef InstanceTest < matlab.unittest.TestCase
         % Text reaches a date-time property by any path and is read by the
         % same rule as parseIsoDateTime.
 
-            testCase.suppressInvalidTimeWarning()
             text = feval(TextClass, DateTimeText);
 
             instance = createWithValue("openminds.computation.ModelValidation", ...
@@ -189,10 +186,12 @@ classdef InstanceTest < matlab.unittest.TestCase
         end
 
         function testDatetimeValueIsKept(testCase)
-            testCase.suppressInvalidTimeWarning()
+        % A date-time property takes a timestamp without a warning.
+
             value = datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "Europe/Oslo");
 
-            instance = openminds.computation.ModelValidation("startTime", value);
+            instance = testCase.verifyWarningFree( ...
+                @() openminds.computation.ModelValidation("startTime", value));
 
             testCase.verifyEqual(instance.startTime, value)
             testCase.verifyEqual(instance.startTime.TimeZone, 'Europe/Oslo')
@@ -244,15 +243,6 @@ classdef InstanceTest < matlab.unittest.TestCase
             testCase.verifyError( ...
                 @() openminds.core.DatasetVersion("releaseDate", 20240305), ...
                 "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue")
-        end
-    end
-
-    methods (Access = private)
-        function suppressInvalidTimeWarning(testCase)
-        % startTime and endTime are declared with mustBeValidTime, which
-        % warns for a value that has a date.
-            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
-                'OPENMINDS_MATLAB:PropertyValidators:InvalidTime'))
         end
     end
 end
