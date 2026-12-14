@@ -6,8 +6,7 @@ function mustBeValidTime(value)
 
     value = openminds.internal.utility.convertToDatetime(value);
 
-    [h, m, s] = hms(value); hmsArray = [h; m; s];
-    isValid = all(value.Year == -1) && all( sum(hmsArray, 1) ~= 0);
+    isValid = all(openminds.internal.utility.isTimeOfDay(value), "all");
 
     if ~isValid
         warning('OPENMINDS_MATLAB:PropertyValidators:InvalidTime', ...
