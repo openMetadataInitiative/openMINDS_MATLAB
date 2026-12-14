@@ -19,11 +19,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %   visitor as a stub, and is wired to the document node with its
 %   identifier or recorded in UnresolvedLinks.
 %
-%   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
-%   the type of each instance a link names with the types its property
-%   accepts before wiring it. A link to an instance of another type is
-%   left as it is and recorded in DisallowedLinks. Without the check,
-%   assigning such an instance raises the error of the property.
+%   The type of each instance a link names is compared with the types
+%   its property accepts before the link is wired. A link to an instance
+%   of another type, in the document or in the library, is left as it is
+%   and recorded in DisallowedLinks.
 %
 %   See also openminds.base.Deserializer
 
@@ -32,22 +31,17 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         % the property does not accept. One entry per document node, with
         % one reason per link. A link held by an embedded instance is
         % listed under the document node the instance is embedded in.
-        % Filled only when CheckLinkTypes is true.
         DisallowedLinks = struct('Identifier', {}, 'Reason', {})
 
         % Links left unwired because they name an openMINDS instance IRI
         % that the instance library cannot resolve. Listed like
-        % DisallowedLinks, whatever the value of CheckLinkTypes.
+        % DisallowedLinks.
         UnresolvedLinks = struct('Identifier', {}, 'Reason', {})
     end
 
     properties (Access = private)
         % Identifier to instance, for everything in the document
         InstancesById containers.Map
-
-        % Whether to compare the type of a link target with the types its
-        % property accepts before wiring it
-        CheckLinkTypes (1,1) logical = false
 
         % Identifiers of the document nodes being visited, innermost last.
         % An embedded instance has a generated identifier that the
@@ -57,13 +51,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
     end
 
     methods
-        function obj = LinkWiringVisitor(instances, options)
+        function obj = LinkWiringVisitor(instances)
             arguments
                 instances cell
-                options.CheckLinkTypes (1,1) logical = false
             end
-
-            obj.CheckLinkTypes = options.CheckLinkTypes;
 
             obj.InstancesById = containers.Map( ...
                 'KeyType', 'char', 'ValueType', 'any');
@@ -145,13 +136,11 @@ classdef LinkWiringVisitor < openminds.base.Visitor
                 return
             end
 
-            if obj.CheckLinkTypes
-                acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
-                if ~isAcceptedBy(target, acceptedClassNames)
-                    obj.recordDisallowedLink(parentNode, propertyName, child, target, acceptedClassNames)
-                    isDisallowed = true;
-                    return
-                end
+            acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
+            if ~isAcceptedBy(target, acceptedClassNames)
+                obj.recordDisallowedLink(parentNode, propertyName, child, target, acceptedClassNames)
+                isDisallowed = true;
+                return
             end
 
             child = target;

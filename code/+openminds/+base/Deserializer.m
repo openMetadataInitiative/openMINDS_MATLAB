@@ -35,10 +35,13 @@ classdef (Abstract) Deserializer < handle
         % type the property does not accept, and a node with a link to an
         % openMINDS instance IRI of a type other than a controlled term
         % that the instance library cannot resolve.
-        % Under "warning", a node with such an @id is read, the next two
-        % raise the error of the type lookup or of the property, and a
-        % link the library cannot resolve is kept as a reference and
-        % reported in the warning openMINDS:Deserializer:UnresolvedLinks.
+        % Under "warning", a node with such an @id is read, a node whose
+        % @type names no type raises the error of the type lookup, a link
+        % to an instance of a type the property does not accept is kept
+        % as a reference and reported in the warning
+        % openMINDS:Deserializer:DisallowedLinks, and a link the library
+        % cannot resolve is kept as a reference and reported in the
+        % warning openMINDS:Deserializer:UnresolvedLinks.
         % Links are checked only once every node has been read, so with
         % "error" a document that has unreadable nodes is reported without
         % its unwired links.
@@ -72,34 +75,35 @@ classdef (Abstract) Deserializer < handle
             end
 
             % A link to a node of a type its property does not accept is
-            % found only here, once the targets of the links are known.
-            % With the "error" policy the visitor leaves such a link
-            % unwired and records it, so it is reported like any other
-            % node that cannot be read rather than as the error the
-            % property raises on assignment.
-            visitor = openminds.internal.serializer.LinkWiringVisitor(instances, ...
-                CheckLinkTypes=(obj.UnreadableNodePolicy == "error"));
+            % found only here, once the targets of the links are known. The
+            % visitor leaves such a link unwired and records it, as it does
+            % a link to an openMINDS instance IRI that the instance library
+            % cannot resolve.
+            visitor = openminds.internal.serializer.LinkWiringVisitor(instances);
             for i = 1:numel(instances)
                 visitor.visit(instances{i});
             end
 
-            % A link to an openMINDS instance IRI that the instance library
-            % cannot resolve is kept as a reference. With the "error"
-            % policy its node is reported as unreadable, with the
-            % disallowed links; with "warning" the links are reported once.
-            unwiredLinks = [visitor.DisallowedLinks, visitor.UnresolvedLinks];
-            if isempty(unwiredLinks)
-                return
-            end
-            % Nodes written without an @id share one label in the report,
-            % so the links are joined by node before they are labelled.
-            unwiredLinks = obj.nameUnidentifiedNodes( ...
-                joinReasonsByNode(unwiredLinks), rawStructs);
-
+            % With the "error" policy the nodes that hold unwired links are
+            % reported as unreadable. With "warning" the links are kept as
+            % references and each kind is reported once. Nodes written
+            % without an @id share one label in the report, so the links
+            % are joined by node before they are labelled.
             if obj.UnreadableNodePolicy == "error"
-                obj.reportUnreadableNodes(unwiredLinks);
+                unwiredLinks = [visitor.DisallowedLinks, visitor.UnresolvedLinks];
+                if ~isempty(unwiredLinks)
+                    obj.reportUnreadableNodes(obj.nameUnidentifiedNodes( ...
+                        joinReasonsByNode(unwiredLinks), rawStructs));
+                end
             else
-                obj.reportUnresolvedLinks(unwiredLinks);
+                if ~isempty(visitor.UnresolvedLinks)
+                    obj.reportUnresolvedLinks(obj.nameUnidentifiedNodes( ...
+                        visitor.UnresolvedLinks, rawStructs));
+                end
+                if ~isempty(visitor.DisallowedLinks)
+                    obj.reportDisallowedLinks(obj.nameUnidentifiedNodes( ...
+                        visitor.DisallowedLinks, rawStructs));
+                end
             end
         end
     end
@@ -319,6 +323,22 @@ classdef (Abstract) Deserializer < handle
                 "%d of the nodes in the data link to openMINDS instances that " + ...
                 "the instance library cannot resolve. The links are kept as " + ...
                 "references:\n%s", numel(unresolved), strjoin(details, newline))
+        end
+
+        function reportDisallowedLinks(~, disallowed)
+        % reportDisallowedLinks - Report links kept as references because they name an instance of another type
+        %
+        %   The nodes were read and the links are written back as they
+        %   were, so this is a warning.
+
+            details = arrayfun( ...
+                @(entry) sprintf("  %s: %s", entry.Identifier, entry.Reason), ...
+                disallowed);
+
+            warning("openMINDS:Deserializer:DisallowedLinks", ...
+                "%d of the nodes in the data link to instances of a type " + ...
+                "the property does not accept. The links are kept as " + ...
+                "references:\n%s", numel(disallowed), strjoin(details, newline))
         end
 
         function reportDroppedProperties(~, dropped)

@@ -851,6 +851,28 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(contains(document, "MixedTypeReference"));
         end
 
+        function testLinkToLibraryInstanceOfDisallowedTypeSurvivesReload(testCase)
+            % A link to a library instance of a type the property does not
+            % accept is read as a reference and written back as it was.
+            speciesIRI = testCase.HomoSapiensIRI;
+            document = ['{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, ', ...
+                '"@graph": [{"@id": "_:atlas-version-1", ', ...
+                '"@type": "https://openminds.om-i.org/types/AnatomicalAtlasVersion", ', ...
+                '"shortName": "x", "usageCondition": {"@id": "', char(speciesIRI), '"}}]}'];
+            filePath = fullfile(pwd, "disallowed-library-link.jsonld");
+            writelines(document, filePath)
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                ["openMINDS:MixedTypeSet:ControlledInstanceNotFound", ...
+                "openMINDS:Deserializer:DisallowedLinks"]));
+
+            collection = openminds.Collection(filePath);
+            savedDocument = testCase.saveCollection(collection, "disallowed-library-link-saved.jsonld");
+
+            testCase.verifyEqual(length(collection), 1)
+            testCase.verifyTrue(contains(savedDocument, speciesIRI))
+            testCase.verifyFalse(contains(savedDocument, """Homo sapiens"""))
+        end
+
         function testTypedControlledReferenceBecomesLibraryInstance(testCase)
             % With controlled instances added to collections, a typed
             % reference to one is replaced by the instance from the
