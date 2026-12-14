@@ -16,9 +16,11 @@ function mismatches = findValueTypeMismatches(node, className)
 %   (an embedded node or a link). A property that is not restricted to one
 %   value holds an array of these.
 %
-%   Embedded nodes are checked with the class of their type, and their
-%   properties are named by path, such as "copyright.year" or
-%   "contribution(2).type".
+%   Properties are named as the schema names them, such as "z-stepSize"
+%   for the property zStepSize. Embedded nodes are checked with the class
+%   of their type, and their properties are named by path, such as
+%   "copyright.year". The path gives the position of the node when the
+%   property holds a list, such as "contribution(2).type".
 %
 %   The check is made on the decoded node because assigning a value to a
 %   property converts it: the number 42 assigned to a string property
@@ -67,7 +69,7 @@ function mismatches = checkNode(node, className, pathPrefix)
         end
 
         propertyName = propertyNames(i);
-        propertyPath = pathPrefix + propertyName;
+        propertyPath = pathPrefix + metaType.getSchemaPropertyName(propertyName);
         itemType = expectedItemType(metaType, propertyName);
         if itemType == ""
             continue
@@ -79,13 +81,18 @@ function mismatches = checkNode(node, className, pathPrefix)
             mismatches(end+1) = sprintf('property "%s" holds %s', propertyPath, mismatch); %#ok<AGROW>
         elseif itemType == "object" && metaType.isPropertyWithEmbeddedType(propertyName)
             embeddedTypes = metaType.listEmbeddedTypesForProperty(propertyName);
-            mismatches = [mismatches, checkEmbeddedNodes(value, embeddedTypes, propertyPath)]; %#ok<AGROW>
+            mismatches = [mismatches, ...
+                checkEmbeddedNodes(value, embeddedTypes, propertyPath, isList)]; %#ok<AGROW>
         end
     end
 end
 
-function mismatches = checkEmbeddedNodes(value, embeddedTypes, propertyPath)
+function mismatches = checkEmbeddedNodes(value, embeddedTypes, propertyPath, isList)
 % Check each embedded node of a property value with the class of its type.
+%
+%   The path of a node carries its position when the property holds a
+%   list. A list of one node decodes to the node itself, so isList is what
+%   the schema allows for the property, not what was decoded.
 
     mismatches = strings(1, 0);
     items = listItems(value);
@@ -96,10 +103,10 @@ function mismatches = checkEmbeddedNodes(value, embeddedTypes, propertyPath)
             continue
         end
 
-        if isscalar(items)
-            itemPath = propertyPath + ".";
-        else
+        if isList
             itemPath = sprintf("%s(%d).", propertyPath, i);
+        else
+            itemPath = propertyPath + ".";
         end
         mismatches = [mismatches, checkNode(items{i}, itemClassName, itemPath)]; %#ok<AGROW>
     end
