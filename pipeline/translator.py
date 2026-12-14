@@ -199,6 +199,10 @@ class MATLABSchemaBuilder(object):
             if _is_datetime_format(property_info):
                 size_attribute = "(1,:)"
 
+            # ...and for text
+            if _is_scalar_text(property_info):
+                size_attribute = "(1,:)"
+
             # ...and for linked/embedded types
             if has_linked_type or has_embedded_type:
                 size_attribute = "(1,:)"
@@ -564,6 +568,9 @@ def _is_datetime_format(property_info):
 def _is_scalar_numeric(property_info):
     return property_info.get("type") in ("integer", "number")
 
+def _is_scalar_text(property_info):
+    return property_info.get("type") == "string" and not _is_datetime_format(property_info)
+
 # # # LOCAL MATLAB SPECIFIC UTILITY FUNCTIONS # # #
 
 def _create_matlab_help_link(schema_class_name):
@@ -718,6 +725,9 @@ def _create_property_validator_functions(name, property_info):
     validation_functions = []
 
     if _is_scalar_numeric(property_info):
+        validation_functions += [f'mustBeScalarOrEmpty({property_name})']
+
+    if _is_scalar_text(property_info):
         validation_functions += [f'mustBeScalarOrEmpty({property_name})']
 
     if _is_datetime_format(property_info):

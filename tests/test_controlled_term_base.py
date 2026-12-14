@@ -156,7 +156,10 @@ class SaveControlledTermBaseClassTest(ControlledTermBaseTestCase):
 
         self.assertIn("classdef (Abstract) ControlledTerm < openminds.base.ControlledTerm", generated)
         for name in shared:
-            self.assertRegex(generated, rf"(?m)^        {name} \(1,1\) string$")
+            self.assertRegex(
+                generated,
+                rf"(?m)^        {name} \(1,:\) string \.\.\.\n\s+\{{mustBeScalarOrEmpty\({name}\)\}}$",
+            )
         self.assertNotIn("extraProperty", generated)
 
     def test_constructor_accepts_any_name_value_pair(self):

@@ -103,8 +103,19 @@ class PropertySizeTest(unittest.TestCase):
             rf"\s+\{{mustBeScalarOrEmpty\({PROPERTY_NAME}\)\}}",
         )
 
-    def test_string_is_a_plain_scalar(self):
-        self.assertEqual(self.sizes_for({"type": "string"}), ("(1,1)", "(1,1)"))
+    def test_string_is_a_scalar_allowing_empty(self):
+        self.assertScalarAllowingEmpty({"type": "string"})
+
+    def test_string_with_a_format_is_a_scalar_allowing_empty(self):
+        self.assertScalarAllowingEmpty({"type": "string", "_formats": ["iri"]})
+
+    def test_string_allowing_empty_is_constrained_to_a_scalar(self):
+        generated = self.generate({"type": "string"})
+        self.assertRegex(
+            generated,
+            rf"(?m)^        {PROPERTY_NAME} \(1,:\) string \.\.\.\n"
+            rf"\s+\{{mustBeScalarOrEmpty\({PROPERTY_NAME}\)\}}",
+        )
 
     def test_array_is_a_list_in_both_places(self):
         self.assertEqual(

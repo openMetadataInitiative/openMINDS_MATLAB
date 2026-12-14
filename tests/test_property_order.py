@@ -84,13 +84,14 @@ class GeneratedPropertyOrderTest(unittest.TestCase):
         )
         generated = builder.translate()
 
-        # The property block declares one property per non-comment line.
+        # The property block declares one property per line; comments and the
+        # validator lines that continue a declaration are skipped.
         block = generated.split("properties")[1]
         return [
             line.split()[0]
             for line in block.splitlines()
-            if line.startswith("        ") and not line.strip().startswith("%")
-            and line.strip()
+            if line.startswith("        ") and line.strip()
+            and not line.strip().startswith(("%", "{"))
         ]
 
     def test_properties_are_alphabetical_not_led_by_the_naming_property(self):
