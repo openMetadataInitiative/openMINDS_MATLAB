@@ -89,8 +89,18 @@ class DatetimePropertyTest(unittest.TestCase):
 
     def test_date_time_or_time_property_is_declared_without_a_format_validator(self):
         # A value may be a date-time or a time, so mustBeValidTime, which
-        # refuses a date, does not apply.
+        # warns on a value that has a date, does not apply.
         generated = self.generate({"type": "string", "_formats": ["date-time", "time"]})
+        self.assertEqual(
+            self.declaration(generated),
+            f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME})}}"
+            f" = datetime.empty(1,0)",
+        )
+
+    def test_date_or_date_time_property_is_declared_without_a_format_validator(self):
+        # A value may be a date-time, so mustBeValidDate, which refuses a
+        # value that has a time, does not apply.
+        generated = self.generate({"type": "string", "_formats": ["date", "date-time"]})
         self.assertEqual(
             self.declaration(generated),
             f"(1,:)  ... {{mustBeScalarDateTimeOrText({PROPERTY_NAME})}}"
