@@ -22,21 +22,24 @@ classdef LivePaperSection < openminds.Node
 
     properties
         % Enter a description of this live paper section.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the live paper version this live paper section is part of.
         isPartOf (1,:) openminds.publications.LivePaperVersion ...
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter the name (or title) of this live paper section.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter an integer that is used to sort this live paper section in ascending order with other live paper sections of the overarching live paper version.
         order (1,:) int64 ...
             {mustBeScalarOrEmpty(order)}
 
         % Add the type of this live paper section (e.g., 'custom', 'generic', 'models', 'morphology', or 'traces').
-        type (1,1) string
+        type (1,:) string ...
+            {mustBeScalarOrEmpty(type)}
     end
 
     properties (Access = protected)

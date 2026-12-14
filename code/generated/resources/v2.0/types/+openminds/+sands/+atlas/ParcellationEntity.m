@@ -46,10 +46,12 @@ classdef ParcellationEntity < openminds.Node
             {mustBeMinLength(isPartOf, 1), mustBeListOfUniqueItems(isPartOf)}
 
         % Enter the name for this parcellation entity.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the ontological term matching this parcellation entity.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Add the related UBERON parcellation term.
         relatedUBERONTerm (1,:) openminds.controlledterms.UBERONParcellation ...
@@ -60,10 +62,12 @@ classdef ParcellationEntity < openminds.Node
             {mustBeMinLength(relationAssessment, 1), mustBeListOfUniqueItems(relationAssessment)}
 
         % Enter the version identifier of this parcellation entity.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description of the novelties/peculiarities of this parcellation entity.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

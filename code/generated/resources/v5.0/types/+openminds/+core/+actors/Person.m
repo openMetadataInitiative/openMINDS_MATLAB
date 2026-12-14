@@ -44,13 +44,16 @@ classdef Person < openminds.Node
             {mustBeMinLength(digitalIdentifier, 1), mustBeListOfUniqueItems(digitalIdentifier)}
 
         % Enter the family name, surname, or equivalent of this person.
-        familyName (1,1) string
+        familyName (1,:) string ...
+            {mustBeScalarOrEmpty(familyName)}
 
         % Enter the given name(s) of this person, or a name chosen in place of the given name. At least one of the names should be spelled out in full; initials may be used for the others.
-        givenName (1,1) string
+        givenName (1,:) string ...
+            {mustBeScalarOrEmpty(givenName)}
 
         % Enter the person’s preferred way to write their name in a professional context. It is recommended to place given before family name separated by space.
-        preferredName (1,1) string
+        preferredName (1,:) string ...
+            {mustBeScalarOrEmpty(preferredName)}
     end
 
     properties (Access = protected)

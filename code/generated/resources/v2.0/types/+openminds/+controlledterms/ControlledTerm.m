@@ -5,16 +5,20 @@ classdef (Abstract) ControlledTerm < openminds.base.ControlledTerm
 
     properties
         % Enter one sentence for defining this term.
-        definition (1,1) string
+        definition (1,:) string ...
+            {mustBeScalarOrEmpty(definition)}
 
         % Enter a short text describing this term.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Controlled term originating from a defined terminology.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the related ontological term.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
     end
 
     methods

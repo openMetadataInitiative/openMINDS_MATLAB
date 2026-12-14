@@ -26,14 +26,16 @@ classdef Environment < openminds.Node
             {mustBeScalarOrEmpty(configuration)}
 
         % Enter a short text describing this computational environment.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the hardware system on which this computational environment runs.
         hardware (1,:) openminds.computation.HardwareSystem ...
             {mustBeScalarOrEmpty(hardware)}
 
         % Enter a descriptive name for this computational environment.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all software versions available in this computational environment.
         software (1,:) openminds.core.products.SoftwareVersion ...

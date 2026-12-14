@@ -10,8 +10,8 @@ classdef ORCID < openminds.Node
 
     properties
         % Enter the identifier for researchers provided by Open Researcher and Contributor ID, Inc. (ORCID, Inc.) as an internationalized resource identifier (IRI) following the defined pattern (i.e., 'https://orcid.org/' + ORCID).
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^https://orcid.org/[0-9]{4}-[0-9]{4}-[0-9]{4}-([0-9]{3}[A-Z]|[0-9]{4})$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^https://orcid.org/[0-9]{4}-[0-9]{4}-[0-9]{4}-([0-9]{3}[A-Z]|[0-9]{4})$')}
     end
 
     properties (Access = protected)

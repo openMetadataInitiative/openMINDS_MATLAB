@@ -17,8 +17,8 @@ classdef Copyright < openminds.Node
             {mustBeMinLength(holder, 1), mustBeListOfUniqueItems(holder)}
 
         % Enter the year during which the copyright was first asserted.
-        year (1,1) string ...
-            {mustMatchPattern(year, '([0-9]{4})')}
+        year (1,:) string ...
+            {mustBeScalarOrEmpty(year), mustMatchPattern(year, '([0-9]{4})')}
     end
 
     properties (Access = protected)

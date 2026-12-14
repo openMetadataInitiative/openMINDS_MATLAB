@@ -26,7 +26,8 @@ classdef Organization < openminds.Node
             {mustBeMinLength(digitalIdentifier, 1), mustBeListOfUniqueItems(digitalIdentifier)}
 
         % Enter the full name of the organization.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add a parent organization to this organization.
         hasParent (1,:) openminds.core.actors.Organization ...
@@ -37,7 +38,8 @@ classdef Organization < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the short name of this organization.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

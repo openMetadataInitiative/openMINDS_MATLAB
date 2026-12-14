@@ -10,8 +10,8 @@ classdef RORID < openminds.Node
 
     properties
         % Enter the resolvable identifier (IRI) of the Research Organization Registry.
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^https://ror.org/0([0-9]|[^ILO]|[a-z]){6}[0-9]{2}$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^https://ror.org/0([0-9]|[^ILO]|[a-z]){6}[0-9]{2}$')}
     end
 
     properties (Access = protected)

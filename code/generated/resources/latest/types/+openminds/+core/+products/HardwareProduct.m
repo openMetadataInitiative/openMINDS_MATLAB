@@ -45,18 +45,20 @@ classdef HardwareProduct < openminds.Node
             {mustBeScalarOrEmpty(copyright)}
 
         % Enter a short text describing this hardware product.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the digital identifier for this hardware product.
         digitalIdentifier (1,:) openminds.internal.mixedtype.hardwareproduct.DigitalIdentifier ...
-            {mustBeScalarOrEmpty(digitalIdentifier)}
+            {mustBeScalarOrEmpty(digitalIdentifier), mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Add all relevant keywords to this hardware product, either by adding controlled terms or by suggesting new terms.
         keyword (1,:) openminds.internal.mixedtype.hardwareproduct.Keyword ...
             {mustBeMinLength(keyword, 1), mustBeListOfUniqueItems(keyword)}
 
         % Enter the model name for this hardware product defined by the manufacturer. In case of versioned models, the version identifier should be included in the name.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add terms that describe what this hardware product does.
         scope (1,:) openminds.internal.mixedtype.hardwareproduct.Scope ...

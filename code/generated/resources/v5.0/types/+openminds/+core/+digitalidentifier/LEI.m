@@ -10,8 +10,8 @@ classdef LEI < openminds.Node
 
     properties
         % Enter the identifier for legal entities provided by a local operating unit delegated by the Global Legal Entity Identifier Foundation ('Legal Entity Identifier'; LEI) as an internationalized resource identifier (IRI) following the defined pattern (i.e., 'https://lei.global/LEI/' + LEI).
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^https://lei.global/LEI/[A-Z0-9]{18}\d{2}$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^https://lei.global/LEI/[A-Z0-9]{18}\d{2}$')}
     end
 
     properties (Access = protected)

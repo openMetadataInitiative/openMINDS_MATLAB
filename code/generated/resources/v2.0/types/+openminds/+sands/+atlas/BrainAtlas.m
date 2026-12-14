@@ -28,14 +28,16 @@ classdef BrainAtlas < openminds.Node
 
     properties
         % Enter a short description for this brain atlas.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this brain atlas.
         digitalIdentifier (1,:) openminds.core.miscellaneous.DOI ...
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name for this brain atlas.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add one or several brain atlas versions that belong to this brain atlas.
         hasVersion (1,:) openminds.sands.atlas.BrainAtlasVersion ...
@@ -46,10 +48,12 @@ classdef BrainAtlas < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this brain atlas. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Enter a descriptive short name for this brain atlas.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

@@ -54,7 +54,8 @@ classdef BrainAtlasVersion < openminds.Node
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name for this brain atlas version.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add the parcellation terminology for this brain atlas version.
         hasTerminology (1,:) openminds.sands.atlas.ParcellationTerminology ...
@@ -65,7 +66,8 @@ classdef BrainAtlasVersion < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this brain atlas version. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add one or several alternative versions to this brain atlas version.
         isAlternativeVersionOf (1,:) openminds.sands.atlas.BrainAtlasVersion ...
@@ -76,20 +78,24 @@ classdef BrainAtlasVersion < openminds.Node
             {mustBeScalarOrEmpty(isNewVersionOf)}
 
         % Enter the identifier (IRI) of the related ontological term matching this brain atlas version.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Enter the date of first publication of this brain atlas version.
         releaseDate (1,:) datetime ...
             {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
 
         % Enter a descriptive short name for this brain atlas version.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter the version identifier of this brain atlas version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description of the novelties/peculiarities of this brain atlas version.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

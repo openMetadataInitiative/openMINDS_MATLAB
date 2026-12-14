@@ -10,8 +10,8 @@ classdef SingleColor < openminds.Node
 
     properties
         % Enter the Hex color code following the define pattern (e.g., #000000 or #C0C0C0).
-        value (1,1) string ...
-            {mustMatchPattern(value, '^#[0-9A-Fa-f]{6}$')}
+        value (1,:) string ...
+            {mustBeScalarOrEmpty(value), mustMatchPattern(value, '^#[0-9A-Fa-f]{6}$')}
     end
 
     properties (Access = protected)

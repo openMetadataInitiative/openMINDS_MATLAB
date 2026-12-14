@@ -19,7 +19,8 @@ classdef ViewerSpecification < openminds.Node
 
     properties
         % Enter any additional remarks concerning this viewer specification.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter the coordinates of the anchor point that a viewer should use. Either state the anchor point of the annotation again or state another coordinate point.
         anchorPoint (1,:) openminds.core.miscellaneous.QuantitativeValue ...

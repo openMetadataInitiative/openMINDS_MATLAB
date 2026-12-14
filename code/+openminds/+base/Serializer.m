@@ -163,9 +163,8 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             if isempty(propertyValue)
                 tf = true;
             elseif isstring(propertyValue) && isscalar(propertyValue)
-                if propertyValue=="" || ismissing(propertyValue)
-                    tf = true;
-                end
+                % "" is a value; only an empty or missing string is unset.
+                tf = ismissing(propertyValue);
             elseif isdatetime(propertyValue) && isnat(propertyValue)
                 tf = true;
             end

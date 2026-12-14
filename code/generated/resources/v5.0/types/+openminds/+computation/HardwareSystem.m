@@ -16,13 +16,16 @@ classdef HardwareSystem < openminds.Node
 
     properties
         % Enter a short text describing this hardware system.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive name for this hardware system.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the version identifier of this hardware system.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
     end
 
     properties (Access = protected)

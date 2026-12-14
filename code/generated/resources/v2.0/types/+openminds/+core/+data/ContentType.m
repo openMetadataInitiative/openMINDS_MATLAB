@@ -25,20 +25,24 @@ classdef ContentType < openminds.Node
 
     properties
         % Enter a description of the content type specification. May be left blank if a public specification can be linked in 'specification'.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter one or several file extensions associated with this content type.
         fileExtension (1,:) string ...
             {mustBeMinLength(fileExtension, 1), mustBeListOfUniqueItems(fileExtension)}
 
         % Enter the name (iana-inspired convention) of this content type.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the iternationalized resource identifier (IRI) of the official registered media type (e.g. on IANA.org) matching this content type.
-        relatedMediaType (1,1) string
+        relatedMediaType (1,:) string ...
+            {mustBeScalarOrEmpty(relatedMediaType)}
 
         % Enter the iternationalized resource identifier (IRI) of the official specification of this content type. Leave blank and use 'description' to provide some specification if an official specification is not available.
-        specification (1,1) string
+        specification (1,:) string ...
+            {mustBeScalarOrEmpty(specification)}
 
         % Enter one or several synonyms of this content type.
         synonym (1,:) string ...

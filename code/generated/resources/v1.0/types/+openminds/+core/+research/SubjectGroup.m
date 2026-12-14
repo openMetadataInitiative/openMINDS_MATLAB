@@ -34,17 +34,20 @@ classdef SubjectGroup < openminds.Node
 
     properties
         % Enter additional remarks about the specimen set.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the biological sex of all specimen in this set.
         biologicalSex (1,:) openminds.controlledterms.BiologicalSex ...
             {mustBeMinLength(biologicalSex, 1), mustBeListOfUniqueItems(biologicalSex)}
 
         % Enter the identifier of this specimen set that is used within the corresponding data.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a lookup label for this specimen set that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the phenotype of all specimen in this set.
         phenotype (1,:) openminds.controlledterms.Phenotype ...

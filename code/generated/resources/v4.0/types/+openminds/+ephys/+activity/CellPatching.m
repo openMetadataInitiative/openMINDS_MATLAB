@@ -66,7 +66,8 @@ classdef CellPatching < openminds.Node
             {mustBeMinLength(customPropertySet, 1), mustBeListOfUniqueItems(customPropertySet)}
 
         % Enter a description of this activity.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add all patch pipettes placed during this activity.
         device (1,:) openminds.internal.mixedtype.cellpatching.Device ...
@@ -85,7 +86,8 @@ classdef CellPatching < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter a lookup label for this activity that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add all states of the specimen(s) that the device was placed in or on as a result of this activity.
         output (1,:) openminds.internal.mixedtype.cellpatching.Output ...

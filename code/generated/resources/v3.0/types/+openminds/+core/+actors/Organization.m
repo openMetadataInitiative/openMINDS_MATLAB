@@ -33,17 +33,20 @@ classdef Organization < openminds.Node
             {mustBeMinLength(digitalIdentifier, 1), mustBeListOfUniqueItems(digitalIdentifier)}
 
         % Enter the full name of this organization.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all parent organizations of this organization.
         hasParent (1,:) openminds.core.actors.Organization ...
             {mustBeMinLength(hasParent, 1), mustBeListOfUniqueItems(hasParent)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this organization.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter a short name (or alias) for this organization that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

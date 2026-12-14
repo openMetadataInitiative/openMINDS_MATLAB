@@ -22,10 +22,12 @@ classdef ChemicalSubstance < openminds.Node
 
     properties
         % Enter any additional remarks concerning this chemical substance.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter a lookup label for this chemical substance that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the molecular entity that makes up this chemical substance.
         molecularEntity (1,:) openminds.controlledterms.MolecularEntity ...

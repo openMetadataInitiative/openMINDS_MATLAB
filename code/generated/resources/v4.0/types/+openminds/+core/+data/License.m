@@ -19,13 +19,16 @@ classdef License < openminds.Node & openminds.internal.mixin.HasControlledInstan
 
     properties
         % Enter the full name of this license.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the internationalized resource identifier (IRI) to the legal code of this license.
-        legalCode (1,1) string
+        legalCode (1,:) string ...
+            {mustBeScalarOrEmpty(legalCode)}
 
         % Enter a short name (or alias) for this license that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter the internationalized resource identifiers (IRIs) to webpages related to this license (e.g., a homepage).
         webpage (1,:) string ...

@@ -11,11 +11,12 @@ classdef JsonLdDeserializer < openminds.base.Deserializer
 %   instances = deserializer.deserialize(jsonText);
 %
 %   deserializer = openminds.internal.serializer.JsonLdDeserializer( ...
-%       "UnreadableNodePolicy", "error");
-%   raises an error for a document with a node that cannot be read,
-%   instead of a warning. A node is then also unreadable when a property
-%   holds a value of a JSON type the schema does not allow, such as a
-%   number for a string property.
+%       UnreadableNodePolicy="error");
+%   reads strictly: a node that cannot be read raises
+%   openMINDS:Deserializer:UnreadableNodes instead of being left out with
+%   a warning. A node is then also unreadable when it lacks a property
+%   its schema requires, or when a property holds a value of a JSON type
+%   the schema does not allow, such as a number for a string property.
 %
 %   See also openminds.internal.serializer.JsonLdSerializer
 

@@ -34,7 +34,8 @@ classdef GridImageSequence < openminds.Node
 
     properties
         % Enter any additional remarks concerning this grid image sequence.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the coordinate space in which this grid image sequence exists.
         coordinateFramework (1,:) openminds.internal.mixedtype.gridimagesequence.CoordinateFramework ...
@@ -49,7 +50,8 @@ classdef GridImageSequence < openminds.Node
             {mustBeMinLength(dimension, 2), mustBeMaxLength(dimension, 2)}
 
         % Enter a descriptive name of this grid image sequence preferably matching the filename.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the total number of grid images in this sequence (at least two).
         numberOfImages (1,:) int64 ...

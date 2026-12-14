@@ -13,7 +13,8 @@ classdef ResearchProductGroup < openminds.Node
 
     properties
         % Enter the common context for this research product group.
-        context (1,1) string
+        context (1,:) string ...
+            {mustBeScalarOrEmpty(context)}
 
         % Add all research products (research product versions) that should be grouped under the given 'context'.
         hasPart (1,:) openminds.internal.mixedtype.researchproductgroup.HasPart ...

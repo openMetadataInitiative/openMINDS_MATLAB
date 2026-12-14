@@ -20,10 +20,12 @@ classdef ElectrodeArray < openminds.Node
             {mustBeMinLength(electrodes, 2), mustBeListOfUniqueItems(electrodes)}
 
         % Enter the identifier used for this electrode array within the file it is stored in.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a lookup label for this electrode array that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
     end
 
     properties (Access = protected)

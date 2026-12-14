@@ -154,6 +154,25 @@ classdef MetaTypeTest < matlab.unittest.TestCase
             testCase.verifyEqual( metaType.getSchemaPropertyName("givenName"), "givenName" )
         end
 
+        function testRequiredPropertiesOfGeneratedType(testCase)
+        % The required properties are those the type class declares in
+        % Required, by their MATLAB name, also for a property the schema
+        % names differently.
+
+            metaType = openminds.introspection.fromClassName( ...
+                'openminds.core.data.GridImageStack');
+
+            testCase.verifyEqual( metaType.RequiredPropertyNames, ...
+                ["dataLocation", "dimension", "pixelSize", "zStepSize"] )
+        end
+
+        function testClassWithoutRequiredHasNoRequiredProperties(testCase)
+            metaType = openminds.introspection.MetaType( ...
+                'ommtest.helper.PropertyDeclarationFixture');
+
+            testCase.verifyEqual( metaType.RequiredPropertyNames, strings(1, 0) )
+        end
+
         function testMetaType(testCase)
             testCase.applyFixture(ommtest.helper.ModelVersionFixture(5))
             

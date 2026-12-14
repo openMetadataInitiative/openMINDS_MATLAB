@@ -60,7 +60,8 @@ classdef CranialWindowPreparation < openminds.Node
             {mustBeMinLength(customPropertySet, 1), mustBeListOfUniqueItems(customPropertySet)}
 
         % Enter a description of this activity.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the dimension of the cranial window by defining its mathematical shape.
         dimension (1,:) openminds.internal.mixedtype.cranialwindowpreparation.Dimension ...
@@ -79,7 +80,8 @@ classdef CranialWindowPreparation < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter a lookup label for this activity that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the state of the subject which received the cranial window as a result of this activity.
         output (1,:) openminds.core.research.SubjectState ...

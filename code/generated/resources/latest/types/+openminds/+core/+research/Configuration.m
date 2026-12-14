@@ -16,14 +16,16 @@ classdef Configuration < openminds.Node
 
     properties
         % Enter the configuration in a simple text based format (e.g., JSON or YAML).
-        configuration (1,1) string
+        configuration (1,:) string ...
+            {mustBeScalarOrEmpty(configuration)}
 
         % Add the content type of this configuration.
         format (1,:) openminds.core.data.ContentType ...
             {mustBeScalarOrEmpty(format)}
 
         % Enter a lookup label for this configuration that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
     end
 
     properties (Access = protected)

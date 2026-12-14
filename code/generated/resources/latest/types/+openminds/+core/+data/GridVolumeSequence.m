@@ -37,7 +37,8 @@ classdef GridVolumeSequence < openminds.Node
 
     properties
         % Enter any additional remarks concerning this grid volume sequence.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the coordinate space in which this grid volume sequence exists.
         coordinateFramework (1,:) openminds.internal.mixedtype.gridvolumesequence.CoordinateFramework ...
@@ -52,7 +53,8 @@ classdef GridVolumeSequence < openminds.Node
             {mustBeMinLength(dimension, 3), mustBeMaxLength(dimension, 3)}
 
         % Enter a descriptive name of this grid volume sequence preferably matching the filename.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the number of planes in this grid volume sequence.
         numberOfPlanes (1,:) int64 ...

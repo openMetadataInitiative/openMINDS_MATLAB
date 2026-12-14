@@ -94,7 +94,8 @@ classdef WorkflowRecipeVersion < openminds.Node
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % Enter a description (or abstract) of this research product version. Note that this version specific description will overwrite the description for the overarching dataset.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add all parties that developed this workflow recipe version. Note that these developers will overwrite the developer list provided for the overarching workflow recipe.
         developer (1,:) openminds.internal.mixedtype.workflowrecipeversion.Developer ...
@@ -113,7 +114,8 @@ classdef WorkflowRecipeVersion < openminds.Node
             {mustBeScalarOrEmpty(fullDocumentation)}
 
         % Enter a descriptive full name (or title) for this research product version. Note that this version specific full name will overwrite the full name for the overarching dataset.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all funding information of this research product version.
         funding (1,:) openminds.core.miscellaneous.Funding ...
@@ -124,10 +126,12 @@ classdef WorkflowRecipeVersion < openminds.Node
             {mustBeMinLength(hasPart, 1), mustBeListOfUniqueItems(hasPart)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product version.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product version. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add all workflow recipe versions that can be used alternatively to this workflow recipe version.
         isAlternativeVersionOf (1,:) openminds.computation.WorkflowRecipeVersion ...
@@ -162,17 +166,20 @@ classdef WorkflowRecipeVersion < openminds.Node
             {mustBeScalarOrEmpty(repository)}
 
         % Enter a short name (or alias) for this research product version that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter all channels through which a user can receive support for handling this research product version.
         supportChannel (1,:) string ...
             {mustBeMinLength(supportChannel, 1), mustBeListOfUniqueItems(supportChannel)}
 
         % Enter the version identifier of this research product version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description (or summary) of the novelties/peculiarities of this research product version in comparison to its preceding versions. If this research product version is the first version, you can enter the following disclaimer 'This is the first version of this research product'.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

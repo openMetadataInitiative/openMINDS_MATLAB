@@ -10,8 +10,8 @@ classdef GRIDID < openminds.Node
 
     properties
         % Enter the resolvable identifier (IRI) of the Global Research Identifier Database.
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^https://grid.ac/institutes/grid.[0-9]{1,}.([a-f0-9]{1,2})$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^https://grid.ac/institutes/grid.[0-9]{1,}.([a-f0-9]{1,2})$')}
     end
 
     properties (Access = protected)

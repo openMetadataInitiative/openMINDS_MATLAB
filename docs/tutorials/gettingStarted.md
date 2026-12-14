@@ -41,7 +41,7 @@ disp(mouse)
 
 
          biologicalSex: female (BiologicalSex)
-    internalIdentifier: ""
+    internalIdentifier: [1x0 string]
               isPartOf: [None] (SubjectGroup)
            lookupLabel: "mouse_01"
                species: Mus musculus (Species)
@@ -74,14 +74,14 @@ disp(recordingState)
   SubjectState (_:2) with properties:
 
 
-         additionalRemarks: ""
+         additionalRemarks: [1x0 string]
                        age: 12 weeks (birth) (SpecimenAge)
                ageCategory: adult (AgeCategory)
         associatedProtocol: [None] (Any of: BehavioralProtocol, Protocol)
                  attribute: [None] (SubjectAttribute)
              descendedFrom: [None] (SubjectState)
                 handedness: [None] (Handedness)
-        internalIdentifier: ""
+        internalIdentifier: [1x0 string]
                lookupLabel: "mouse_01_recording"
                  pathology: [None] (Any of: Disease, DiseaseModel)
     relativeTimeIndication: [None] (One of: QuantitativeValue, QuantitativeValueRange)
@@ -105,7 +105,7 @@ disp(mouse)
 
 
          biologicalSex: female (BiologicalSex)
-    internalIdentifier: ""
+    internalIdentifier: [1x0 string]
               isPartOf: [None] (SubjectGroup)
            lookupLabel: "mouse_01"
                species: Mus musculus (Species)

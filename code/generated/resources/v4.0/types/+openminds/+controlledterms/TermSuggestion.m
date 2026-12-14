@@ -55,7 +55,8 @@ classdef TermSuggestion < openminds.controlledterms.ControlledTerm
             {mustBeScalarOrEmpty(addExistingTerminology)}
 
         % Propose a name for a new terminology in which the suggested term should be integrated in.
-        suggestNewTerminology (1,1) string
+        suggestNewTerminology (1,:) string ...
+            {mustBeScalarOrEmpty(suggestNewTerminology)}
     end
 
     methods

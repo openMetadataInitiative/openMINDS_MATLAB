@@ -56,7 +56,8 @@ classdef TissueSampleSlicing < openminds.Node
             {mustBeMinLength(customPropertySet, 1), mustBeListOfUniqueItems(customPropertySet)}
 
         % Enter a description of this activity.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the device used to slice the tissue sample.
         device (1,:) openminds.specimenprep.device.SlicingDeviceUsage ...
@@ -75,7 +76,8 @@ classdef TissueSampleSlicing < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter a lookup label for this activity that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the state of the tissue sample slice or collection of slices that resulted from this activity.
         output (1,:) openminds.internal.mixedtype.tissuesampleslicing.Output ...

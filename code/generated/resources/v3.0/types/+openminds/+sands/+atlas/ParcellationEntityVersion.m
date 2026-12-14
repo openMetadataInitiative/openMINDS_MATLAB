@@ -43,17 +43,20 @@ classdef ParcellationEntityVersion < openminds.Node & openminds.internal.mixin.H
 
     properties
         % Enter the official abbreviation of this parcellation entity version.
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Enter any additional remarks concerning this parcellation entity version.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter any alternate names, including any alternative abbreviations, for this parcellation entity version.
         alternateName (1,:) string ...
             {mustBeMinLength(alternateName, 1), mustBeListOfUniqueItems(alternateName)}
 
         % Enter the refined or corrected name of this parcellation entity version.
-        correctedName (1,1) string
+        correctedName (1,:) string ...
+            {mustBeScalarOrEmpty(correctedName)}
 
         % Add all atlas annotations which define this parcellation entity version.
         hasAnnotation (1,:) openminds.sands.atlas.AtlasAnnotation ...
@@ -64,10 +67,12 @@ classdef ParcellationEntityVersion < openminds.Node & openminds.internal.mixin.H
             {mustBeMinLength(hasParent, 1), mustBeListOfUniqueItems(hasParent)}
 
         % Enter a lookup label for this parcellation entity version that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter the name of this parcellation entity version.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifiers (IRIs) to the related ontological terms matching this parcellation entity version.
         ontologyIdentifier (1,:) string ...
@@ -78,10 +83,12 @@ classdef ParcellationEntityVersion < openminds.Node & openminds.internal.mixin.H
             {mustBeMinLength(relationAssessment, 1), mustBeListOfUniqueItems(relationAssessment)}
 
         % Enter the version identifier of this parcellation entity version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description (or summary) of the novelties/peculiarities of this parcellation entity version in comparison to its preceding versions. If this parcellation entity version is the first version, leave blank.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

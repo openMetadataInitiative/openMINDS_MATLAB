@@ -42,15 +42,16 @@ classdef Dataset < openminds.Node
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % Enter a description (abstract) for this research product (max. 2000 characters, incl. spaces; no references). Note that this description should be fitting for all attached research product versions.
-        description (1,1) string ...
-            {mustBeValidStringLength(description, 0, 2000)}
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description), mustBeValidStringLength(description, 0, 2000)}
 
         % Add the globally unique and persistent digital identifier of this research product. Note that this digital identifier will be used to reference all attached research product versions.
         digitalIdentifier (1,:) openminds.core.miscellaneous.DOI ...
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name (title) for this research product.  Note that this full name should be fitting for all attached research product versions.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add one or several versions of this dataset.
         hasVersion (1,:) openminds.core.products.DatasetVersion ...
@@ -61,11 +62,12 @@ classdef Dataset < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Enter a short name (alias) for this research product (max. 30 characters; no space).
-        shortName (1,1) string ...
-            {mustBeValidStringLength(shortName, 0, 30)}
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName), mustBeValidStringLength(shortName, 0, 30)}
     end
 
     properties (Access = protected)

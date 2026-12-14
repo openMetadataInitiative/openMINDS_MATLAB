@@ -17,7 +17,8 @@ classdef PublicationVolume < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter the volume number of this publication volume.
-        volumeNumber (1,1) string
+        volumeNumber (1,:) string ...
+            {mustBeScalarOrEmpty(volumeNumber)}
     end
 
     properties (Access = protected)

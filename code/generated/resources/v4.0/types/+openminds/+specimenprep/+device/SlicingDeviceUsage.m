@@ -41,7 +41,8 @@ classdef SlicingDeviceUsage < openminds.Node
             {mustBeScalarOrEmpty(device)}
 
         % Enter a lookup label for this device usage that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add all files or file bundles containing additional information about the usage of this device.
         metadataLocation (1,:) openminds.internal.mixedtype.slicingdeviceusage.MetadataLocation ...

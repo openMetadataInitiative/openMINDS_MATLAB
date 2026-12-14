@@ -43,7 +43,8 @@ classdef ServiceDeployment < openminds.Node
             {mustBeScalarOrEmpty(endTime)}
 
         % Enter a label for this service deployment.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the interfaces that have been deployed.
         provides (1,:) openminds.computation.DeployedInterface ...

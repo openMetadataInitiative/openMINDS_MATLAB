@@ -57,7 +57,8 @@ classdef AtlasAnnotation < openminds.Node
             {mustBeMinLength(inspiredBy, 1), mustBeListOfUniqueItems(inspiredBy)}
 
         % Enter the identifier (or label) of this annotation that is used within the corresponding data files to identify this annotation.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add one or both sides of the body, bilateral organ or bilateral organ part that this annotation is defined in.
         laterality (1,:) openminds.controlledterms.Laterality ...
