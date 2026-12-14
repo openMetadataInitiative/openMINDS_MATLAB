@@ -8,7 +8,9 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %   connected graph.
 %
 %   A stub naming a controlled instance that is not part of the document
-%   is resolved from the local instance library instead.
+%   is resolved from the local instance library instead. A stub naming an
+%   openMINDS instance IRI that the library cannot resolve is left as it
+%   is and recorded in UnresolvedLinks.
 %
 %   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
 %   the type of each instance a link names with the types its property
@@ -25,6 +27,11 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         % listed under the document node the instance is embedded in.
         % Filled only when CheckLinkTypes is true.
         DisallowedLinks = struct('Identifier', {}, 'Reason', {})
+
+        % Links left unwired because they name an openMINDS instance IRI
+        % that the instance library cannot resolve. Listed like
+        % DisallowedLinks, whatever the value of CheckLinkTypes.
+        UnresolvedLinks = struct('Identifier', {}, 'Reason', {})
     end
 
     properties (Access = private)
@@ -109,7 +116,14 @@ classdef LinkWiringVisitor < openminds.base.Visitor
                 return
             end
 
-            target = obj.findTarget(child);
+            [target, lookupError] = obj.findTarget(child);
+            if ~isempty(lookupError)
+                reason = sprintf(['the property "%s" of %s links to "%s", which the ', ...
+                    'instance library cannot resolve: %s'], ...
+                    propertyName, class(parentNode), child.id, lookupError.message);
+                obj.addLinkReason("UnresolvedLinks", reason)
+                return
+            end
             if isempty(target)
                 return
             end
@@ -127,10 +141,15 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             child = target;
         end
 
-        function target = findTarget(obj, stub)
+        function [target, lookupError] = findTarget(obj, stub)
         % findTarget - The instance a stub names, or [] if it is not known
+        %
+        %   lookupError is the error raised when the stub names an
+        %   openMINDS instance IRI that the instance library cannot
+        %   resolve, and empty otherwise.
 
             identifier = char(stub.id);
+            lookupError = MException.empty();
 
             if obj.InstancesById.isKey(identifier)
                 target = obj.InstancesById(identifier);
@@ -139,7 +158,11 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             % resolved from the local library; anything else stays a stub
             % for the caller to resolve.
             elseif openminds.utility.isInstanceIRI(stub.id)
-                target = openminds.instanceFromIRI(stub.id);
+                try
+                    target = openminds.instanceFromIRI(stub.id);
+                catch lookupError
+                    target = [];
+                end
             else
                 target = [];
             end
@@ -153,22 +176,30 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         %   instance looked up for a term the instance library does not
         %   hold has a generated identifier.
 
-            reason = string(sprintf(['the property "%s" of %s links to "%s", an ', ...
+            reason = sprintf(['the property "%s" of %s links to "%s", an ', ...
                 'instance of %s. The property accepts: %s'], ...
                 propertyName, class(parentNode), stub.id, class(target), ...
-                strjoin(acceptedClassNames, ', ')));
+                strjoin(acceptedClassNames, ', '));
+            obj.addLinkReason("DisallowedLinks", reason)
+        end
+
+        function addLinkReason(obj, listName, reason)
+        % addLinkReason - Add a reason to a list of links under the current document node
+        %
+        %   listName is "DisallowedLinks" or "UnresolvedLinks". A list has
+        %   one entry per document node, so the reasons of several links
+        %   held by one node are joined.
 
             identifier = obj.DocumentNodeIds(end);
-            isSameNode = string({obj.DisallowedLinks.Identifier}) == identifier;
+            links = obj.(listName);
+            isSameNode = string({links.Identifier}) == identifier;
             if any(isSameNode)
                 entry = find(isSameNode, 1);
-                obj.DisallowedLinks(entry).Reason = ...
-                    obj.DisallowedLinks(entry).Reason + "; " + reason;
+                links(entry).Reason = links(entry).Reason + "; " + string(reason);
             else
-                obj.DisallowedLinks(end+1) = struct( ...
-                    'Identifier', identifier, ...
-                    'Reason', reason);
+                links(end+1) = struct('Identifier', identifier, 'Reason', string(reason));
             end
+            obj.(listName) = links;
         end
     end
 end
