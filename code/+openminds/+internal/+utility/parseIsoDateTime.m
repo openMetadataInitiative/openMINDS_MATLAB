@@ -1,10 +1,13 @@
 function value = parseIsoDateTime(text)
 %parseIsoDateTime Read ISO 8601 text as datetime values
 %
-%   value = parseIsoDateTime(text) reads a date, "2024-03-05", or a
-%   date-time, "2023-02-07T16:00:00", with or without a fractional second
-%   and with or without a UTC offset such as "+00:00" or "Z". A value with
-%   an offset is returned in UTC; a value without one has no time zone.
+%   value = parseIsoDateTime(text) reads a date, "2024-03-05", a
+%   date-time, "2023-02-07T16:00:00", or a time, "16:00:00". A date-time
+%   or a time can have a fractional second and a UTC offset such as
+%   "+00:00" or "Z". A value with an offset is returned in UTC; a value
+%   without one has no time zone. A time is returned on the date
+%   1 January of year -1, the date that marks a datetime as a time of day
+%   in this toolbox.
 %
 %   Text in another form is read the way datetime reads it on its own, so
 %   a file written by an earlier release of this toolbox, which used the
@@ -43,7 +46,16 @@ function value = parseOne(text)
 
     if isnat(value)
         value = datetime(text);
+    elseif isTimeOfDay(text)
+        % datetime gives a time read without a date the current date.
+        value = datetime(-1, 1, 1, hour(value), minute(value), second(value), ...
+            "TimeZone", value.TimeZone);
     end
+end
+
+function tf = isTimeOfDay(text)
+% A time of day starts with its hours, "16:00:00", and has no date.
+    tf = startsWith(text, digitsPattern(2) + ":");
 end
 
 function isoFormat = chooseIsoFormat(text)
@@ -62,18 +74,28 @@ function isoFormat = chooseIsoFormat(text)
     % "T" and is read with the date format, which sets no time zone.
     if contains(text, digitsPattern(1) + "T")
         % A fraction and an offset are looked for after the "T", because
-        % the date has hyphens of its own. datetime reads "Z", "+00:00",
-        % "-05" and a zone name such as "UTC" as an offset.
-        timeText = extractAfter(text, "T");
-
-        isoFormat = dateFormat + timeFormat;
-        if contains(timeText, ".")
-            isoFormat = isoFormat + fractionFormat;
-        end
-        if contains(timeText, lettersPattern | "+" | "-")
-            isoFormat = isoFormat + offsetFormat;
-        end
+        % the date has hyphens of its own.
+        isoFormat = dateFormat + timeFormat ...
+            + timeSuffixFormat(extractAfter(text, "T"), fractionFormat, offsetFormat);
+    elseif isTimeOfDay(text)
+        isoFormat = extractAfter(timeFormat, "'T'") ...
+            + timeSuffixFormat(text, fractionFormat, offsetFormat);
     else
         isoFormat = dateFormat;
+    end
+end
+
+function suffixFormat = timeSuffixFormat(timeText, fractionFormat, offsetFormat)
+% timeSuffixFormat - Format of the fraction and offset that follow the seconds
+%
+%   datetime reads "Z", "+00:00", "-05" and a zone name such as "UTC" as
+%   an offset.
+
+    suffixFormat = "";
+    if contains(timeText, ".")
+        suffixFormat = suffixFormat + fractionFormat;
+    end
+    if contains(timeText, lettersPattern | "+" | "-")
+        suffixFormat = suffixFormat + offsetFormat;
     end
 end

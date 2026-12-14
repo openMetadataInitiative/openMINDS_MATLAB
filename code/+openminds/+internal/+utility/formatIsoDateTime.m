@@ -8,6 +8,10 @@ function text = formatIsoDateTime(value, options)
 %   an offset. This is the form the reference implementation reads and
 %   writes.
 %
+%   A value on the date 1 January of year -1 is a time of day, and is
+%   written as a time, "16:00:00", with the same rules for the fractional
+%   second and the offset.
+%
 %   text = formatIsoDateTime(value, DateOnly=true) writes each value as a
 %   date, "2024-03-05".
 %
@@ -26,6 +30,7 @@ function text = formatIsoDateTime(value, options)
 
     if options.DateOnly
         value.Format = "yyyy-MM-dd";
+        text = string(value);
     else
         secondsFormat = "ss";
         if any(mod(second(value), 1) ~= 0, "all")
@@ -37,8 +42,15 @@ function text = formatIsoDateTime(value, options)
             offsetFormat = "xxx"; % +HH:mm, and +00:00 rather than Z
         end
 
-        value.Format = "yyyy-MM-dd'T'HH:mm:" + secondsFormat + offsetFormat;
-    end
+        timeFormat = "HH:mm:" + secondsFormat + offsetFormat;
+        value.Format = "yyyy-MM-dd'T'" + timeFormat;
+        text = string(value);
 
-    text = string(value);
+        isTimeOfDay = value.Year == -1 & value.Month == 1 & value.Day == 1;
+        if any(isTimeOfDay, "all")
+            timeOfDay = value(isTimeOfDay);
+            timeOfDay.Format = timeFormat;
+            text(isTimeOfDay) = string(timeOfDay);
+        end
+    end
 end

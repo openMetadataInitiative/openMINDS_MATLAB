@@ -188,6 +188,21 @@ classdef InstanceTest < matlab.unittest.TestCase
             testCase.verifyEqual(instance.timestamp.TimeZone, 'UTC')
         end
 
+        function testTimeOfDayIsWrittenAndReadBack(testCase)
+        % startTime takes a date-time or a time. A time is written as a
+        % time and read back as the same time of day.
+
+            instance = testCase.verifyWarningFree(@() openminds.computation.ModelValidation( ...
+                "startTime", "16:00:00+00:00"));
+
+            document = openminds.internal.serializer.JsonLdSerializer().serialize(instance);
+            instances = openminds.internal.serializer.JsonLdDeserializer().deserialize(document);
+
+            testCase.verifyTrue(contains(document, """startTime"": ""16:00:00+00:00"""))
+            testCase.verifyEqual(instances{1}.startTime, ...
+                datetime(-1, 1, 1, 16, 0, 0, "TimeZone", "UTC"))
+        end
+
         function testDatetimeValueIsKept(testCase)
             testCase.suppressInvalidTimeWarning()
             value = datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "Europe/Oslo");
