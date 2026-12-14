@@ -142,6 +142,13 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
                 propertyValues = C(iA);
 
+                % A list that mixes nulls with objects or text decodes to a
+                % cell that holds [] for each null. A null names no value,
+                % so it is left out of the list.
+                isCell = cellfun(@iscell, propertyValues);
+                propertyValues(isCell) = cellfun(@removeNulls, ...
+                    propertyValues(isCell), UniformOutput=false);
+
                 % An empty value (a decoded null) is not set, because an
                 % empty value of another type cannot be assigned to every
                 % property. Empty text ('', a decoded "") is a value, and
@@ -366,4 +373,11 @@ function mustBeSameLengthAs(S, obj)
             "The length of struct array must be the same length as the object array.\n" + ...
             "Got %d and %d.", numel(S), numel(obj));
     end
+end
+
+function values = removeNulls(values)
+% Remove the elements of a decoded list that are decoded nulls (0x0 double).
+% Empty text ('', a decoded "") is a value and is kept.
+    isNull = cellfun(@(value) isa(value, "double") && isempty(value), values);
+    values(isNull) = [];
 end
