@@ -317,6 +317,55 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
     end
 
+    methods (Test) % Lists that hold nulls
+
+        function testNullInEmbeddedListIsLeftOut(testCase)
+        % A list of objects with a null decodes to a cell that holds []
+        % for the null. The node is read with the other elements.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "withnull", ', ...
+                 '"contribution": [{"@type": "%sContribution"}, null]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyNumElements(instances{1}.contribution, 1)
+        end
+
+        function testNullInLinkedListIsLeftOut(testCase)
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:funding-1", "@type": "%sFunding", "acknowledgement": "Thanks"}', ...
+                    DeserializerTest.TypeIRI), ...
+                sprintf(['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", ', ...
+                    '"shortName": "withnull", "funding": [null, {"@id": "_:funding-1"}]}'], ...
+                    DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 2)
+            datasetVersion = DeserializerTest.findInstance(instances, "_:dataset-1");
+            funding = datasetVersion.funding;
+            testCase.assertNumElements(funding, 1)
+            testCase.verifyEqual(funding.acknowledgement, "Thanks")
+        end
+
+        function testNullInTextListIsLeftOut(testCase)
+        % An empty text in the same list is a value and is kept.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:dataset-1", "@type": "%sDatasetVersion", "shortName": "withnull", ', ...
+                 '"supportChannel": ["mailto:help@example.org", null, ""]}'], ...
+                DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(instances{1}.supportChannel, ["mailto:help@example.org", ""])
+        end
+    end
+
     methods (Test) % Properties the schema names differently
 
         function testRenamedPropertyIsReadBack(testCase)
@@ -1220,6 +1269,12 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 '{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, "@graph": [%s]}', ...
                 strjoin(varargin, ', '));
             document = string(document);
+        end
+
+        function instance = findInstance(instances, identifier)
+        % The instance in a cell array of read instances with the given identifier.
+            isMatch = cellfun(@(candidate) candidate.id == identifier, instances);
+            instance = instances{isMatch};
         end
 
         function node = personNode(identifier, givenName)
