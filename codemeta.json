@@ -18,7 +18,7 @@
     "linked-data",
     "neuroscience"
   ],
-  "releaseNotes": "https://github.com/openMetadataInitiative/openMINDS_MATLAB/releases/tag/v0.12.0",
+  "releaseNotes": "https://github.com/openMetadataInitiative/openMINDS_MATLAB/releases/tag/v0.13.0",
   "funding": "https://cordis.europa.eu/project/id/945539",
   "developmentStatus": "active",
   "funder": {
@@ -51,9 +51,9 @@
     "givenName": "Eivind",
     "familyName": "Hennestad"
   },
-  "version": "0.12.0",
-  "downloadUrl": "https://github.com/openMetadataInitiative/openMINDS_MATLAB/releases/download/v0.12.0/openMINDS_MATLAB_v0_12_0.mltbx",
+  "version": "0.13.0",
+  "downloadUrl": "https://github.com/openMetadataInitiative/openMINDS_MATLAB/releases/download/v0.13.0/openMINDS_MATLAB_v0_13_0.mltbx",
   "dateCreated": "2023-08-22",
   "datePublished": "2023-09-26",
-  "dateModified": "2026-09-11"
+  "dateModified": "2026-12-14"
 }
