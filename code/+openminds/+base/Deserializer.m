@@ -29,7 +29,9 @@ classdef (Abstract) Deserializer < handle
         % partial document, and also counts more nodes as unreadable. A
         % node whose @id is not an absolute IRI or a blank node identifier
         % is read under "warning" but is unreadable under "error". So is
-        % a node that lacks a property its schema requires.
+        % a node that lacks a property its schema requires, and a node
+        % that holds a value the format does not allow for its property
+        % (see findInvalidValues).
         UnreadableNodePolicy (1,1) string ...
             {mustBeMember(UnreadableNodePolicy, ["warning", "error"])} = "warning"
     end
@@ -69,7 +71,9 @@ classdef (Abstract) Deserializer < handle
         %
         %   Also returns the nodes that could not be read, and the nodes
         %   that carried properties the active model does not have. A node
-        %   whose identifier an earlier node already carries is not read:
+        %   whose @type names more than one type is not read: an instance
+        %   has one type. A node whose identifier an earlier node already
+        %   carries is not read:
         %   two nodes cannot both be the target of one link, and the
         %   earlier one is kept. In a strict read, a node whose @id is not
         %   an absolute IRI or a blank node identifier is not read either.
@@ -121,6 +125,25 @@ classdef (Abstract) Deserializer < handle
 
                 typeEnum = openminds.enum.Types.fromAtType(node.at_type);
 
+                % fromAtType returns one type for each type the @type
+                % names, and an instance is built from one class.
+                if numel(typeEnum) > 1
+                    unreadable(end+1) = struct( ...
+                        'Identifier', nodeIdentifier(node), ...
+                        'Reason', "the node has more than one @type"); %#ok<AGROW>
+                    continue
+                end
+
+                if obj.UnreadableNodePolicy == "error"
+                    invalidValues = obj.findInvalidValues(node, typeEnum.ClassName);
+                    if ~isempty(invalidValues)
+                        unreadable(end+1) = struct( ...
+                            'Identifier', nodeIdentifier(node), ...
+                            'Reason', strjoin(invalidValues, "; ")); %#ok<AGROW>
+                        continue
+                    end
+                end
+
                 try
                     instance = feval(typeEnum.ClassName, node);
 
@@ -151,6 +174,27 @@ classdef (Abstract) Deserializer < handle
             end
 
             instances = instances(~cellfun(@isempty, instances));
+        end
+
+        function descriptions = findInvalidValues(~, node, className) %#ok<INUSD>
+        % findInvalidValues - Values of a node that the format does not allow for their property
+        %
+        %   descriptions = findInvalidValues(obj, node, className) returns
+        %   one string for each value of the parsed node that the type
+        %   className does not allow, saying which property holds it and
+        %   why. It is called for each node before the instance is built,
+        %   and only when UnreadableNodePolicy is "error". A node with such
+        %   a value is reported as unreadable, with the descriptions as the
+        %   reason.
+        %
+        %   Assigning a value to a property can convert it, so a value of
+        %   the wrong type can only be seen in the parsed node. Under the
+        %   "warning" policy the node is built with the converted value.
+        %
+        %   This implementation finds none. A subclass whose parsed
+        %   values carry the type they were written with overrides it.
+
+            descriptions = strings(1, 0);
         end
 
         function reportUnreadableNodes(obj, unreadable)
