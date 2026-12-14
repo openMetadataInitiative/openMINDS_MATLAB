@@ -1,10 +1,10 @@
 function value = convertToDatetime(value, propertyName)
-%convertToDatetime Return a date or date-time value as datetime
+%convertToDatetime Return a date, date-time or time value as datetime
 %
 %   value = convertToDatetime(value) returns a datetime value unchanged and
 %   reads text with openminds.internal.utility.parseIsoDateTime, so
-%   "2024-03-05", "2023-02-07T16:00:00" and
-%   "2019-06-20T22:31:29.186210+00:00" are all read.
+%   "2024-03-05", "2023-02-07T16:00:00",
+%   "2019-06-20T22:31:29.186210+00:00" and "16:00:00+00:00" are all read.
 %
 %   value = convertToDatetime(value, propertyName) names the property in
 %   the error for text that cannot be read.
@@ -45,8 +45,9 @@ function value = convertToDatetime(value, propertyName)
         end
         dateTimeError = MException( ...
             "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText", ...
-            "Could not read ""%s"" as a date or date-time%s. Give a datetime, " + ...
-            "or ISO 8601 text such as ""2024-03-05"" or ""2023-02-07T16:00:00+00:00"".", ...
+            "Could not read ""%s"" as a date, date-time or time%s. Give a datetime, " + ...
+            "or ISO 8601 text such as ""2024-03-05"", ""2023-02-07T16:00:00+00:00"" " + ...
+            "or ""16:00:00+00:00"".", ...
             value, target);
         throw(addCause(dateTimeError, parseError))
     end

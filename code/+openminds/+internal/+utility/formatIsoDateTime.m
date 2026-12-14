@@ -8,8 +8,8 @@ function text = formatIsoDateTime(value, options)
 %   an offset. This is the form the reference implementation reads and
 %   writes.
 %
-%   A value on the date 1 January of year -1 is a time of day, and is
-%   written as a time, "16:00:00", with the same rules for the fractional
+%   A value in year -1 is a time of day (see
+%   openminds.internal.utility.isTimeOfDay), and is written as a time, "16:00:00", with the same rules for the fractional
 %   second and the offset.
 %
 %   text = formatIsoDateTime(value, DateOnly=true) writes each value as a
@@ -46,9 +46,15 @@ function text = formatIsoDateTime(value, options)
         value.Format = "yyyy-MM-dd'T'" + timeFormat;
         text = string(value);
 
-        isTimeOfDay = value.Year == -1 & value.Month == 1 & value.Day == 1;
+        isTimeOfDay = openminds.internal.utility.isTimeOfDay(value);
         if any(isTimeOfDay, "all")
+            % A time zone has the offset it had in year -1, local mean
+            % time, such as +00:53 for Europe/Oslo. The time is moved to a
+            % fixed recent date first, which keeps its clock time and
+            % gives the zone's standard offset whenever the text is
+            % written.
             timeOfDay = value(isTimeOfDay);
+            timeOfDay.Year = 2000;
             timeOfDay.Format = timeFormat;
             text(isTimeOfDay) = string(timeOfDay);
         end

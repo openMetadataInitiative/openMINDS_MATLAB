@@ -36,6 +36,9 @@ classdef InternalFunctionsTest < matlab.unittest.TestCase
                 "Expected", datetime(-1, 1, 1, 14, 0, 0, "TimeZone", "UTC")), ...
             "timeWithZ", struct( ...
                 "Text", "16:00:00Z", ...
+                "Expected", datetime(-1, 1, 1, 16, 0, 0, "TimeZone", "UTC")), ...
+            "timeAsWrittenByEarlierReleases", struct( ...
+                "Text", "0002-01-01T16:00:00+00:00", ...
                 "Expected", datetime(-1, 1, 1, 16, 0, 0, "TimeZone", "UTC")))
 
         % TimeOfDay - A time of day, held on 1 January of year -1, and the
@@ -86,6 +89,16 @@ classdef InternalFunctionsTest < matlab.unittest.TestCase
 
             testCase.verifyEqual(value, TimeOfDay.Value)
             testCase.verifyEqual(value.TimeZone, TimeOfDay.Value.TimeZone)
+        end
+
+        function testTimeOfDayInNamedZoneIsWrittenWithStandardOffset(testCase)
+        % Europe/Oslo has the offset +00:53 in year -1 and +01:00 today.
+
+            value = datetime(-1, 1, 1, 16, 0, 0, TimeZone="Europe/Oslo");
+
+            text = openminds.internal.utility.formatIsoDateTime(value);
+
+            testCase.verifyEqual(text, "16:00:00+01:00")
         end
 
         function testFormatIsoDateTimeWritesEachValueInItsForm(testCase)

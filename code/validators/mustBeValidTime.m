@@ -6,9 +6,7 @@ function mustBeValidTime(value)
 
     value = openminds.internal.utility.convertToDatetime(value);
 
-    % A time of day is held on the date 1 January of year -1. Midnight,
-    % 00:00:00, is a time of day too.
-    isValid = all(value.Year == -1 & value.Month == 1 & value.Day == 1, "all");
+    isValid = all(openminds.internal.utility.isTimeOfDay(value), "all");
 
     if ~isValid
         warning('OPENMINDS_MATLAB:PropertyValidators:InvalidTime', ...
