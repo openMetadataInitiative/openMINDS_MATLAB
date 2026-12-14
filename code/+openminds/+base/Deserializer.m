@@ -475,10 +475,16 @@ function className = embeddedClassName(embeddedValue, declaredClassNames)
 end
 
 function tf = hasType(node)
-% True if the node names a type. A @type written as null, "" or [] names
-% none, and decodes to an empty value.
+% True if the node's @type is text, or a list of text, that is not blank.
+% A @type written as null, "", " ", [], [""], [null] or {} names no type.
 
-    tf = isfield(node, 'at_type') && ~isempty(node.at_type);
+    if ~isfield(node, 'at_type')
+        tf = false;
+        return
+    end
+    value = node.at_type;
+    isText = ischar(value) || isstring(value) || iscellstr(value);
+    tf = isText && any(strtrim(string(value)) ~= "", "all");
 end
 
 function identifier = nodeIdentifier(node)
