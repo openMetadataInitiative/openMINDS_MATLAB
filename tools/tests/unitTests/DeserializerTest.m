@@ -286,6 +286,22 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
         end
 
+        function testLinkWithTypeAndNullValuesIsReference(testCase)
+        % A serializer that writes every property gives a link a @type and
+        % null values. It has no values to build a node from.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/orcid-1", ', ...
+                 '"@type": "%sORCID", "identifier": null}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
+        end
+
         function testInlineNodeIsWiredToDocumentNodeWithItsIdentifier(testCase, InlineNodeOrder)
         % A node written in place whose @id a top-level node also carries
         % is the top-level node after the read, whatever the order of the
