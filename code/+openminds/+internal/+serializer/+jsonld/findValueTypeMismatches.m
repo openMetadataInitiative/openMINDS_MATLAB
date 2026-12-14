@@ -31,9 +31,11 @@ function mismatches = findValueTypeMismatches(node, className)
 %   to a property that holds one value. A single string and an array of
 %   one string decode differently, and both are checked.
 %
-%   Empty values (null, "" and []) are not checked. fromStruct does not
-%   assign them. A null inside an array of numbers is not seen as null:
-%   jsondecode decodes it to NaN, which is a number.
+%   null and [] are not checked. Both decode to an empty double, which
+%   fromStruct does not assign. An empty string is checked as a string:
+%   fromStruct assigns it to a string property. A null inside an array of
+%   numbers is not seen as null: jsondecode decodes it to NaN, which is a
+%   number.
 %
 %   Fields that name no property of the class are not checked. On the node
 %   itself the deserializer reports them as dropped properties; inside an
@@ -60,7 +62,7 @@ function mismatches = checkNode(node, className, pathPrefix)
 
     for i = find(ismember(propertyNames, metaType.PropertyNames))
         value = node.(fieldNames(i));
-        if isempty(value)
+        if jsonType(value) == "null"
             continue
         end
 
@@ -193,9 +195,10 @@ function valueType = jsonType(value)
 %
 %   A JSON array decodes to a cell array, or to a numeric, logical or
 %   struct array when its items share one type. It decodes to the item
-%   itself when it holds one number, boolean or object. null decodes to
-%   an empty double, except inside an array of numbers, where it decodes
-%   to NaN. jsondecode gives no other classes.
+%   itself when it holds one number, boolean or object. null and an
+%   empty array decode to an empty double, and both are given as "null".
+%   A null inside an array of numbers decodes to NaN. An empty string
+%   decodes to an empty char. jsondecode gives no other classes.
 
     if ischar(value)
         valueType = "string";

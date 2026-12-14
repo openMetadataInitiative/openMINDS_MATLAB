@@ -803,6 +803,64 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 'property "alternateName" holds a string where the schema expects an array of strings')
         end
 
+        function testEmptyStringForArrayOfStringsIsAnErrorInStrictMode(testCase)
+        % An empty string is assigned to a text property, so it is checked
+        % as any other string.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "alternateName": ""}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "alternateName" holds a string where the schema expects an array of strings')
+        end
+
+        function testEmptyStringForNumberIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:value-1", "@type": "%sQuantitativeValue", "value": ""}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "value" holds a string where the schema expects a number')
+        end
+
+        function testEmptyStringForLinkIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "contactInformation": ""}', ...
+                DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                'property "contactInformation" holds a string where the schema expects an object')
+        end
+
+        function testEmptyStringForStringIsReadInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", "givenName": ""}', ...
+                DeserializerTest.TypeIRI));
+
+            instances = DeserializerTest.deserializeStrictly(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEqual(instances{1}.givenName, "")
+        end
+
+        function testNullAndEmptyArrayAreReadInStrictMode(testCase)
+        % null and [] are not assigned, so the property keeps no value
+        % whatever type it expects.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "preferredName": "Ada", ', ...
+                 '"givenName": [], "alternateName": null, "contactInformation": null}'], ...
+                DeserializerTest.TypeIRI));
+
+            instances = DeserializerTest.deserializeStrictly(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyEmpty(instances{1}.givenName)
+            testCase.verifyEmpty(instances{1}.alternateName)
+            testCase.verifyEmpty(instances{1}.contactInformation)
+        end
+
         function testSerializedListOfOneValueIsReadInStrictMode(testCase)
         % A document the serializer writes is read in strict mode, also
         % when a list property holds one value.
