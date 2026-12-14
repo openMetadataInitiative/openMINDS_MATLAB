@@ -62,7 +62,7 @@ classdef RecordingActivity < openminds.Node
 
         % Enter the date and/or time on when this activity ended, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         endTime (1,:)  ...
-            {mustBeScalarDateTimeOrText(endTime), mustBeValidTime(endTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(endTime)} = datetime.empty(1,0)
 
         % Add all inputs used by this activity.
         input (1,:) openminds.internal.mixedtype.recordingactivity.Input ...
@@ -98,7 +98,7 @@ classdef RecordingActivity < openminds.Node
 
         % Enter the date and/or time on when this activity started, formatted as either '2023-02-07T16:00:00+00:00' (date-time) or '16:00:00+00:00' (time).
         startTime (1,:)  ...
-            {mustBeScalarDateTimeOrText(startTime), mustBeValidTime(startTime)} = datetime.empty(1,0)
+            {mustBeScalarDateTimeOrText(startTime)} = datetime.empty(1,0)
 
         % Add all study targets of this activity.
         studyTarget (1,:) openminds.internal.mixedtype.recordingactivity.StudyTarget ...
