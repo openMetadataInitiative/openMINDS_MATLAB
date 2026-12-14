@@ -1382,9 +1382,9 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 'OPENMINDS_MATLAB:Types:UnknownAtType')
         end
 
-        function testLinkToDisallowedTypeRaisesPropertyErrorByDefault(testCase)
-        % Only a strict read checks link types. The default policy wires
-        % the link, and the property raises its own error.
+        function testLinkToDisallowedTypeIsKeptAsReferenceByDefault(testCase)
+        % The default policy reads the node, keeps the link as the
+        % reference it was read as, and reports it.
 
             document = DeserializerTest.collectionDocument( ...
                 DeserializerTest.personNode("_:person-2", "Grace"), ...
@@ -1392,8 +1392,37 @@ classdef DeserializerTest < matlab.unittest.TestCase
                     '"givenName": "Ada", "contactInformation": [{"@id": "_:person-2"}]}'], ...
                     DeserializerTest.TypeIRI));
 
-            testCase.verifyError(@() testCase.deserialize(document), ...
-                'LinkedProperty:InvalidType')
+            instances = testCase.verifyWarning(@() testCase.deserialize(document), ...
+                "openMINDS:Deserializer:DisallowedLinks");
+
+            testCase.verifyLength(instances, 2)
+            person = DeserializerTest.findById(instances, "_:person-1");
+            contactInformation = person.contactInformation;
+            testCase.verifyTrue(contactInformation.isReference())
+            testCase.verifyEqual(contactInformation.id, "_:person-2")
+        end
+
+        function testInstanceIriOfDisallowedTypeIsKeptAsReferenceByDefault(testCase)
+        % usageCondition accepts a License or a UsageAgreement. A link to
+        % a library instance of another type stays the reference it was
+        % read as.
+
+            speciesIRI = "https://openminds.om-i.org/instances/species/homoSapiens";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:atlas-version-1", "@type": "%sAnatomicalAtlasVersion", ', ...
+                '"shortName": "x", "usageCondition": {"@id": "%s"}}'], ...
+                DeserializerTest.TypeIRI, speciesIRI));
+
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:MixedTypeSet:ControlledInstanceNotFound"))
+
+            instances = testCase.verifyWarning(@() testCase.deserialize(document), ...
+                "openMINDS:Deserializer:DisallowedLinks");
+
+            testCase.verifyLength(instances, 1)
+            usageCondition = instances{1}.usageCondition(1);
+            testCase.verifyClass(usageCondition, "openminds.internal.MixedTypeReference")
+            testCase.verifyEqual(usageCondition.id, speciesIRI)
         end
     end
 
