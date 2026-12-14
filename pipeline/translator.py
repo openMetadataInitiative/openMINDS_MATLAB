@@ -749,9 +749,12 @@ def _create_property_validator_functions(name, property_info):
         # character vector, which is not a scalar.
         validation_functions += [f'mustBeScalarDateTimeOrText({property_name})']
 
-        if "date" in property_info.get("_formats"):
+        # A property whose formats include "date-time" accepts a date and a
+        # time, so neither format validator applies to it.
+        formats = property_info.get("_formats")
+        if "date" in formats:
             validation_functions += [f"mustBeValidDate({property_name})"]
-        elif "time" in property_info.get("_formats"):
+        elif "time" in formats and "date-time" not in formats:
             validation_functions += [f"mustBeValidTime({property_name})"]
 
     if isinstance( property_info.get("type"), list ):
