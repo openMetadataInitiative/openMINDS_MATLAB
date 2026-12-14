@@ -109,16 +109,21 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         function [child, isDisallowed] = wireChild(obj, parentNode, propertyName, child)
         % wireChild - Swap a stub for the instance it names
         %
+        %   A node written in place in a linked property is swapped for
+        %   the document node with its identifier, if the document has
+        %   one, so that every link to an identifier is the same object
+        %   whatever the order of the nodes.
+        %
         %   isDisallowed is true when the stub is kept because the
         %   instance it names is of a type the property does not accept.
 
             isDisallowed = false;
 
             if ~child.isReference()
-                return
+                [target, lookupError] = obj.findDocumentNode(child);
+            else
+                [target, lookupError] = obj.findTarget(child);
             end
-
-            [target, lookupError] = obj.findTarget(child);
             if ~isempty(lookupError)
                 reason = sprintf("the property ""%s"" of %s links to ""%s"", which the " + ...
                     "instance library cannot resolve: %s", ...
@@ -141,6 +146,25 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
 
             child = target;
+        end
+
+        function [target, lookupError] = findDocumentNode(obj, instance)
+        % findDocumentNode - The document node with the identifier of an instance written in place
+        %
+        %   target is [] when the document has no node with that
+        %   identifier, or when the instance is that node.
+
+            lookupError = MException.empty();
+            identifier = char(instance.id);
+            target = [];
+            if obj.InstancesById.isKey(identifier)
+                documentNode = obj.InstancesById(identifier);
+                isSameObject = strcmp(class(documentNode), class(instance)) ...
+                    && documentNode == instance;
+                if ~isSameObject
+                    target = documentNode;
+                end
+            end
         end
 
         function [target, lookupError] = findTarget(obj, stub)

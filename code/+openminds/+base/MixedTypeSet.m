@@ -278,7 +278,12 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
                 structure (1,1) struct
             end
 
-            if isfield(structure, 'at_id') % Linked instance
+            if isInlineNode(structure) % Linked instance written in place
+                instance = openminds.fromTypeName(structure.at_type);
+                mustBeOneOf(instance, obj(1).ALLOWED_TYPES)
+                instance = instance.fromStruct(structure);
+
+            elseif isfield(structure, 'at_id') % Linked instance
                 instance = obj.initializeFromIdentifier(structure.at_id);
 
             elseif isfield(structure, 'x_id') % Linked instance
@@ -522,4 +527,16 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
         end
     end
 
+end
+
+function tf = isInlineNode(structure)
+% True for a linked node written in place: an identifier, a @type and
+% property values. Such a node is built in full, as it is in a linked
+% property that allows one type. A structure with an identifier and no
+% values is a link.
+
+    hasIdentifier = isfield(structure, 'at_id') || isfield(structure, 'x_id');
+    valueFields = setdiff(string(fieldnames(structure)), ...
+        openminds.internal.utility.jsonLdKeywordFields());
+    tf = hasIdentifier && isfield(structure, 'at_type') && ~isempty(valueFields);
 end
