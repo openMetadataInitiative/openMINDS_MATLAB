@@ -87,6 +87,12 @@ classdef Collection < handle
         % reference to a controlled instance to the library instance that
         % is its node, or [] when the reference stays a link
         LibraryLookups containers.Map
+
+        % NumBlankNodeIdentifiers - Number of blank node identifiers that
+        % getBlankNodeIdentifier has given out. A node is given its
+        % identifier before it is registered in Nodes, so the number of
+        % nodes does not tell how many identifiers are taken.
+        NumBlankNodeIdentifiers (1,1) double = 0
     end
 
     methods % Constructor
@@ -533,7 +539,7 @@ classdef Collection < handle
 
             wasAdded = false;
 
-            if isempty(instance.id)
+            if isempty(instance.id) || isequal(instance.id, "")
                 instance.id = obj.getBlankNodeIdentifier();
             end
 
@@ -661,9 +667,26 @@ classdef Collection < handle
         end
 
         function identifier = getBlankNodeIdentifier(obj)
-            fmt = '_:%06d';
-            identifier = length(obj) + 1;
-            identifier = sprintf(fmt, identifier);
+        % getBlankNodeIdentifier - A blank node identifier no node of the collection has
+        %
+        %   Each call on a collection object gives a new identifier, also
+        %   while the nodes that earlier identifiers were given to are not
+        %   yet in Nodes. An identifier of a node in Nodes, such as one
+        %   read from a file, or of a node that is being added, is passed
+        %   over. A collection loaded from a file starts counting again,
+        %   so it can give out the identifier of a node that was removed
+        %   before the file was saved.
+            identifier = "";
+            while identifier == "" || obj.isIdentifierTaken(identifier)
+                obj.NumBlankNodeIdentifiers = obj.NumBlankNodeIdentifiers + 1;
+                identifier = sprintf("_:%06d", obj.NumBlankNodeIdentifiers);
+            end
+        end
+
+        function isTaken = isIdentifierTaken(obj, identifier)
+        % isIdentifierTaken - Whether a node in Nodes or a node being added has the identifier
+            isTaken = (obj.NumNodes > 0 && isKey(obj.Nodes, identifier)) ...
+                || any(cellfun(@(node) isequal(node.id, identifier), obj.NodesBeingAdded));
         end
     end
 
