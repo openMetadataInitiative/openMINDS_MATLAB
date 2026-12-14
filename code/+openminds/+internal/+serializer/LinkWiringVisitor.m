@@ -9,8 +9,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %
 %   A stub naming a controlled instance that is not part of the document
 %   is resolved from the local instance library instead. A stub naming an
-%   openMINDS instance IRI that the library cannot resolve is left as it
-%   is and recorded in UnresolvedLinks.
+%   openMINDS instance IRI whose type segment names no type, or whose name
+%   the library lacks, is left as it is and recorded in UnresolvedLinks.
+%   A link to a controlled term is resolved when its node is built, so it
+%   does not reach this visitor as a stub.
 %
 %   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
 %   the type of each instance a link names with the types its property
@@ -118,8 +120,8 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 
             [target, lookupError] = obj.findTarget(child);
             if ~isempty(lookupError)
-                reason = sprintf(['the property "%s" of %s links to "%s", which the ', ...
-                    'instance library cannot resolve: %s'], ...
+                reason = sprintf("the property ""%s"" of %s links to ""%s"", which the " + ...
+                    "instance library cannot resolve: %s", ...
                     propertyName, class(parentNode), child.id, lookupError.message);
                 obj.addLinkReason("UnresolvedLinks", reason)
                 return
@@ -145,8 +147,9 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         % findTarget - The instance a stub names, or [] if it is not known
         %
         %   lookupError is the error raised when the stub names an
-        %   openMINDS instance IRI that the instance library cannot
-        %   resolve, and empty otherwise.
+        %   openMINDS instance IRI whose type segment names no type, or
+        %   whose name the instance library lacks, and empty otherwise.
+        %   Any other error from the lookup is raised.
 
             identifier = char(stub.id);
             lookupError = MException.empty();
@@ -161,6 +164,12 @@ classdef LinkWiringVisitor < openminds.base.Visitor
                 try
                     target = openminds.instanceFromIRI(stub.id);
                 catch lookupError
+                    unresolvedIdentifiers = [ ...
+                        "openMINDS:ParseInstanceIRI:UnresolvedType", ...
+                        "openMINDS:HasControlledInstance:UnknownInstanceName"];
+                    if ~any(lookupError.identifier == unresolvedIdentifiers)
+                        rethrow(lookupError)
+                    end
                     target = [];
                 end
             else
@@ -176,8 +185,8 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         %   instance looked up for a term the instance library does not
         %   hold has a generated identifier.
 
-            reason = sprintf(['the property "%s" of %s links to "%s", an ', ...
-                'instance of %s. The property accepts: %s'], ...
+            reason = sprintf("the property ""%s"" of %s links to ""%s"", an " + ...
+                "instance of %s. The property accepts: %s", ...
                 propertyName, class(parentNode), stub.id, class(target), ...
                 strjoin(acceptedClassNames, ', '));
             obj.addLinkReason("DisallowedLinks", reason)

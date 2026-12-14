@@ -1143,6 +1143,19 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 ["1 of the nodes", "_:person-1", "contactInformation", UnresolvableInstanceIri])
         end
 
+        function testUnresolvableLinksOfNodesWithoutIdentifierInStrictMode(testCase)
+        % Two nodes without an @id share one label in the report, and are
+        % still counted as two nodes.
+
+            node = sprintf(['{"@type": "%sPerson", "givenName": "Ada", "preferredName": "Ada", ', ...
+                '"contactInformation": {"@id": "%s"}}'], ...
+                DeserializerTest.TypeIRI, "https://openminds.om-i.org/instances/notAType/foo");
+            document = DeserializerTest.collectionDocument(node, node);
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["2 of the nodes", "<node without an identifier>"])
+        end
+
         function testAcceptedLinksAreWiredInStrictMode(testCase)
         % A strict read wires a link to a node of an accepted type, here
         % one of the types of a mixed-type property, and keeps a

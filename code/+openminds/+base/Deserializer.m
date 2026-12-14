@@ -33,7 +33,8 @@ classdef (Abstract) Deserializer < handle
         % property (see findInvalidValues), a node whose @type names no
         % type of the active model, a node with a link to a node of a
         % type the property does not accept, and a node with a link to an
-        % openMINDS instance IRI that the instance library cannot resolve.
+        % openMINDS instance IRI of a type other than a controlled term
+        % that the instance library cannot resolve.
         % Under "warning", a node with such an @id is read, the next two
         % raise the error of the type lookup or of the property, and a
         % link the library cannot resolve is kept as a reference and
@@ -56,8 +57,8 @@ classdef (Abstract) Deserializer < handle
         %   rounds: first the nodes that cannot be built, then, once every
         %   node is built and the links are wired, the nodes holding a link
         %   to an instance of a type the property does not accept or to an
-        %   openMINDS instance IRI that the instance library cannot
-        %   resolve. An error in the first round ends the read before the
+        %   openMINDS instance IRI, of a type other than a controlled term,
+        %   that the instance library cannot resolve. An error in the first round ends the read before the
         %   second.
 
             rawStructs = obj.parseToStructs(data);
@@ -90,10 +91,13 @@ classdef (Abstract) Deserializer < handle
             if isempty(unwiredLinks)
                 return
             end
-            unwiredLinks = obj.nameUnidentifiedNodes(unwiredLinks, rawStructs);
+            % Nodes written without an @id share one label in the report,
+            % so the links are joined by node before they are labelled.
+            unwiredLinks = obj.nameUnidentifiedNodes( ...
+                joinReasonsByNode(unwiredLinks), rawStructs);
 
             if obj.UnreadableNodePolicy == "error"
-                obj.reportUnreadableNodes(joinReasonsByNode(unwiredLinks));
+                obj.reportUnreadableNodes(unwiredLinks);
             else
                 obj.reportUnresolvedLinks(unwiredLinks);
             end
@@ -308,13 +312,13 @@ classdef (Abstract) Deserializer < handle
         %   were, so this is a warning.
 
             details = arrayfun( ...
-                @(entry) sprintf('  %s: %s', entry.Identifier, entry.Reason), ...
-                unresolved, 'UniformOutput', false);
+                @(entry) sprintf("  %s: %s", entry.Identifier, entry.Reason), ...
+                unresolved);
 
-            warning('openMINDS:Deserializer:UnresolvedLinks', ...
-                ['%d of the nodes in the data link to openMINDS instances that ', ...
-                'the instance library cannot resolve. The links are kept as ', ...
-                'references:\n%s'], numel(unresolved), strjoin(details, newline))
+            warning("openMINDS:Deserializer:UnresolvedLinks", ...
+                "%d of the nodes in the data link to openMINDS instances that " + ...
+                "the instance library cannot resolve. The links are kept as " + ...
+                "references:\n%s", numel(unresolved), strjoin(details, newline))
         end
 
         function reportDroppedProperties(~, dropped)
