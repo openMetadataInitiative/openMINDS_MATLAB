@@ -107,9 +107,9 @@ classdef (Abstract) ControlledTerm < openminds.Node
         %   elsewhere in the same document, or in another graph. It is read
         %   as a reference (IsReference true) that keeps the identifier, so
         %   the deserializer can wire it to that node, a collection does not
-        %   count it as a node, and saving writes the same link. A link with any other identifier,
-        %   an openMINDS instance IRI or a name such as "homoSapiens", is
-        %   looked up in the library.
+        %   count it as a node, and saving writes the same link. A link with
+        %   any other identifier, an openMINDS instance IRI or a name such
+        %   as "homoSapiens", is looked up in the library.
 
             identifier = openminds.internal.utility.getStructIdentifier(structure);
 
