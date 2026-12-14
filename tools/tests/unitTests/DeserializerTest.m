@@ -19,6 +19,11 @@ classdef DeserializerTest < matlab.unittest.TestCase
             'Delete', ["\u007F", "a character that cannot occur in an IRI"], ...
             'C1ControlCharacter', ["\u0085", "a character that cannot occur in an IRI"], ...
             'BlankNodeWithoutLabel', ["_:", "the blank node identifier has no label"])
+        % Order of a top-level node and a node that holds a copy of it
+        % written in place, as indices into a list of the two
+        InlineNodeOrder = struct( ...
+            'TopLevelNodeFirst', [1, 2], ...
+            'HoldingNodeFirst', [2, 1])
         % Values of @id that are not strings, as written in a JSON document
         NonStringIdentifier = struct( ...
             'Number', "12345", ...
@@ -232,6 +237,90 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.assertNumElements(instances, 1)
             testCase.verifyTrue(instances{1}.contactInformation.isReference(), ...
                 'A reference the document does not define stays unresolved.')
+        end
+    end
+
+    methods (Test) % Linked nodes written in place
+
+        function testInlineNodeInMixedTypePropertyIsReadWithItsProperties(testCase)
+        % A linked node written in place, with @id, @type and properties,
+        % in a property that allows several types is built in full, as it
+        % is in a property that allows one type.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "_:orcid-1", "@type": "%sORCID", ', ...
+                 '"identifier": "https://orcid.org/0000-0002-1825-0097"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            orcid = instances{1}.digitalIdentifier;
+            testCase.assertClass(orcid, "openminds.core.digitalidentifier.ORCID")
+            testCase.verifyEqual(orcid.id, "_:orcid-1")
+            testCase.verifyEqual(orcid.identifier, "https://orcid.org/0000-0002-1825-0097")
+            testCase.verifyFalse(orcid.isReference())
+        end
+
+        function testInlineNodeOfDisallowedTypeInMixedTypePropertyIsRefused(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "_:contact-1", "@type": "%sContactInformation", ', ...
+                 '"email": "ada@example.org"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "digitalIdentifier"])
+        end
+
+        function testLinkInMixedTypePropertyIsReference(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/orcid-1"}]}'], ...
+                DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
+        end
+
+        function testLinkWithTypeAndNullValuesIsReference(testCase)
+        % A serializer that writes every property gives a link a @type and
+        % null values. It has no values to build a node from.
+
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/orcid-1", ', ...
+                 '"@type": "%sORCID", "identifier": null}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
+        end
+
+        function testInlineNodeIsWiredToDocumentNodeWithItsIdentifier(testCase, InlineNodeOrder)
+        % A node written in place whose @id a top-level node also carries
+        % is the top-level node after the read, whatever the order of the
+        % nodes, so the document holds one object per identifier.
+
+            orcidNode = sprintf(['{"@id": "_:orcid-1", "@type": "%sORCID", ', ...
+                '"identifier": "https://orcid.org/0000-0002-1825-0097"}'], DeserializerTest.TypeIRI);
+            personNode = sprintf(['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                '"digitalIdentifier": [%s]}'], DeserializerTest.TypeIRI, orcidNode);
+            nodes = {orcidNode, personNode};
+            document = DeserializerTest.collectionDocument(nodes{InlineNodeOrder});
+
+            instances = testCase.deserialize(document);
+
+            person = DeserializerTest.findById(instances, "_:person-1");
+            orcid = DeserializerTest.findById(instances, "_:orcid-1");
+            testCase.assertNotEmpty(person)
+            testCase.assertNotEmpty(orcid)
+            testCase.verifySameHandle(person.digitalIdentifier, orcid)
         end
     end
 

@@ -278,7 +278,10 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
                 structure (1,1) struct
             end
 
-            if isfield(structure, 'at_id') % Linked instance
+            if isInlineNode(structure) % Linked instance written in place
+                instance = obj.initializeInlineNode(structure);
+
+            elseif isfield(structure, 'at_id') % Linked instance
                 instance = obj.initializeFromIdentifier(structure.at_id);
 
             elseif isfield(structure, 'x_id') % Linked instance
@@ -295,6 +298,28 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
                     'instance needs an "at_type" field naming one of: %s.'], ...
                     strjoin(fieldnames(structure), ', '), strjoin(obj(1).ALLOWED_TYPES, ', '))
             end
+        end
+
+        function instance = initializeInlineNode(obj, structure)
+        % initializeInlineNode - Build a linked node written in place
+        %
+        %   The node is built by the constructor of its type, as a node in
+        %   a linked property that allows one type is, so a controlled term
+        %   gets the handling of its own constructor.
+
+            if isfield(structure, 'at_type')
+                typeName = structure.at_type;
+            else
+                typeName = structure.x_type;
+            end
+            className = openminds.enum.Types.fromAtType(typeName).ClassName;
+
+            if ~any(strcmp(className, obj(1).ALLOWED_TYPES))
+                error('OPENMINDS_MATLAB:PropertyValidators:MustBeTypeOf', ...
+                    'A linked node of type %s was given where one of these types is allowed: %s', ...
+                    className, strjoin(obj(1).ALLOWED_TYPES, ', '))
+            end
+            instance = feval(className, structure);
         end
 
         function instance = initializeFromIdentifier(obj, identifier)
@@ -522,4 +547,36 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
         end
     end
 
+end
+
+function tf = isInlineNode(structure)
+% True for a linked node written in place: an identifier, a @type and at
+% least one property value. Such a node is built in full, as it is in a
+% linked property that allows one type. A structure with an identifier
+% and no values, or only null values, is a link.
+
+    hasIdentifier = isfield(structure, 'at_id') || isfield(structure, 'x_id');
+    hasType = isfield(structure, 'at_type') || isfield(structure, 'x_type');
+    if ~(hasIdentifier && hasType)
+        tf = false;
+        return
+    end
+
+    valueFields = setdiff(string(fieldnames(structure))', ...
+        openminds.internal.utility.jsonLdKeywordFields());
+    hasValue = arrayfun(@(name) ~isEmptyValue(structure.(name)), valueFields);
+    tf = any(hasValue);
+end
+
+function tf = isEmptyValue(value)
+% A decoded document gives "" as '', which is a value; null and an absent
+% property are empty.
+
+    if ischar(value)
+        tf = false;
+    elseif isstring(value)
+        tf = all(ismissing(value));
+    else
+        tf = isempty(value);
+    end
 end

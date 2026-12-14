@@ -5,7 +5,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %   linked properties hold stubs carrying an identifier and nothing else.
 %   This visitor walks the instances and swaps each stub for the instance
 %   with that identifier, so the separate nodes of a document become one
-%   connected graph.
+%   connected graph. A linked node written in place, with its own
+%   property values, is swapped for the document node with the same
+%   identifier when the document has one of a type the property accepts,
+%   so each identifier is one object whatever the order of the nodes.
 %
 %   A stub naming a controlled instance that is not part of the document
 %   is resolved from the local instance library instead. A stub naming an
@@ -109,12 +112,22 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         function [child, isDisallowed] = wireChild(obj, parentNode, propertyName, child)
         % wireChild - Swap a stub for the instance it names
         %
+        %   A node written in place in a linked property is swapped for
+        %   the document node with its identifier, if the document has one
+        %   of a type the property accepts. Otherwise the node is kept as
+        %   it was written.
+        %
         %   isDisallowed is true when the stub is kept because the
         %   instance it names is of a type the property does not accept.
 
             isDisallowed = false;
 
             if ~child.isReference()
+                target = obj.findDocumentNode(child);
+                if ~isempty(target) && isAcceptedBy(target, ...
+                        string(parentNode.LINKED_PROPERTIES.(propertyName)))
+                    child = target;
+                end
                 return
             end
 
@@ -132,8 +145,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 
             if obj.CheckLinkTypes
                 acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
-                isAccepted = any(arrayfun(@(className) isa(target, className), acceptedClassNames));
-                if ~isAccepted
+                if ~isAcceptedBy(target, acceptedClassNames)
                     obj.recordDisallowedLink(parentNode, propertyName, child, target, acceptedClassNames)
                     isDisallowed = true;
                     return
@@ -141,6 +153,24 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
 
             child = target;
+        end
+
+        function target = findDocumentNode(obj, instance)
+        % findDocumentNode - The document node with the identifier of an instance written in place
+        %
+        %   target is [] when the document has no node with that
+        %   identifier, or when the instance is that node.
+
+            identifier = char(instance.id);
+            target = [];
+            if obj.InstancesById.isKey(identifier)
+                documentNode = obj.InstancesById(identifier);
+                isSameObject = strcmp(class(documentNode), class(instance)) ...
+                    && documentNode == instance;
+                if ~isSameObject
+                    target = documentNode;
+                end
+            end
         end
 
         function [target, lookupError] = findTarget(obj, stub)
@@ -211,4 +241,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             obj.(listName) = links;
         end
     end
+end
+
+function tf = isAcceptedBy(instance, acceptedClassNames)
+% True if the instance is of one of the classes a linked property accepts.
+
+    tf = any(arrayfun(@(className) isa(instance, className), acceptedClassNames));
 end
