@@ -78,8 +78,7 @@ classdef (Abstract) Deserializer < handle
         %   its schema requires, itself or in a value embedded in it, is
         %   not read either. A node written out in full as the value of a
         %   linked property is not checked. Under the "warning" policy an
-        %   incomplete node is read as it is: data from the Knowledge Graph
-        %   is often incomplete, and reading it is a deliberate use.
+        %   incomplete node is read as it is.
 
             instances = cell(1, numel(rawStructs));
             unreadable = struct('Identifier', {}, 'Reason', {});

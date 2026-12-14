@@ -434,8 +434,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
         end
 
         function testMissingRequiredPropertyIsReadByDefault(testCase)
-        % Data from the Knowledge Graph is often incomplete and is read on
-        % purpose. Under the default policy such a node is read as it is.
+        % Under the default policy a node that lacks a required property is
+        % read as it is.
 
             document = DeserializerTest.collectionDocument(sprintf( ...
                 '{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada"}', ...
