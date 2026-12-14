@@ -85,10 +85,11 @@ classdef (Abstract) Deserializer < handle
             end
 
             % With the "error" policy the nodes that hold unwired links are
-            % reported as unreadable. With "warning" the links are kept as
-            % references and each kind is reported once. Nodes written
-            % without an @id share one label in the report, so the links
-            % are joined by node before they are labelled.
+            % reported as unreadable. Each list of the visitor has one entry
+            % per node, so the two lists are joined by node before nodes
+            % written without an @id are labelled, which gives them one
+            % shared label. With "warning" the links are kept as references
+            % and each list is reported once.
             if obj.UnreadableNodePolicy == "error"
                 unwiredLinks = [visitor.DisallowedLinks, visitor.UnresolvedLinks];
                 if ~isempty(unwiredLinks)
