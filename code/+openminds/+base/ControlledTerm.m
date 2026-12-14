@@ -54,6 +54,12 @@ classdef (Abstract) ControlledTerm < openminds.Node
                     numInstances = numel(instanceSpec);
                     if numInstances > 1
                         obj(numInstances) = feval(class(obj));
+                        % Growing the array fills the elements in between
+                        % with copies of one default object, which share
+                        % its identifier.
+                        for i = 1:numInstances
+                            obj(i).id = obj(i).generateInstanceId();
+                        end
                     end
                     for i = 1:numel(instanceSpec)
                         obj(i).initializeFromStructure(instanceSpec(i));

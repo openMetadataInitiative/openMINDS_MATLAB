@@ -217,18 +217,18 @@ classdef ControlledTermTest < matlab.unittest.TestCase
 
         function testTermFromStructWithEmptyIdentifierGetsAnIdentifier(testCase, EmptyIdentifier)
             term = openminds.controlledterms.Technique( ...
-                struct('at_id', EmptyIdentifier, 'name', "user-defined"));
+                struct("at_id", EmptyIdentifier, "name", "user-defined"));
 
             testCase.verifyEqual(term.name, "user-defined")
             testCase.verifyNotEmpty(char(term.id))
         end
 
-        function testStructArrayWithEmptyIdentifiersGetsUniqueIdentifiers(testCase)
+        function testStructArrayWithEmptyIdentifiersGetsUniqueIdentifiers(testCase, EmptyIdentifier)
         % Each element without an identifier gets its own, and an element
         % with one keeps it.
 
-            structures = struct('at_id', {"", "_:technique-2", "", ""}, ...
-                'name', {"a", "b", "c", "d"});
+            structures = struct("at_id", {EmptyIdentifier, "_:technique-2", EmptyIdentifier, EmptyIdentifier}, ...
+                "name", {"a", "b", "c", "d"});
 
             terms = openminds.controlledterms.Technique(structures);
 
@@ -239,15 +239,29 @@ classdef ControlledTermTest < matlab.unittest.TestCase
             testCase.verifyNumElements(unique(identifiers), 4)
         end
 
+        function testStructArrayWithoutValuesGetsUniqueIdentifiers(testCase, EmptyIdentifier)
+        % Structures with a type and no values carry nothing to build a
+        % term from, and each element still gets its own identifier.
+
+            structures = struct("at_id", {EmptyIdentifier, EmptyIdentifier, EmptyIdentifier, EmptyIdentifier}, ...
+                "at_type", "https://openminds.om-i.org/types/Technique");
+
+            terms = openminds.controlledterms.Technique(structures);
+
+            identifiers = [terms.id];
+            testCase.assertNumElements(identifiers, 4)
+            testCase.verifyNumElements(unique(identifiers), 4)
+        end
+
         function testTermsWithoutIdentifiersFitListOfUniqueItems(testCase)
         % technique holds a list of unique items. Terms written in place
         % without identifiers are different terms, so the list accepts
         % them.
 
             datasetVersion = openminds.core.DatasetVersion();
-            datasetVersion.technique = struct('at_id', {"", ""}, ...
-                'at_type', "https://openminds.om-i.org/types/Technique", ...
-                'name', {"a", "b"});
+            datasetVersion.technique = struct("at_id", {"", ""}, ...
+                "at_type", "https://openminds.om-i.org/types/Technique", ...
+                "name", {"a", "b"});
 
             testCase.verifyNumElements(datasetVersion.technique, 2)
         end
