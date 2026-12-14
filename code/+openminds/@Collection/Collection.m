@@ -82,6 +82,13 @@ classdef Collection < handle
         MetadataStore openminds.interface.MetadataStore = openminds.internal.FileMetadataStore.empty
     end
 
+    properties (Access = private)
+        % LibraryLookups - Map from the class and identifier of a
+        % reference to a controlled instance to the library instance that
+        % is its node, or [] when the reference stays a link
+        LibraryLookups containers.Map
+    end
+
     methods % Constructor
         function obj = Collection(instance, options)
         % Create an instance of an openMINDS collection
@@ -136,6 +143,7 @@ classdef Collection < handle
                 obj.Nodes = containers.Map;
                 obj.TypeMap = containers.Map;
             end
+            obj.LibraryLookups = containers.Map('KeyType', 'char', 'ValueType', 'any');
 
             obj.initializeFromInstances(instance)
 
@@ -529,6 +537,13 @@ classdef Collection < handle
                 instance.id = obj.getBlankNodeIdentifier();
             end
 
+            % Checked before the library lookup below, so that a
+            % reference to a controlled instance that is already a node
+            % is not looked up again on every save.
+            if obj.NumNodes > 0 && isKey(obj.Nodes, instance.id) && options.AbortIfNodeExists
+                return
+            end
+
             if ~openminds.interface.LinkResolver.isTypeKnown(instance)
                 % A reference whose type is not known has nothing but its
                 % identifier, whatever that identifier looks like. It
@@ -542,11 +557,21 @@ classdef Collection < handle
                 || startsWith(instance.id, "https://openminds.om-i.org/instances/");
 
             if isControlledInstance
-                % A controlled instance is a reference into the instance
-                % library, which every reader has, so it can be a node of
-                % the collection. Whether it is one is a preference.
+                % An identifier in an openMINDS instances namespace names a
+                % controlled instance. Whether it is a node of the
+                % collection is a preference.
                 if ~openminds.getpref('AddControlledInstanceToCollection')
                     return
+                end
+
+                if instance.isReference()
+                    % The node for a reference is the instance from the
+                    % library, so that it has the properties of the
+                    % controlled instance and not only its identifier.
+                    instance = obj.takeFromLibrary(instance);
+                    if isempty(instance)
+                        return
+                    end
                 end
             elseif instance.isReference()
                 % Any other reference, which is of a known type, stands
@@ -558,15 +583,6 @@ classdef Collection < handle
                 return
             end
 
-            if obj.NumNodes > 0
-                if isKey(obj.Nodes, instance.id)
-                    % warning('Node with id %s already exists in collection', instance.id)
-                    if options.AbortIfNodeExists
-                        return
-                    end
-                end
-            end
-
             % A link back to a node that is still being added is a cycle.
             % That node is not in Nodes yet, so it is recognised here.
             if obj.isBeingAdded(instance)
@@ -575,8 +591,18 @@ classdef Collection < handle
             obj.NodesBeingAdded{end+1} = instance;
             addingCleanup = onCleanup(@() obj.finishAdding(instance));
 
-            % Add subnodes first
-            obj.addSubNodes(instance)
+            % Subnodes are added before the node. A library instance is
+            % added without them: its links name other library instances,
+            % which a reader can get from the library by their IRIs.
+            % Adding them would make one link to an atlas version add
+            % every parcellation entity version it links to. The test is
+            % on the instance, not on how it was added, because save adds
+            % the nodes again, to a new collection.
+            isLibraryInstance = isControlledInstance ...
+                && isa(instance, "openminds.internal.mixin.HasControlledInstance");
+            if ~isLibraryInstance
+                obj.addSubNodes(instance)
+            end
 
             if ~options.AddSubNodesOnly
                 obj.Nodes(instance.id) = {instance};
@@ -642,6 +668,60 @@ classdef Collection < handle
     end
 
     methods (Access = private)
+        function libraryInstance = takeFromLibrary(obj, reference)
+        % takeFromLibrary - The library instance to add as the node for a reference
+        %
+        %   Returns [] when the reference stays a link. The linking
+        %   instance keeps the reference, and its link is written with the
+        %   reference's identifier, so the library instance can be the
+        %   node only when the library has it under that identifier and as
+        %   an instance of the reference's class.
+        %
+        %   addNode runs for every instance that links to a reference, and
+        %   again for every node each time the links are updated, as save
+        %   does. The outcome is kept in LibraryLookups, so each reference
+        %   is looked up, and warned about, once per collection.
+
+            lookupKey = sprintf('%s %s', class(reference), reference.id);
+            if isKey(obj.LibraryLookups, lookupKey)
+                libraryInstance = obj.LibraryLookups(lookupKey);
+                return
+            end
+
+            identifier = char(reference.id);
+            libraryInstance = getLibraryInstance(identifier);
+
+            if isempty(libraryInstance)
+                warning('openMINDS:Collection:ControlledInstanceNotFound', ...
+                    ['The instance library has no instance with the identifier ', ...
+                    '"%s", so the link is kept as a reference to a node that ', ...
+                    'is not in the collection.'], identifier)
+            elseif ~isa(libraryInstance, class(reference))
+                % The IRI names an instance of another type, which the
+                % linking property may not allow.
+                warning('openMINDS:Collection:ControlledInstanceTypeMismatch', ...
+                    ['The instance library has "%s" as an instance of %s, ', ...
+                    'not of %s, so the link is kept as a reference to a node ', ...
+                    'that is not in the collection.'], ...
+                    identifier, class(libraryInstance), class(reference))
+                libraryInstance = [];
+            elseif ~strcmp(libraryInstance.id, identifier)
+                % The library has the instance under another identifier,
+                % as for an IRI in the openminds.ebrains.eu namespace or a
+                % name in another case. A node under that identifier is
+                % not the node the link names.
+                warning('openMINDS:Collection:ControlledInstanceIdentifierMismatch', ...
+                    ['The instance library has the controlled instance "%s" ', ...
+                    'under the identifier "%s", so the link is kept as a ', ...
+                    'reference to a node that is not in the collection. ', ...
+                    'Link to "%s" to add the instance from the library.'], ...
+                    identifier, libraryInstance.id, libraryInstance.id)
+                libraryInstance = [];
+            end
+
+            obj.LibraryLookups(lookupKey) = libraryInstance;
+        end
+
         function initializeFromInstances(obj, instance)
         % Initialize collection from a set of metadata instances
             if ~isempty(instance) && ~isempty(instance{1})
@@ -721,5 +801,47 @@ classdef Collection < handle
             allIds = intersect( existingKeys, allIds{1} );
             obj.TypeMap(instanceType.ClassName) = {allIds};
         end
+    end
+end
+
+function instance = getLibraryInstance(identifier)
+%getLibraryInstance - The instance with an identifier, taken from the instance library
+%   Returns [] when the library has no instance for the identifier: its
+%   type segment resolves to no openMINDS type, the type has no library
+%   instances, or the library has no instance of the type with that name.
+%   Any other error is rethrown.
+%
+%   Constructing a controlled term whose name the library does not have
+%   gives a term with a blank-node identifier and the warning
+%   openMINDS:ControlledTerm:UnknownInstanceName, because a user may
+%   define a term of their own. The warning is turned off for the lookup,
+%   and the blank-node identifier marks the instance as not found.
+
+    notFoundIdentifiers = [ ...
+        "openMINDS:ParseInstanceIRI:UnresolvedType", ...
+        "openMINDS:HasControlledInstance:UnknownInstanceName"];
+
+    instance = [];
+
+    warningState = warning("off", "openMINDS:ControlledTerm:UnknownInstanceName");
+    restoreWarning = onCleanup(@() warning(warningState));
+
+    try
+        [instanceType, ~] = openminds.utility.parseInstanceIRI(identifier);
+        % instanceFromIRI calls fromName on the type's class, which only
+        % a type with library instances has.
+        if isempty(openminds.internal.listControlledInstances(instanceType))
+            return
+        end
+        libraryInstance = openminds.instanceFromIRI(identifier);
+    catch ME
+        if ~ismember(ME.identifier, notFoundIdentifiers)
+            rethrow(ME)
+        end
+        return
+    end
+
+    if ~startsWith(libraryInstance.id, "_:")
+        instance = libraryInstance;
     end
 end
