@@ -87,6 +87,12 @@ classdef Collection < handle
         % reference to a controlled instance to the library instance that
         % is its node, or [] when the reference stays a link
         LibraryLookups containers.Map
+
+        % NumBlankNodeIdentifiers - Number of blank node identifiers that
+        % getBlankNodeIdentifier has given out. A node is given its
+        % identifier before it is registered in Nodes, so the number of
+        % nodes does not tell how many identifiers are taken.
+        NumBlankNodeIdentifiers (1,1) double = 0
     end
 
     methods % Constructor
@@ -533,7 +539,7 @@ classdef Collection < handle
 
             wasAdded = false;
 
-            if isempty(instance.id)
+            if isempty(instance.id) || isequal(instance.id, "")
                 instance.id = obj.getBlankNodeIdentifier();
             end
 
@@ -661,9 +667,17 @@ classdef Collection < handle
         end
 
         function identifier = getBlankNodeIdentifier(obj)
-            fmt = '_:%06d';
-            identifier = length(obj) + 1;
-            identifier = sprintf(fmt, identifier);
+        % getBlankNodeIdentifier - A blank node identifier no node has
+        %
+        %   Each call gives a new identifier, also while the nodes that
+        %   earlier identifiers were given to are not yet in Nodes. An
+        %   identifier that is already a key of Nodes, such as one read
+        %   from a file, is passed over.
+            identifier = "";
+            while identifier == "" || (obj.NumNodes > 0 && isKey(obj.Nodes, identifier))
+                obj.NumBlankNodeIdentifiers = obj.NumBlankNodeIdentifiers + 1;
+                identifier = sprintf("_:%06d", obj.NumBlankNodeIdentifiers);
+            end
         end
     end
 

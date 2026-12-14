@@ -14,6 +14,9 @@ classdef CollectionTest < matlab.unittest.TestCase
         OtherHomoSapiensIRI = struct( ...
             "legacyNamespace", "https://openminds.ebrains.eu/instances/species/homoSapiens", ...
             "otherCase", "https://openminds.om-i.org/instances/species/HomoSapiens")
+
+        % Identifiers that the collection replaces with a blank node identifier
+        EmptyIdentifier = struct("empty", string.empty, "emptyText", "")
     end
 
     methods (TestMethodSetup)
@@ -212,6 +215,60 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyEqual(length(collection), 2)
             testCase.verifyTrue(collection.contains(first))
             testCase.verifyTrue(collection.contains(second))
+        end
+    end
+
+    methods (Test) % Blank node identifiers
+        function testLinkedNodesWithoutIdentifiersGetTheirOwnIdentifiers(testCase, EmptyIdentifier)
+        % A node's linked nodes are given their identifiers before the
+        % node is registered, so the number of registered nodes is the
+        % same for both.
+
+            parent = openminds.core.ContentType("name", "parent/type");
+            child = openminds.core.ContentType("name", "child/type");
+            parent.isBasedOn = child;
+            parent.id = EmptyIdentifier;
+            child.id = EmptyIdentifier;
+
+            collection = openminds.Collection(parent);
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyTrue(startsWith(parent.id, "_:"))
+            testCase.verifyTrue(startsWith(child.id, "_:"))
+            testCase.verifyNotEqual(parent.id, child.id)
+        end
+
+        function testBlankNodeIdentifierPassesOverTakenIdentifier(testCase, EmptyIdentifier)
+        % A node that already has an identifier in the form the
+        % collection gives out keeps it, and the next node without an
+        % identifier is given another one.
+
+            named = openminds.core.ContentType("name", "named/type");
+            named.id = "_:000001";
+            unnamed = openminds.core.ContentType("name", "unnamed/type");
+            unnamed.id = EmptyIdentifier;
+
+            collection = openminds.Collection(named, unnamed);
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyEqual(named.id, "_:000001")
+            testCase.verifyEqual(unnamed.id, "_:000002")
+        end
+
+        function testRemovedNodeIdentifierIsNotGivenAgain(testCase)
+        % An identifier stays with the node it was given to, also after
+        % that node is removed from the collection.
+
+            first = openminds.core.ContentType("name", "first/type");
+            first.id = string.empty;
+            collection = openminds.Collection(first);
+            collection.remove(first);
+
+            second = openminds.core.ContentType("name", "second/type");
+            second.id = string.empty;
+            collection.add(second);
+
+            testCase.verifyNotEqual(second.id, first.id)
         end
     end
 
@@ -1215,18 +1272,6 @@ classdef CollectionTest < matlab.unittest.TestCase
             % Verify that instances are loaded
             testCase.verifyEqual(length(instances), expectedNumDocuments);
         end
-        
-        % % function testGetBlankNodeIdentifier(testCase)
-        % %     % Test the getBlankNodeIdentifier method
-        % %     collection = openminds.Collection();
-        % % 
-        % %     % Get a blank node identifier using reflection
-        % %     identifier = collection.getBlankNodeIdentifier();
-        % % 
-        % %     % Verify that the identifier is a string and starts with "_:"
-        % %     testCase.verifyTrue(isstring(identifier) || ischar(identifier));
-        % %     testCase.verifyTrue(startsWith(char(identifier), '_:'));
-        % % end
     end
 
     methods (Access = private)
