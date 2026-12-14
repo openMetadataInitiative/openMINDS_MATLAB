@@ -266,9 +266,17 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             end
         end
 
-        function values = doForLinkedEdge(obj, ~, ~, children)
+        function values = doForLinkedEdge(obj, parentNode, propertyName, children)
         % A linked instance is always a reference. The instance itself is
         % queued so it can be emitted as a document of its own.
+        %
+        % A reference of known type gets no document, so in a property
+        % that allows several types its type is written with the link,
+        % as {"@id": ..., "@type": ...}. A property that allows one type
+        % has the type from its declaration, and an openMINDS instance
+        % IRI names its type and is read from the instance library.
+
+            allowsSeveralTypes = numel(parentNode.LINKED_PROPERTIES.(propertyName)) > 1;
 
             % Each child is referenced on its own rather than through one
             % concatenated array, because a property may hold instances of
@@ -278,6 +286,9 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             for i = 1:numel(children)
                 reference = obj.createReferences(children{i});
                 values{i} = reference{1};
+                if allowsSeveralTypes && isTypedReference(children{i})
+                    values{i}.at_type = children{i}.X_TYPE;
+                end
                 obj.enqueueDocument(children{i});
             end
         end
@@ -428,4 +439,12 @@ classdef (Abstract) Serializer < openminds.base.Transformer
             assert(endsWith(iri, '/'), 'Vocabulary IRI should end with "/"')
         end
     end
+end
+
+function tf = isTypedReference(instance)
+% True for a reference of known type outside the instance library.
+
+    tf = instance.isReference() ...
+        && openminds.interface.LinkResolver.isTypeKnown(instance) ...
+        && ~openminds.utility.isInstanceIRI(instance.id);
 end

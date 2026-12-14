@@ -286,9 +286,64 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
         end
 
+        function testTypedLinkInMixedTypePropertyIsReferenceOfItsType(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/orcid-1", "@type": "%sORCID"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            orcid = instances{1}.digitalIdentifier;
+            testCase.assertClass(orcid, "openminds.core.digitalidentifier.ORCID")
+            testCase.verifyEqual(orcid.id, "https://example.org/orcid-1")
+            testCase.verifyTrue(orcid.IsReference)
+        end
+
+        function testTypedLinkWithTypeOutsideModelIsReferenceOfUnknownType(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/id-1", ', ...
+                 '"@type": "https://example.org/types/Identifier"}]}'], ...
+                DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
+        end
+
+        function testInlineNodeWithListOfOneTypeIsRead(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "_:orcid-1", "@type": ["%sORCID"], ', ...
+                 '"identifier": "https://orcid.org/0000-0002-1825-0097"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            instances = testCase.deserialize(document);
+
+            testCase.assertNumElements(instances, 1)
+            orcid = instances{1}.digitalIdentifier;
+            testCase.assertClass(orcid, "openminds.core.digitalidentifier.ORCID")
+            testCase.verifyEqual(orcid.identifier, "https://orcid.org/0000-0002-1825-0097")
+        end
+
+        function testTypedLinkOfDisallowedTypeInMixedTypePropertyIsRefused(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"digitalIdentifier": [{"@id": "https://example.org/contact-1", ', ...
+                 '"@type": "%sContactInformation"}]}'], ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:person-1", "digitalIdentifier"])
+        end
+
         function testLinkWithTypeAndNullValuesIsReference(testCase)
         % A serializer that writes every property gives a link a @type and
-        % null values. It has no values to build a node from.
+        % null values. It has no values to build a node from, and is read
+        % as a reference of its type.
 
             document = DeserializerTest.collectionDocument(sprintf( ...
                 ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
@@ -299,7 +354,9 @@ classdef DeserializerTest < matlab.unittest.TestCase
             instances = testCase.deserialize(document);
 
             testCase.assertNumElements(instances, 1)
-            testCase.verifyClass(instances{1}.digitalIdentifier, "openminds.internal.MixedTypeReference")
+            orcid = instances{1}.digitalIdentifier;
+            testCase.assertClass(orcid, "openminds.core.digitalidentifier.ORCID")
+            testCase.verifyTrue(orcid.IsReference)
         end
 
         function testInlineNodeIsWiredToDocumentNodeWithItsIdentifier(testCase, InlineNodeOrder)

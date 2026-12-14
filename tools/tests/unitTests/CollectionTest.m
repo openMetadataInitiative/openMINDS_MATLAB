@@ -785,6 +785,45 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyFalse(contains(document, "MixedTypeReference"));
         end
 
+        function testTypedReferenceInMixedTypePropertyKeepsItsType(testCase)
+            % A reference of known type gets no document of its own, so in
+            % a property that allows several types the link carries the
+            % type, and the reference reloads as a reference of that type.
+            referenceIRI = "https://graph.example/instances/doi-001";
+            dataset = openminds.core.Dataset("fullName", "D");
+            dataset.digitalIdentifier = openminds.core.DOI("id", referenceIRI, "IsReference", true);
+
+            filePath = "typed-reference-collection.jsonld";
+            openminds.Collection(dataset).save(filePath);
+
+            document = fileread(filePath);
+            testCase.verifyNotEmpty(regexp(document, ...
+                '"@type":\s*"https://openminds.om-i.org/types/DOI"', 'once'))
+
+            loaded = openminds.Collection(filePath);
+            testCase.verifyEqual(length(loaded), 1)
+            value = loaded.list("Dataset").digitalIdentifier;
+            testCase.verifyClass(value, "openminds.core.digitalidentifier.DOI")
+            testCase.verifyEqual(value.id, referenceIRI)
+            testCase.verifyTrue(value.IsReference)
+        end
+
+        function testTypedReferenceInSingleTypePropertyIsWrittenWithoutType(testCase)
+            % A property that allows one type has the type from its
+            % declaration, so the link carries the identifier alone.
+            referenceIRI = "https://graph.example/instances/contact-001";
+            person = openminds.core.Person("givenName", "Ada");
+            person.contactInformation = openminds.core.ContactInformation( ...
+                "id", referenceIRI, "IsReference", true);
+
+            filePath = "single-type-reference-collection.jsonld";
+            openminds.Collection(person).save(filePath);
+
+            document = fileread(filePath);
+            testCase.verifyEmpty(regexp(document, ...
+                '"@type":\s*"https://openminds.om-i.org/types/ContactInformation"', 'once'))
+        end
+
         function testUnresolvedControlledInstanceLinkIsNotANode(testCase)
             % A link of unknown type to a controlled instance that the
             % instance library does not have is read as a reference. With
