@@ -20,6 +20,7 @@ classdef {{ class_name }} < {{base_class}}
         {%- if prop.validators %}
             {{prop.validators}}
         {%- endif -%}
+        {%- if prop.default %} = {{ prop.default }}{% endif -%}
     {%- if not loop.last -%}
         {{ ' ' }}    {# Add blank line to separate each property #}
     {% endif %}
@@ -67,6 +68,12 @@ classdef {{ class_name }} < {{base_class}}
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
         end
+        {%- for prop in props if prop.is_datetime %}
+
+        function set.{{ prop.name }}(obj, value)
+            obj.{{ prop.name }} = openminds.internal.utility.convertToDatetime(value, "{{ prop.name }}");
+        end
+        {%- endfor %}
     end
 
     methods (Access = protected)
