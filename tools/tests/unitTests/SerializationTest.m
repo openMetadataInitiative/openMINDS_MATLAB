@@ -289,7 +289,7 @@ classdef SerializationTest < matlab.unittest.TestCase
 
             subjectState = openminds.core.SubjectState();
             subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
-                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+                "https://example.org/instances/00000000-0000-0000-0000-000000000001");
 
             testCase.verifyError(@() subjectState.serialize(), ...
                 "openMINDS:Serializer:EmbeddedReference")
@@ -302,7 +302,7 @@ classdef SerializationTest < matlab.unittest.TestCase
 
             subjectState = openminds.core.SubjectState();
             subjectState.relativeTimeIndication = openminds.core.QuantitativeValue( ...
-                "id", "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001", ...
+                "id", "https://example.org/instances/00000000-0000-0000-0000-000000000001", ...
                 "IsReference", true);
 
             testCase.verifyError(@() subjectState.serialize(), ...
@@ -315,7 +315,7 @@ classdef SerializationTest < matlab.unittest.TestCase
 
             subjectState = openminds.core.SubjectState();
             subjectState.relativeTimeIndication = openminds.internal.MixedTypeReference( ...
-                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+                "https://example.org/instances/00000000-0000-0000-0000-000000000001");
 
             exception = MException.empty;
             try
@@ -335,7 +335,7 @@ classdef SerializationTest < matlab.unittest.TestCase
         % be serialized is an error, alone or among other instances.
 
             reference = openminds.internal.MixedTypeReference( ...
-                "https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-000000000001");
+                "https://example.org/instances/00000000-0000-0000-0000-000000000001");
             person = openminds.core.Person("givenName", "Ada");
             errorId = "openMINDS:Serializer:ReferenceOfUnknownType";
 

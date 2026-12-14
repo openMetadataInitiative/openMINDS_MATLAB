@@ -199,7 +199,7 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
     methods (Test)
         function testFromStructKeepsListShorterThanMinItems(testCase)
         % Project.hasPart has minItems 2.
-            S = struct("hasPart", struct("at_id", kgIri(1)));
+            S = struct("hasPart", struct("at_id", externalIri(1)));
 
             project = openminds.core.Project();
             fromStruct(project, S, KeepInvalidValues=true);
@@ -213,7 +213,7 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
 
         function testFromStructKeepsRepeatedLinkedInstance(testCase)
         % DatasetVersion.relatedPublication has uniqueItems.
-            S = struct("relatedPublication", struct("at_id", {kgIri(1), kgIri(1)}));
+            S = struct("relatedPublication", struct("at_id", {externalIri(1), externalIri(1)}));
 
             datasetVersion = openminds.core.DatasetVersion();
             fromStruct(datasetVersion, S, KeepInvalidValues=true);
@@ -262,7 +262,7 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
         % element that repeats a contributor.
             contributions = struct( ...
                 "at_type", "https://openminds.om-i.org/types/Contribution", ...
-                "contributor", {struct("at_id", {kgIri(1), kgIri(1)}), struct("at_id", kgIri(2))});
+                "contributor", {struct("at_id", {externalIri(1), externalIri(1)}), struct("at_id", externalIri(2))});
 
             project = openminds.core.Project();
             fromStruct(project, struct("contribution", contributions), KeepInvalidValues=true);
@@ -296,16 +296,16 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
 
         function testFromStructWithoutOptionRejectsInvalidLists(testCase)
             testCase.verifyError( ...
-                @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...
+                @() openminds.core.Project(struct("hasPart", struct("at_id", externalIri(1)))), ...
                 "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort")
 
             testCase.verifyError( ...
                 @() openminds.core.DatasetVersion( ...
-                    struct("relatedPublication", struct("at_id", {kgIri(1), kgIri(1)}))), ...
+                    struct("relatedPublication", struct("at_id", {externalIri(1), externalIri(1)}))), ...
                 "OPENMINDS_MATLAB:PropertyValidator:InstancesMustBeUnique")
 
             testCase.verifyError( ...
-                @() fromStruct(openminds.core.Project(), struct("hasPart", struct("at_id", kgIri(1)))), ...
+                @() fromStruct(openminds.core.Project(), struct("hasPart", struct("at_id", externalIri(1)))), ...
                 "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort")
         end
 
@@ -320,7 +320,7 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
 
         function testAssignmentAfterLenientReadStillValidates(testCase)
             project = openminds.core.Project();
-            fromStruct(project, struct("hasPart", struct("at_id", kgIri(1))), ...
+            fromStruct(project, struct("hasPart", struct("at_id", externalIri(1))), ...
                 KeepInvalidValues=true);
 
             testCase.verifyError(@() set(project, "hasPart", project.hasPart), ...
@@ -348,15 +348,15 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 @() ValidationContext.reportViolation("OMMTEST:Violation", "A violation"), ...
                 "OMMTEST:Violation", "A frame was left open after the error.")
             testCase.verifyError( ...
-                @() openminds.core.Project(struct("hasPart", struct("at_id", kgIri(1)))), ...
+                @() openminds.core.Project(struct("hasPart", struct("at_id", externalIri(1)))), ...
                 "OPENMINDS_MATLAB:PropertyValidators:ListIsTooShort")
         end
     end
 end
 
-function iri = kgIri(number)
-% A KG instance IRI, which names no controlled instance and is kept as a reference.
-    iri = sprintf("https://kg.ebrains.eu/api/instances/00000000-0000-0000-0000-%012d", number);
+function iri = externalIri(number)
+% An instance IRI outside openMINDS, which names no controlled instance and is kept as a reference.
+    iri = sprintf("https://example.org/instances/00000000-0000-0000-0000-%012d", number);
 end
 
 function assignProperty(instance, propertyName, value)

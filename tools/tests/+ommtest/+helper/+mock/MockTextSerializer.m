@@ -2,7 +2,7 @@ classdef MockTextSerializer < openminds.base.Serializer
 % MockTextSerializer - Serializes instances into a plain, non-JSON-LD text format
 %
 %   Stands for an external, non-JSON-LD serializer, such as one written
-%   against a Knowledge Graph's own document format. Unlike
+%   against a remote metadata service's own document format. Unlike
 %   MockGraphSerializer, whose struct records are for a database-backed
 %   store, this emits text, so it can be plugged into a text-file-based
 %   store such as FolderMetadataStore.

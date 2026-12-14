@@ -5,7 +5,7 @@ classdef (Abstract) MetadataStore < matlab.mixin.SetGet
 %   implementations. Different store types may have different signatures
 %   and requirements based on their storage paradigm:
 %
-%   - KG Stores: Work with individual instances, save to remote Knowledge Graph
+%   - Remote Stores: Work with individual instances, save to a remote metadata service
 %   - File Stores: Work with collections, save to local files/folders
 %   - Database Stores: Work with collections, save to databases
 %

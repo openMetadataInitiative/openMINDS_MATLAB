@@ -1007,7 +1007,7 @@ classdef CollectionTest < matlab.unittest.TestCase
             % as a link with only its identifier. Reading that link back
             % gives a reference again, not an empty term that the
             % collection counts as a node.
-            referenceIRI = "https://kg.ebrains.eu/api/instances/00000000-0000-4000-8000-000000000000";
+            referenceIRI = "https://example.org/instances/00000000-0000-4000-8000-000000000000";
             state = openminds.core.SubjectGroupState("lookupLabel", "S");
             state.attribute = openminds.controlledterms.SubjectAttribute( ...
                 "id", referenceIRI, "IsReference", true);
