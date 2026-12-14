@@ -112,6 +112,43 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 'The readable node should still be returned.')
         end
 
+        function testNodeWithSeveralTypesIsReported(testCase)
+        % An instance has one type, so a node whose @type names several
+        % cannot be turned into one.
+
+            document = DeserializerTest.collectionDocument( ...
+                sprintf('{"@id": "_:person-1", "@type": ["%sPerson", "%sOrganization"], "preferredName": "Ada"}', ...
+                    DeserializerTest.TypeIRI, DeserializerTest.TypeIRI), ...
+                DeserializerTest.personNode("_:person-2", "Ada"));
+
+            instances = testCase.verifyWarning( ...
+                @() testCase.deserialize(document), ...
+                'openMINDS:Deserializer:UnreadableNodes');
+
+            testCase.verifyNumElements(instances, 1, ...
+                'The readable node should still be returned.')
+        end
+
+        function testNodeWithSeveralTypesIsAnErrorInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": ["%sPerson", "%sOrganization"], "preferredName": "Ada"}', ...
+                DeserializerTest.TypeIRI, DeserializerTest.TypeIRI));
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                '_:person-1: the node has more than one @type')
+        end
+
+        function testNodeWithArrayOfOneTypeIsReadInStrictMode(testCase)
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:person-1", "@type": ["%sPerson"], "preferredName": "Ada"}', ...
+                DeserializerTest.TypeIRI));
+
+            instances = DeserializerTest.deserializeStrictly(document);
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyClass(instances{1}, "openminds.core.actors.Person")
+        end
+
         function testUnreadableNodesCanBeAnError(testCase)
         % A caller that cannot work with a partial result can ask for the
         % read to fail instead.

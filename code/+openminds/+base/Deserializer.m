@@ -71,7 +71,9 @@ classdef (Abstract) Deserializer < handle
         %
         %   Also returns the nodes that could not be read, and the nodes
         %   that carried properties the active model does not have. A node
-        %   whose identifier an earlier node already carries is not read:
+        %   whose @type names more than one type is not read: an instance
+        %   has one type. A node whose identifier an earlier node already
+        %   carries is not read:
         %   two nodes cannot both be the target of one link, and the
         %   earlier one is kept. In a strict read, a node whose @id is not
         %   an absolute IRI or a blank node identifier is not read either.
@@ -122,6 +124,15 @@ classdef (Abstract) Deserializer < handle
                 end
 
                 typeEnum = openminds.enum.Types.fromAtType(node.at_type);
+
+                % fromAtType returns one type for each type the @type
+                % names, and an instance is built from one class.
+                if numel(typeEnum) > 1
+                    unreadable(end+1) = struct( ...
+                        'Identifier', nodeIdentifier(node), ...
+                        'Reason', "the node has more than one @type"); %#ok<AGROW>
+                    continue
+                end
 
                 if obj.UnreadableNodePolicy == "error"
                     invalidValues = obj.findInvalidValues(node, typeEnum.ClassName);
