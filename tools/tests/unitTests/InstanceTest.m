@@ -6,6 +6,20 @@ classdef InstanceTest < matlab.unittest.TestCase
         MetadataType = cellstr( enumeration('openminds.enum.Types') );
     end
 
+    properties (TestParameter) % Date and date-time properties
+        % EntryPath - The ways a value reaches a property
+        EntryPath = {'constructor', 'struct', 'assignment'}
+
+        % DateTimeText - ISO 8601 date-time forms that parseIsoDateTime reads
+        DateTimeText = struct( ...
+            "fractionAndOffset", "2019-06-20T22:31:29.186210+00:00", ...
+            "utcDesignator", "2019-06-20T23:00:00Z", ...
+            "noZone", "2023-02-07T16:00:00")
+
+        % TextClass - Text arrives as a string from code and as char from jsondecode
+        TextClass = {'string', 'char'}
+    end
+
     methods (Test)
     
         function testCreateType(testCase, MetadataType)
@@ -119,5 +133,141 @@ classdef InstanceTest < matlab.unittest.TestCase
                 'An element whose struct carries no identifier gets a blank node id.')
             testCase.verifyEqual([hashes.digest], ["1", "2", "3", "4"])
         end
+    end
+
+    methods (Test) % Date and date-time properties
+
+        function testDateTimeTextGivenByNameIsRead(testCase)
+        % A date-time with fractional seconds and a UTC offset, as the
+        % reference implementation writes it, is read in UTC to the
+        % microsecond.
+
+            testCase.suppressInvalidTimeWarning()
+
+            instance = openminds.computation.ModelValidation( ...
+                "startTime", "2019-06-20T22:31:29.186210+00:00");
+
+            expected = datetime(2019, 6, 20, 22, 31, 29.18621, "TimeZone", "UTC");
+            testCase.verifyClass(instance.startTime, "datetime")
+            testCase.verifyLessThan(abs(instance.startTime - expected), seconds(1e-6))
+            testCase.verifyEqual(instance.startTime.TimeZone, 'UTC')
+        end
+
+        function testDateTimeTextIsRead(testCase, EntryPath, DateTimeText, TextClass)
+        % Text reaches a date-time property by any path and is read by the
+        % same rule as parseIsoDateTime.
+
+            testCase.suppressInvalidTimeWarning()
+            text = feval(TextClass, DateTimeText);
+
+            instance = createWithValue("openminds.computation.ModelValidation", ...
+                "startTime", text, EntryPath);
+
+            testCase.verifyEqual(instance.startTime, ...
+                openminds.internal.utility.parseIsoDateTime(DateTimeText))
+        end
+
+        function testDateTextIsReadForDateProperty(testCase, EntryPath, TextClass)
+            text = feval(TextClass, "2024-03-05");
+
+            instance = createWithValue("openminds.core.DatasetVersion", ...
+                "releaseDate", text, EntryPath);
+
+            testCase.verifyEqual(instance.releaseDate, datetime(2024, 3, 5))
+        end
+
+        function testTextIsReadForPropertyWithoutDateOrTimeValidator(testCase, EntryPath)
+        % Comment.timestamp is declared with mustBeScalarDateTimeOrText
+        % alone, so its set method is the only place the text is read.
+
+            instance = createWithValue("openminds.core.Comment", ...
+                "timestamp", "2023-02-07T16:00:00+00:00", EntryPath);
+
+            testCase.verifyEqual(instance.timestamp, ...
+                datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "UTC"))
+            testCase.verifyEqual(instance.timestamp.TimeZone, 'UTC')
+        end
+
+        function testDatetimeValueIsKept(testCase)
+            testCase.suppressInvalidTimeWarning()
+            value = datetime(2023, 2, 7, 16, 0, 0, "TimeZone", "Europe/Oslo");
+
+            instance = openminds.computation.ModelValidation("startTime", value);
+
+            testCase.verifyEqual(instance.startTime, value)
+            testCase.verifyEqual(instance.startTime.TimeZone, 'Europe/Oslo')
+        end
+
+        function testUnsetDatePropertyIsEmptyDatetime(testCase)
+            instance = openminds.core.DatasetVersion();
+
+            testCase.verifyClass(instance.releaseDate, "datetime")
+            testCase.verifySize(instance.releaseDate, [1, 0])
+        end
+
+        function testUnreadableDateTimeTextIsAnError(testCase, EntryPath)
+            testCase.verifyError( ...
+                @() createWithValue("openminds.computation.ModelValidation", ...
+                    "startTime", "not a date", EntryPath), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
+        end
+
+        function testUnreadableTextErrorNamesTheProperty(testCase)
+        % An error raised in a set method does not name the property by
+        % itself, and for Comment.timestamp no validator reads the text
+        % before the set method does.
+
+            exception = MException.empty;
+            try
+                createWithValue("openminds.core.Comment", ...
+                    "timestamp", "not a date", "assignment");
+            catch exception
+                % Inspected below
+            end
+
+            testCase.assertNotEmpty(exception)
+            testCase.verifyEqual(string(exception.identifier), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
+            testCase.verifySubstring(exception.message, "property ""timestamp""")
+        end
+
+        function testDateTimeTextForDatePropertyIsAnError(testCase)
+        % Text is checked as the datetime it is read as, so a date-time is
+        % refused by a property that holds a date.
+
+            testCase.verifyError( ...
+                @() openminds.core.DatasetVersion("releaseDate", "2024-03-05T10:00:00"), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDate")
+        end
+
+        function testValueOfOtherClassIsAnError(testCase)
+            testCase.verifyError( ...
+                @() openminds.core.DatasetVersion("releaseDate", 20240305), ...
+                "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeValue")
+        end
+    end
+
+    methods (Access = private)
+        function suppressInvalidTimeWarning(testCase)
+        % startTime and endTime are declared with mustBeValidTime, which
+        % warns for a value that has a date.
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                'OPENMINDS_MATLAB:PropertyValidators:InvalidTime'))
+        end
+    end
+end
+
+function instance = createWithValue(className, propertyName, value, entryPath)
+% createWithValue - Create an instance with one property value, by the given path
+    switch entryPath
+        case "constructor"
+            instance = feval(className, propertyName, value);
+        case "struct"
+            instance = feval(className, struct(propertyName, value));
+        case "assignment"
+            instance = feval(className);
+            instance.(propertyName) = value;
+        otherwise
+            error("InstanceTest:UnknownEntryPath", "Unknown entry path ""%s"".", entryPath)
     end
 end

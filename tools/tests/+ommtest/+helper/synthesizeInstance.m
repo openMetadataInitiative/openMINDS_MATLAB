@@ -103,6 +103,10 @@ function values = synthesizePrimitiveValues(metaProperty, validatorText, propert
     valueClass = "";
     if ~isempty(metaProperty.Validation) && ~isempty(metaProperty.Validation.Class)
         valueClass = string(metaProperty.Validation.Class.Name);
+    elseif metaProperty.HasDefault && isdatetime(metaProperty.DefaultValue)
+        % A date or date-time property is declared without a class so that
+        % it accepts text; its default value is an empty datetime.
+        valueClass = "datetime";
     end
 
     switch valueClass

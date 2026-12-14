@@ -165,8 +165,8 @@ classdef ModelVersion < openminds.Node
             {mustBeMinLength(relatedPublication, 1), mustBeListOfUniqueItems(relatedPublication)}
 
         % Enter the date (actual or intended) of the first broadcast/publication of this research product version.
-        releaseDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
+        releaseDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Add the file repository of this research product version.
         repository (1,:) openminds.core.data.FileRepository ...
@@ -230,6 +230,10 @@ classdef ModelVersion < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.releaseDate(obj, value)
+            obj.releaseDate = openminds.internal.utility.convertToDatetime(value, "releaseDate");
         end
     end
 

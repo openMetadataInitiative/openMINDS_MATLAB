@@ -16,16 +16,16 @@ classdef Membership < openminds.Node
 
     properties
         % Enter the end date of this membership, formatted as 'YYYY-MM-DD'.
-        endDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(endDate), mustBeValidDate(endDate)}
+        endDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(endDate), mustBeValidDate(endDate)} = datetime.empty(1,0)
 
         % Add the actor associated with this membership.
         member (1,:) openminds.internal.mixedtype.membership.Member ...
             {mustBeScalarOrEmpty(member)}
 
         % Enter the start date of this membership, formatted as 'YYYY-MM-DD'.
-        startDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(startDate), mustBeValidDate(startDate)}
+        startDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(startDate), mustBeValidDate(startDate)} = datetime.empty(1,0)
     end
 
     properties (Access = protected)
@@ -53,6 +53,14 @@ classdef Membership < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.endDate(obj, value)
+            obj.endDate = openminds.internal.utility.convertToDatetime(value, "endDate");
+        end
+
+        function set.startDate(obj, value)
+            obj.startDate = openminds.internal.utility.convertToDatetime(value, "startDate");
         end
     end
 

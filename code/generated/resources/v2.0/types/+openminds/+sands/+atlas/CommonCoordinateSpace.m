@@ -79,8 +79,8 @@ classdef CommonCoordinateSpace < openminds.Node
             {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Enter the date of first publication of this common coordinate space.
-        releaseDate (1,:) datetime ...
-            {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
+        releaseDate (1,:)  ...
+            {mustBeScalarDateTimeOrText(releaseDate), mustBeValidDate(releaseDate)} = datetime.empty(1,0)
 
         % Enter a descriptive short name for this common coordinate space.
         shortName (1,:) string ...
@@ -121,6 +121,10 @@ classdef CommonCoordinateSpace < openminds.Node
             end
             propValues = namedargs2cell(propValues);
             obj@openminds.Node(structInstance, propValues{:})
+        end
+
+        function set.releaseDate(obj, value)
+            obj.releaseDate = openminds.internal.utility.convertToDatetime(value, "releaseDate");
         end
     end
 
