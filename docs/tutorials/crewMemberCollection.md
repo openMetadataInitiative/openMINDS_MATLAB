@@ -97,9 +97,9 @@ disp(consortia("Heart of Gold Spacecraft Crew"))
 
     contactInformation: [None] (ContactInformation)
               fullName: "Heart of Gold Spacecraft Crew"
-              homepage: ""
+              homepage: [1x0 string]
            memberships: [None] (Membership)
-             shortName: ""
+             shortName: [1x0 string]
 
 
   Required Properties: fullName, memberships
@@ -119,9 +119,9 @@ consortium =
 
     contactInformation: [None] (ContactInformation)
               fullName: "Heart of Gold Spacecraft Crew"
-              homepage: ""
+              homepage: [1x0 string]
            memberships: [None] (Membership)
-             shortName: ""
+             shortName: [1x0 string]
 
 
   Required Properties: fullName, memberships
