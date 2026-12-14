@@ -142,12 +142,12 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
 
                 propertyValues = C(iA);
 
-                % A list that mixes values and nulls decodes to a cell that
-                % holds [] for each null. A null names no value, so it is
-                % left out of the list, and a list of nulls alone is empty.
+                % A list that mixes nulls with objects or text decodes to a
+                % cell that holds [] for each null. A null names no value,
+                % so it is left out of the list.
                 isCell = cellfun(@iscell, propertyValues);
                 propertyValues(isCell) = cellfun(@removeNulls, ...
-                    propertyValues(isCell), 'UniformOutput', false);
+                    propertyValues(isCell), UniformOutput=false);
 
                 % An empty value (a decoded null) is not set, because an
                 % empty value of another type cannot be assigned to every

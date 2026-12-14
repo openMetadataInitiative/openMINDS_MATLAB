@@ -345,7 +345,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
             instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
 
             testCase.assertNumElements(instances, 2)
-            datasetVersion = DeserializerTest.findInstance(instances, "_:dataset-1");
+            datasetVersion = DeserializerTest.findById(instances, "_:dataset-1");
             funding = datasetVersion.funding;
             testCase.assertNumElements(funding, 1)
             testCase.verifyEqual(funding.acknowledgement, "Thanks")
@@ -1269,12 +1269,6 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 '{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, "@graph": [%s]}', ...
                 strjoin(varargin, ', '));
             document = string(document);
-        end
-
-        function instance = findInstance(instances, identifier)
-        % The instance in a cell array of read instances with the given identifier.
-            isMatch = cellfun(@(candidate) candidate.id == identifier, instances);
-            instance = instances{isMatch};
         end
 
         function node = personNode(identifier, givenName)
