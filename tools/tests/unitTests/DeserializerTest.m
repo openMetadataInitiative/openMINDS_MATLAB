@@ -1396,7 +1396,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 "openMINDS:Deserializer:DisallowedLinks");
 
             testCase.verifyLength(instances, 2)
-            person = DeserializerTest.findInstance(instances, "_:person-1");
+            person = DeserializerTest.findById(instances, "_:person-1");
             contactInformation = person.contactInformation;
             testCase.verifyTrue(contactInformation.isReference())
             testCase.verifyEqual(contactInformation.id, "_:person-2")
@@ -1468,12 +1468,6 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 '{"@context": {"@vocab": "https://openminds.om-i.org/props/"}, "@graph": [%s]}', ...
                 strjoin(varargin, ', '));
             document = string(document);
-        end
-
-        function instance = findInstance(instances, identifier)
-        % The instance in a cell array of read instances with the given identifier.
-            isMatch = cellfun(@(candidate) candidate.id == identifier, instances);
-            instance = instances{isMatch};
         end
 
         function node = personNode(identifier, givenName)
