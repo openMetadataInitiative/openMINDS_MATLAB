@@ -31,7 +31,8 @@ classdef Recording < openminds.Node
 
     properties
         % Enter any additional remarks concerning this recording.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter all channels used for this recording.
         channel (1,:) openminds.ephys.entity.Channel ...
@@ -42,10 +43,12 @@ classdef Recording < openminds.Node
             {mustBeScalarOrEmpty(dataLocation)}
 
         % Enter the identifier (or label) of this recording that is used within the corresponding data files to identify this recording.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a descriptive name for this recording.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % If this recording is part of a sequence of recordings (e.g., multiple repetitions or sweeps), add the recording preceding this recording.
         previousRecording (1,:) openminds.ephys.entity.Recording ...

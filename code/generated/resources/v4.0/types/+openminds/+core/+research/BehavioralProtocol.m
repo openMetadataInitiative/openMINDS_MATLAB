@@ -29,13 +29,16 @@ classdef BehavioralProtocol < openminds.Node
             {mustBeMinLength(describedIn, 1), mustBeListOfUniqueItems(describedIn)}
 
         % Enter a description of this behavioral protocol.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the identifier (or label) of this behavioral protocol that is used within the corresponding data files to identify this behavioral protocol.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a descriptive name for this behavioral protocol.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all stimulation approaches and/or techniques used within this behavioral protocol.
         stimulation (1,:) openminds.internal.mixedtype.behavioralprotocol.Stimulation ...

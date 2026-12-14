@@ -40,7 +40,8 @@ classdef Organization < openminds.Node
 
     properties
         % Enter the acronym of this organization.
-        acronym (1,1) string
+        acronym (1,:) string ...
+            {mustBeScalarOrEmpty(acronym)}
 
         % Enter any other known name or acronym of this organization.
         alternateName (1,:) string ...
@@ -59,7 +60,8 @@ classdef Organization < openminds.Node
             {mustBeMinLength(hasParent, 1), mustBeListOfUniqueItems(hasParent)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this organization.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Add the jurisdiction under which the organization operates.
         jurisdiction (1,:) openminds.internal.mixedtype.organization.Jurisdiction ...
@@ -74,7 +76,8 @@ classdef Organization < openminds.Node
             {mustBeMinLength(membership, 1), mustBeListOfUniqueItems(membership)}
 
         % Enter the organization’s preferred name for use in international contexts.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the type of this organization (legal entity or organizational unit).
         type (1,:) openminds.controlledterms.OrganizationType ...

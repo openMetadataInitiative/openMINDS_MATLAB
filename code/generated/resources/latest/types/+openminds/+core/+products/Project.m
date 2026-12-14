@@ -32,20 +32,24 @@ classdef Project < openminds.Node
             {mustBeMinLength(contribution, 1), mustBeListOfUniqueItems(contribution)}
 
         % Enter a description of this project.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive full name (or title) for this project.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all research product (versions) that are part of this project.
         hasPart (1,:) openminds.internal.mixedtype.project.HasPart ...
             {mustBeMinLength(hasPart, 2), mustBeListOfUniqueItems(hasPart)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this project.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter a short name (or alias) for this project that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Add the type of this project (e.g., research project, grant project).
         type (1,:) openminds.controlledterms.ProjectType ...

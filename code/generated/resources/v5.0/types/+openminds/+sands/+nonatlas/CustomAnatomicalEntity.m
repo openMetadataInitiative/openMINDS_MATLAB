@@ -23,7 +23,8 @@ classdef CustomAnatomicalEntity < openminds.Node
             {mustBeMinLength(hasAnnotation, 1), mustBeListOfUniqueItems(hasAnnotation)}
 
         % Enter a descriptive name for this custom anatomical entity.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the corresponding cross-species anatomical entity from the UBERON-derived terminologies that represents the generic anatomical concept underlying the custom anatomical entity.
         relatedInterspeciesAnatomy (1,:) openminds.internal.mixedtype.customanatomicalentity.RelatedInterspeciesAnatomy ...

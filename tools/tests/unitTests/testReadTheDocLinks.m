@@ -1,4 +1,9 @@
-classdef testReadTheDocLinks < matlab.unittest.TestCase
+classdef (TestTags = {'DocumentationLinks'}) testReadTheDocLinks < matlab.unittest.TestCase
+% testReadTheDocLinks - Check that links to the openMINDS documentation resolve
+%
+%   These tests read pages from the openMINDS documentation site. testToolbox
+%   leaves out tests tagged "DocumentationLinks"; the Documentation links
+%   workflow (.github/workflows/documentation-links.yml) runs them weekly.
 
     properties (TestParameter)
         modelVersion = openminds.internal.listModelVersions()

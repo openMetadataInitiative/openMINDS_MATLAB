@@ -31,7 +31,8 @@ classdef FileBundle < openminds.Node
 
     properties
         % Enter a short content description for this file bundle.
-        contentDescription (1,1) string
+        contentDescription (1,:) string ...
+            {mustBeScalarOrEmpty(contentDescription)}
 
         % If the files within this bundle are organised and formatted according to a formal data structure, add the content type of this file bundle. Leave blank if no formal data structure has been applied to the files within this bundle.
         format (1,:) openminds.core.data.ContentType ...
@@ -54,7 +55,8 @@ classdef FileBundle < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter the name of this file bundle.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the storage size of this file bundle.
         storageSize (1,:) openminds.core.miscellaneous.QuantitativeValue ...

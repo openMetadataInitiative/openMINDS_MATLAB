@@ -31,7 +31,8 @@ classdef RegularTimeSeries < openminds.Node
 
     properties
         % Enter any additional remarks concerning this regular time series.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Enter all channels used for this regular time series.
         channel (1,:) openminds.core.data.Channel ...
@@ -42,10 +43,12 @@ classdef RegularTimeSeries < openminds.Node
             {mustBeScalarOrEmpty(dataLocation)}
 
         % Enter the identifier (or label) of this regular time series that is used within the corresponding data files to identify this regular time series.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter a descriptive name for this regular time series.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the used device for obtaining this regular time series.
         obtainedWith (1,:) openminds.internal.mixedtype.regulartimeseries.ObtainedWith ...

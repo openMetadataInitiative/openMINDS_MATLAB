@@ -56,25 +56,28 @@ classdef CustomAnnotation < openminds.Node
             {mustBeScalarOrEmpty(criteriaQualityType)}
 
         % Enter the preferred display color (HEX) for this custom annotation.
-        displayColor (1,1) string ...
-            {mustMatchPattern(displayColor, '^#[0-9A-Fa-f]{6}$')}
+        displayColor (1,:) string ...
+            {mustBeScalarOrEmpty(displayColor), mustMatchPattern(displayColor, '^#[0-9A-Fa-f]{6}$')}
 
         % Add one or several (source) files that inspired the definition of this custom annotation.
         inspiredBy (1,:) openminds.core.data.File ...
             {mustBeMinLength(inspiredBy, 1), mustBeListOfUniqueItems(inspiredBy)}
 
         % Enter the identifier used for this custom annotation within the file it is stored in.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add one or both sides of the body, bilateral organ or bilateral organ part that this custom annotation is defined in.
         laterality (1,:) openminds.controlledterms.Laterality ...
             {mustBeMinLength(laterality, 1), mustBeMaxLength(laterality, 2), mustBeListOfUniqueItems(laterality)}
 
         % Enter a lookup label for this custom annotation that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter a descriptive name for this custom annotation.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the (source) image file in which this custom annotation is visualized in.
         visualizedIn (1,:) openminds.core.data.File ...

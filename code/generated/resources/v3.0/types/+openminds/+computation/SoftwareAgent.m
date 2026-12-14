@@ -20,7 +20,8 @@ classdef SoftwareAgent < openminds.Node
             {mustBeScalarOrEmpty(environment)}
 
         % Enter a descriptive name for this software agent.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the software version that is being run as this software agent.
         software (1,:) openminds.core.products.SoftwareVersion ...

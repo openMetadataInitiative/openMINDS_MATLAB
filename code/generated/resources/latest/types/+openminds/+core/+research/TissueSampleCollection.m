@@ -43,7 +43,8 @@ classdef TissueSampleCollection < openminds.Node
 
     properties
         % Enter any additional remarks concerning this specimen set.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add all anatomical entities that describe the anatomical location of this tissue sample collection.
         anatomicalLocation (1,:) openminds.internal.mixedtype.tissuesamplecollection.AnatomicalLocation ...
@@ -54,7 +55,8 @@ classdef TissueSampleCollection < openminds.Node
             {mustBeMinLength(biologicalSex, 1), mustBeListOfUniqueItems(biologicalSex)}
 
         % Enter the identifier (or label) of this specimen set that is used within the corresponding data files to identify this specimen set.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add all tissue sample collections of which this tissue sample collection is a subcollection.
         isPartOf (1,:) openminds.core.research.TissueSampleCollection ...
@@ -65,7 +67,8 @@ classdef TissueSampleCollection < openminds.Node
             {mustBeMinLength(laterality, 1), mustBeMaxLength(laterality, 2), mustBeListOfUniqueItems(laterality)}
 
         % Enter a lookup label for this specimen set that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter the number of tissue samples that belong to this tissue sample collection.
         numberOfTissueSamples (1,:) int64 ...

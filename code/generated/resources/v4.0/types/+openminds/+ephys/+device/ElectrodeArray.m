@@ -53,7 +53,8 @@ classdef ElectrodeArray < openminds.Node
             {mustBeScalarOrEmpty(conductorMaterial)}
 
         % Enter a short text describing this device.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the type of this device.
         deviceType (1,:) openminds.controlledterms.DeviceType ...
@@ -72,21 +73,24 @@ classdef ElectrodeArray < openminds.Node
             {mustBeScalarOrEmpty(insulatorMaterial)}
 
         % Enter the identifier (or label) of this electrode array that is used within the corresponding data files to identify this electrode array.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter the intrinsic resistance of this electrode array.
         intrinsicResistance (1,:) openminds.internal.mixedtype.electrodearray.IntrinsicResistance ...
             {mustBeScalarOrEmpty(intrinsicResistance)}
 
         % Enter a lookup label for this device that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the manufacturer (private or industrial) that constructed this device.
         manufacturer (1,:) openminds.internal.mixedtype.electrodearray.Manufacturer ...
             {mustBeMinLength(manufacturer, 1), mustBeListOfUniqueItems(manufacturer)}
 
         % Enter a descriptive name for this device, preferably including the model name as defined by the manufacturer.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the number of electrodes that belong to this electrode array.
         numberOfElectrodes (1,:) int64 ...
@@ -97,7 +101,8 @@ classdef ElectrodeArray < openminds.Node
             {mustBeMinLength(owner, 1), mustBeListOfUniqueItems(owner)}
 
         % Enter the serial number of this device.
-        serialNumber (1,1) string
+        serialNumber (1,:) string ...
+            {mustBeScalarOrEmpty(serialNumber)}
     end
 
     properties (Access = protected)

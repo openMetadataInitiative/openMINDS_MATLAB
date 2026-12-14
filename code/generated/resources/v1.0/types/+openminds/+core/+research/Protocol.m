@@ -19,10 +19,12 @@ classdef Protocol < openminds.Node
 
     properties
         % Enter a description of this protocol.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive name for this protocol.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all study options this protocol offers.
         studyOption (1,:)  ...

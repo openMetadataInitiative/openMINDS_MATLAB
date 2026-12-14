@@ -1,5 +1,14 @@
 function testToolbox(varargin)
 % testToolbox - Run tests for openMINDS_MATLAB toolbox
+%
+%   testToolbox() runs every test in tools/tests except those tagged
+%   "DocumentationLinks", which read pages from the openMINDS documentation
+%   site.
+%
+%   testToolbox(Name=Value) passes options to matbox.tasks.testToolbox. A
+%   value given here replaces the default, so
+%   testToolbox(HasTag="DocumentationLinks", ExcludeTags=string.empty)
+%   runs only the documentation link tests.
 
     % Prepare
     ommtools.installMatBox("commit")
@@ -36,6 +45,7 @@ function testToolbox(varargin)
         "TestsFolderName", "tools/tests", ...
         "CoverageFileList", codecoverageFileList, ...
         "Verbosity", verbosity, ...
+        "ExcludeTags", "DocumentationLinks", ...
         varargin{:} ...
         )
 end

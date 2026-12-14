@@ -44,7 +44,8 @@ classdef TissueSample < openminds.Node
             {mustBeScalarOrEmpty(biologicalSex)}
 
         % Enter the identifier of this specimen that is used within the corresponding data.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add all tissue sample collections of which this tissue sample is part of.
         isPartOf (1,:) openminds.core.research.TissueSampleCollection ...
@@ -55,7 +56,8 @@ classdef TissueSample < openminds.Node
             {mustBeMinLength(laterality, 1), mustBeMaxLength(laterality, 2), mustBeListOfUniqueItems(laterality)}
 
         % Enter a lookup label for this specimen that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the biogical origin (organ or cell type) of this tissue sample.
         origin (1,:) openminds.internal.mixedtype.tissuesample.Origin ...

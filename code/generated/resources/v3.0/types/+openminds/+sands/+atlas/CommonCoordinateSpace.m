@@ -43,7 +43,8 @@ classdef CommonCoordinateSpace < openminds.Node & openminds.internal.mixin.HasCo
 
     properties
         % Enter the official abbreviation of this common coordinate space.
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Add all parties that contributed to this common coordinate space as authors.
         author (1,:) openminds.internal.mixedtype.commoncoordinatespace.Author ...
@@ -54,31 +55,36 @@ classdef CommonCoordinateSpace < openminds.Node & openminds.internal.mixin.HasCo
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % Enter a description (or abstract) of this research product. Note that this should be a suitable description for all attached research product versions.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this research product. Note that this digital identifier will be used to reference all attached research product versions.
         digitalIdentifier (1,:) openminds.internal.mixedtype.commoncoordinatespace.DigitalIdentifier ...
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name (or title) for this research product. Note that this should be a suitable full name for all attached research product versions.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all versions of this common coordinate space.
         hasVersion (1,:) openminds.sands.atlas.CommonCoordinateSpaceVersion ...
             {mustBeMinLength(hasVersion, 1), mustBeListOfUniqueItems(hasVersion)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Enter the internationalized resource identifiers (IRIs) to the related ontological terms matching this common coordinate space.
         ontologyIdentifier (1,:) string ...
             {mustBeMinLength(ontologyIdentifier, 1), mustBeListOfUniqueItems(ontologyIdentifier)}
 
         % Enter a short name (or alias) for this research product that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Add the species that was used for the creation of this common coordinate space.
         usedSpecies (1,:) openminds.controlledterms.Species ...

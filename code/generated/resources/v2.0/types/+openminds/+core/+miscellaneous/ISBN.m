@@ -10,8 +10,8 @@ classdef ISBN < openminds.Node
 
     properties
         % Enter the International Standard Book Number of the International ISBN Agency.
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^([0-9]{3}-|)[0-9]{1}-[0-9]{3}-[0-9]{5}-[0-9]{1}$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^([0-9]{3}-|)[0-9]{1}-[0-9]{3}-[0-9]{5}-[0-9]{1}$')}
     end
 
     properties (Access = protected)

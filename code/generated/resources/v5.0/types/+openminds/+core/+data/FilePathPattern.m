@@ -17,7 +17,8 @@ classdef FilePathPattern < openminds.Node
             {mustBeMinLength(groupingType, 1), mustBeListOfUniqueItems(groupingType)}
 
         % Enter the regular expression that defines this file path pattern. Note that it must have the same number of groups as stated under 'groupingType'.
-        regex (1,1) string
+        regex (1,:) string ...
+            {mustBeScalarOrEmpty(regex)}
     end
 
     properties (Access = protected)

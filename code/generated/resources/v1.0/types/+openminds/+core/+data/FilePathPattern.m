@@ -17,7 +17,8 @@ classdef FilePathPattern < openminds.Node
             {mustBeScalarOrEmpty(groupingType)}
 
         % Enter the regular expression that defines this file path pattern.
-        regex (1,1) string
+        regex (1,:) string ...
+            {mustBeScalarOrEmpty(regex)}
     end
 
     properties (Access = protected)

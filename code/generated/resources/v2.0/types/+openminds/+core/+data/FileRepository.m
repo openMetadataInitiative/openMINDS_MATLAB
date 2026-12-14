@@ -28,7 +28,8 @@ classdef FileRepository < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) of this file repository.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % If file instances and bundles within the repository are organized and formatted according to a formal data structure use the appropriate contentType. Leave blank otherwise.
         format (1,:) openminds.core.data.ContentType ...
@@ -43,7 +44,8 @@ classdef FileRepository < openminds.Node
             {mustBeScalarOrEmpty(hostedBy)}
 
         % Enter the name of this file repository.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the type of this file repository.
         repositoryType (1,:) openminds.controlledterms.FileRepositoryType ...

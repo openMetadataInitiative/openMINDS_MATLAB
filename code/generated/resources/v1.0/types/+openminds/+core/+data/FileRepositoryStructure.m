@@ -17,7 +17,8 @@ classdef FileRepositoryStructure < openminds.Node
             {mustBeMinLength(filePathPattern, 1), mustBeListOfUniqueItems(filePathPattern)}
 
         % Enter a lookup label for this file repository structure.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
     end
 
     properties (Access = protected)

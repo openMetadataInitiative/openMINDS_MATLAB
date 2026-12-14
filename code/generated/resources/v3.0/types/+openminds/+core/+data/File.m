@@ -37,10 +37,12 @@ classdef File < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this file instance.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Enter a short content description for this file instance.
-        contentDescription (1,1) string
+        contentDescription (1,:) string ...
+            {mustBeScalarOrEmpty(contentDescription)}
 
         % Add all data types that are specifically represented in this file instance.
         dataType (1,:) openminds.controlledterms.DataType ...
@@ -63,7 +65,8 @@ classdef File < openminds.Node
             {mustBeMinLength(isPartOf, 1), mustBeListOfUniqueItems(isPartOf)}
 
         % Enter the name of this file instance.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add the special usage role of this file instance.
         specialUsageRole (1,:) openminds.controlledterms.FileUsageRole ...

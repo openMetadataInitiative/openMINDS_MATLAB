@@ -23,7 +23,8 @@ classdef Comment < openminds.Node
             {mustBeScalarOrEmpty(about)}
 
         % Enter the comment about the research product (version) stated under 'about'.
-        comment (1,1) string
+        comment (1,:) string ...
+            {mustBeScalarOrEmpty(comment)}
 
         % Add the person that created this comment.
         commenter (1,:) openminds.core.actors.Person ...

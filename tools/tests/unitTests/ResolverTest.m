@@ -73,8 +73,8 @@ classdef ResolverTest < matlab.unittest.TestCase
             personRef = openminds.core.Person('id', 'https://mock.io/person_123', 'IsReference', true);
             
             % Verify it starts as empty
-            testCase.verifyEqual(personRef.givenName, "");
-            testCase.verifyEqual(personRef.familyName, "");
+            testCase.verifyEmpty(personRef.givenName);
+            testCase.verifyEmpty(personRef.familyName);
             
             % Resolve it
             personRef.resolve();
@@ -98,7 +98,7 @@ classdef ResolverTest < matlab.unittest.TestCase
             
             % Verify author starts empty
             authors = ResolverTest.getDatasetAuthors(dataset);
-            testCase.verifyEqual(authors.givenName, "");
+            testCase.verifyEmpty(authors.givenName);
             
             % Resolve the dataset (should resolve linked authors)
             dataset.resolve( ...

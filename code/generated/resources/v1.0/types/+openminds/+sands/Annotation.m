@@ -57,7 +57,8 @@ classdef Annotation < openminds.Node
             {mustBeMinLength(inspiredBy, 1), mustBeListOfUniqueItems(inspiredBy)}
 
         % Enter the identifier used for this annotation within the file it is stored in.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add one or both sides of the body or bilateral organ that this annotation is defined in.
         laterality (1,:) openminds.controlledterms.Laterality ...

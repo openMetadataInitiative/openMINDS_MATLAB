@@ -16,10 +16,12 @@ classdef NumericalProperty < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to an external definition of the property name.
-        externalDefinitionOfName (1,1) string
+        externalDefinitionOfName (1,:) string ...
+            {mustBeScalarOrEmpty(externalDefinitionOfName)}
 
         % Enter a descriptive name for this numerical property.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter all quantitative values that are described by this numerical property.
         value (1,:) openminds.internal.mixedtype.numericalproperty.Value ...

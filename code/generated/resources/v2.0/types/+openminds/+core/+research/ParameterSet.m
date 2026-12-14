@@ -16,7 +16,8 @@ classdef ParameterSet < openminds.Node
 
     properties
         % Enter the common context for the parameters grouped in this set.
-        context (1,1) string
+        context (1,:) string ...
+            {mustBeScalarOrEmpty(context)}
 
         % Add all numerical and string parameters that belong to this parameter set.
         parameter (1,:) openminds.internal.mixedtype.parameterset.Parameter ...

@@ -310,12 +310,14 @@ classdef (Abstract) ControlledTerm < openminds.Node
         end
 
         function tf = isEmptyValue(value)
-            if isempty(value)
-                tf = true;
-            elseif isstring(value)
-                tf = all(ismissing(value) | value == "");
-            else
+        % A decoded document gives "" as '', which is a value; null and an
+        % absent property are empty.
+            if ischar(value)
                 tf = false;
+            elseif isstring(value)
+                tf = all(ismissing(value));
+            else
+                tf = isempty(value);
             end
         end
     end

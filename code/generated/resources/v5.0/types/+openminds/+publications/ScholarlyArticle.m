@@ -58,10 +58,12 @@ classdef ScholarlyArticle < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this creative work.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Enter the abstract or a short description of the creative work.
-        abstract (1,1) string
+        abstract (1,:) string ...
+            {mustBeScalarOrEmpty(abstract)}
 
         % Add all references this creative work cites.
         citedPublication (1,:) openminds.internal.mixedtype.scholarlyarticle.CitedPublication ...
@@ -104,10 +106,12 @@ classdef ScholarlyArticle < openminds.Node
             {mustBeScalarOrEmpty(modificationDate), mustBeValidDate(modificationDate)}
 
         % Enter the name (or title) of this creative work.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the page range of this scholarly article, expressed as two numbers separated by a dash, e.g., '435-452', or a non-page-number identifier such as used in online-only journals.
-        pagination (1,1) string
+        pagination (1,:) string ...
+            {mustBeScalarOrEmpty(pagination)}
 
         % Enter the date on which this creative work was published, formatted as '2023-02-07'.
         publicationDate (1,:) datetime ...
@@ -118,7 +122,8 @@ classdef ScholarlyArticle < openminds.Node
             {mustBeMinLength(usageCondition, 1), mustBeListOfUniqueItems(usageCondition)}
 
         % Enter the version identifier of this creative work.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
     end
 
     properties (Access = protected)
