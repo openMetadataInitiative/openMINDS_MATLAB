@@ -133,7 +133,7 @@ classdef (Abstract) Deserializer < handle
             for i = 1:numel(rawStructs)
                 node = rawStructs{i};
 
-                if ~isfield(node, 'at_type')
+                if ~hasType(node)
                     unreadable(end+1) = struct( ...
                         'Identifier', nodeIdentifier(node), ...
                         'Reason', "the node has no @type"); %#ok<AGROW>
@@ -472,6 +472,19 @@ function className = embeddedClassName(embeddedValue, declaredClassNames)
     else
         className = string(openminds.enum.Types.fromAtType(embeddedValue.at_type).ClassName);
     end
+end
+
+function tf = hasType(node)
+% True if the node's @type is text, or a list of text, that is not blank.
+% A @type written as null, "", " ", [], [""], [null] or {} names no type.
+
+    if ~isfield(node, 'at_type')
+        tf = false;
+        return
+    end
+    value = node.at_type;
+    isText = ischar(value) || isstring(value) || iscellstr(value);
+    tf = isText && any(strtrim(string(value)) ~= "", "all");
 end
 
 function identifier = nodeIdentifier(node)
