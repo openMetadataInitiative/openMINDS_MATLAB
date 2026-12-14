@@ -157,7 +157,8 @@ classdef MRIScannerUsage < openminds.Node
             {mustBeScalarOrEmpty(inversionTime)}
 
         % Enter a lookup label for this device usage that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter the matrix size as the number of samples in the frequency and phase encoding directions for two-dimensional acquisitions (frequency × phase), or in the frequency, phase, and partition encoding directions for three-dimensional acquisitions (frequency × phase × partitions). This information is defined by the acquisition protocol and can be retrieved from the DICOM header.
         matrixSize (1,:) int64 ...

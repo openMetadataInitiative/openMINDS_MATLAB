@@ -20,10 +20,12 @@ classdef ContentTypePattern < openminds.Node
             {mustBeScalarOrEmpty(contentType)}
 
         % Enter a lookup label for this content type pattern that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter the regular expression for common elements within the file names (including their file path and/or extension) of the files formatted using the stated 'contentType'.
-        regex (1,1) string
+        regex (1,:) string ...
+            {mustBeScalarOrEmpty(regex)}
     end
 
     properties (Access = protected)

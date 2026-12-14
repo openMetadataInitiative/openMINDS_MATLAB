@@ -26,10 +26,12 @@ classdef ProductSource < openminds.Node
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter the identifier for this product, excluding its RRID (e.g., a catalog number).
-        identifier (1,1) string
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier)}
 
         % Enter the name of this product as stated by the 'provider'.
-        productName (1,1) string
+        productName (1,:) string ...
+            {mustBeScalarOrEmpty(productName)}
 
         % Add the party (private, commercial or industrial) that provided this product.
         provider (1,:) openminds.internal.mixedtype.productsource.Provider ...

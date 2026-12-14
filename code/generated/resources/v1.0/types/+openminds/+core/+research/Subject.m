@@ -35,14 +35,16 @@ classdef Subject < openminds.Node
             {mustBeScalarOrEmpty(biologicalSex)}
 
         % Enter the identifier of this specimen that is used within the corresponding data.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add all subject groups of which this subject is a member.
         isPartOf (1,:) openminds.core.research.SubjectGroup ...
             {mustBeMinLength(isPartOf, 1), mustBeListOfUniqueItems(isPartOf)}
 
         % Enter a lookup label for this specimen that may help you to more easily find it again.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the phenotype of this specimen.
         phenotype (1,:) openminds.controlledterms.Phenotype ...

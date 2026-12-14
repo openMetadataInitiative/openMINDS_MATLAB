@@ -25,7 +25,8 @@ classdef Accessibility < openminds.Node & openminds.internal.mixin.HasControlled
 
     properties
         % Enter guidance on when this access type should be selected. Describe the applicable access conditions, eligibility criteria, or usage scenario that distinguishes it from the other access types.
-        application (1,1) string
+        application (1,:) string ...
+            {mustBeScalarOrEmpty(application)}
 
         % Add the relevant access channel indicating where access takes place (physical, virtual, or hybrid).
         channel (1,:) openminds.controlledterms.AccessChannel ...

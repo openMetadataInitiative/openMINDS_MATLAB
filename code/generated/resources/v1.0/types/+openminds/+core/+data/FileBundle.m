@@ -34,7 +34,8 @@ classdef FileBundle < openminds.Node
 
     properties
         % Enter a short content description for this file bundle.
-        content (1,1) string
+        content (1,:) string ...
+            {mustBeScalarOrEmpty(content)}
 
         % Add all entities that played a role in the production of this file bundle (must be true for all grouped files).
         descendedFrom (1,:) openminds.internal.mixedtype.filebundle.DescendedFrom ...
@@ -57,10 +58,12 @@ classdef FileBundle < openminds.Node
             {mustBeScalarOrEmpty(isPartOf)}
 
         % Enter the name of this file bundle.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter a regular expression (syntax: ECMA 262) which is valid for all filenames of the file instances that should be grouped into this file bundle.
-        patternOfFilenames (1,1) string
+        patternOfFilenames (1,:) string ...
+            {mustBeScalarOrEmpty(patternOfFilenames)}
 
         % Enter the storage size this file bundle allocates.
         storageSize (1,:) openminds.core.miscellaneous.QuantitativeValue ...

@@ -16,7 +16,8 @@ classdef CustomPropertySet < openminds.Node
 
     properties
         % Enter the common context for this custom property set.
-        context (1,1) string
+        context (1,:) string ...
+            {mustBeScalarOrEmpty(context)}
 
         % Add the location of the data that define the custom property set for the given context (e.g., stored as file or other entities such as property-value lists).
         dataLocation (1,:) openminds.internal.mixedtype.custompropertyset.DataLocation ...

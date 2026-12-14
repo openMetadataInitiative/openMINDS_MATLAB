@@ -1071,7 +1071,7 @@ function tf = hasValue(propertyValue)
     if isempty(propertyValue)
         tf = false;
     elseif isstring(propertyValue) && isscalar(propertyValue)
-        tf = ~(propertyValue == "" || ismissing(propertyValue));
+        tf = ~ismissing(propertyValue);
     elseif isdatetime(propertyValue)
         tf = ~all(isnat(propertyValue));
     else

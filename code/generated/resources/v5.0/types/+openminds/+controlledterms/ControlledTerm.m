@@ -5,13 +5,16 @@ classdef (Abstract) ControlledTerm < openminds.base.ControlledTerm
 
     properties
         % Enter one sentence for defining this term.
-        definition (1,1) string
+        definition (1,:) string ...
+            {mustBeScalarOrEmpty(definition)}
 
         % Enter a short text describing this term.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Controlled term originating from a defined terminology.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter all internationalized resource identifiers (IRIs) pointing to cross-references to external databases or registries that are equivalent to this term (e.g., Wikidata). Do not repeat the preferred cross-reference.
         otherCrossReference (1,:) string ...
@@ -22,10 +25,12 @@ classdef (Abstract) ControlledTerm < openminds.base.ControlledTerm
             {mustBeMinLength(otherOntologyIdentifier, 1), mustBeListOfUniqueItems(otherOntologyIdentifier)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the preferred cross-reference to an external database or registry (e.g., KnowledgeSpace).
-        preferredCrossReference (1,1) string
+        preferredCrossReference (1,:) string ...
+            {mustBeScalarOrEmpty(preferredCrossReference)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the preferred ontological term (e.g., InterLex).
-        preferredOntologyIdentifier (1,1) string
+        preferredOntologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(preferredOntologyIdentifier)}
 
         % Enter one or several synonyms (including abbreviations) for this controlled term.
         synonym (1,:) string ...

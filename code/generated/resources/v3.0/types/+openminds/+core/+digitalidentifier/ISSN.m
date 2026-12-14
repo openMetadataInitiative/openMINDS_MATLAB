@@ -10,8 +10,8 @@ classdef ISSN < openminds.Node
 
     properties
         % Enter the serial number for serial publications 'International Standard Serial Number' (ISSN) following the defined pattern (e.g., 1234-5678 or 1234-567X).
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^[0-9]{4}-[0-9]{3}[0-9X]$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^[0-9]{4}-[0-9]{3}[0-9X]$')}
     end
 
     properties (Access = protected)

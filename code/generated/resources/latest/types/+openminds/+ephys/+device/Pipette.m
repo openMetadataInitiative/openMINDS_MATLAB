@@ -38,7 +38,8 @@ classdef Pipette < openminds.Node
             {mustBeMinLength(contribution, 1), mustBeListOfUniqueItems(contribution)}
 
         % Enter a short description of the device. Describe the device itself for a custom-built device or note device-specific peculiarities or deviations from the standard product for a manufacturer-defined device.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the external diameter of the pipette.
         externalDiameter (1,:) openminds.core.miscellaneous.QuantitativeValue ...
@@ -49,17 +50,20 @@ classdef Pipette < openminds.Node
             {mustBeScalarOrEmpty(internalDiameter)}
 
         % Enter the identifier (or label) of this pipette that is used within the corresponding data files to identify this pipette.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Add the material that the pipette is made of.
         material (1,:) openminds.internal.mixedtype.pipette.Material ...
             {mustBeScalarOrEmpty(material)}
 
         % Enter a descriptive name for this device, preferably defined by the owner.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the serial number of this device.
-        serialNumber (1,1) string
+        serialNumber (1,:) string ...
+            {mustBeScalarOrEmpty(serialNumber)}
 
         % Add the device classification reference. Identify a device type for a custom-built device, or a hardware product for a device corresponding to a manufacturer-defined product model.
         type (1,:) openminds.internal.mixedtype.pipette.Type ...

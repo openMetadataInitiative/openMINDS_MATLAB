@@ -26,17 +26,20 @@ classdef LaunchConfiguration < openminds.Node
             {mustBeMinLength(argument, 1)}
 
         % Enter a short text describing this launch configuration.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add any environment variables defined by this launch configuration.
         environmentVariable (1,:) openminds.core.research.PropertyValueList ...
             {mustBeScalarOrEmpty(environmentVariable)}
 
         % Enter the path to the command-line executable.
-        executable (1,1) string
+        executable (1,:) string ...
+            {mustBeScalarOrEmpty(executable)}
 
         % Enter a descriptive name for this launch configuration.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
     end
 
     properties (Access = protected)

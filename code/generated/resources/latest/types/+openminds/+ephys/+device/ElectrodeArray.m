@@ -48,7 +48,8 @@ classdef ElectrodeArray < openminds.Node
             {mustBeMinLength(contribution, 1), mustBeListOfUniqueItems(contribution)}
 
         % Enter a short description of the device. Describe the device itself for a custom-built device or note device-specific peculiarities or deviations from the standard product for a manufacturer-defined device.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter the identifiers for each electrode of this electrode array. Note that the number of identifiers should match the number of electrodes of the array as stated under 'numberOfElectrodes'.
         electrodeIdentifier (1,:) string ...
@@ -59,21 +60,24 @@ classdef ElectrodeArray < openminds.Node
             {mustBeScalarOrEmpty(insulatorMaterial)}
 
         % Enter the identifier (or label) of this electrode array that is used within the corresponding data files to identify this electrode array.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
 
         % Enter the intrinsic resistance of this electrode array.
         intrinsicResistance (1,:) openminds.internal.mixedtype.electrodearray.IntrinsicResistance ...
             {mustBeScalarOrEmpty(intrinsicResistance)}
 
         % Enter a descriptive name for this device, preferably defined by the owner.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the number of electrodes that belong to this electrode array.
         numberOfElectrodes (1,:) int64 ...
             {mustBeScalarOrEmpty(numberOfElectrodes), mustBeInteger(numberOfElectrodes), mustBeGreaterThanOrEqual(numberOfElectrodes, 2)}
 
         % Enter the serial number of this device.
-        serialNumber (1,1) string
+        serialNumber (1,:) string ...
+            {mustBeScalarOrEmpty(serialNumber)}
 
         % Add the device classification reference. Identify a device type for a custom-built device, or a hardware product for a device corresponding to a manufacturer-defined product model.
         type (1,:) openminds.internal.mixedtype.electrodearray.Type ...

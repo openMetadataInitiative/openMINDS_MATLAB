@@ -10,8 +10,8 @@ classdef ISBN < openminds.Node
 
     properties
         % Enter the numeric commercial book identifier 'International Standard Book Number' (ISBN) following the defined pattern (e.g., 978-4-567-89012-3 (13-digit ISBN) or 4-567-89012-3 (10-digit ISBN)).
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^(?=(?:\d-?){9}-[\dX]$)[\d]{1,5}-[\d]{2,7}-[\d]{1,6}-[\dX]$|^(?=(?:\d-?){13}$)97[89]-[\d]{1,5}-[\d]{1,7}-[\d]{1,6}-[\d]$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^(?=(?:\d-?){9}-[\dX]$)[\d]{1,5}-[\d]{2,7}-[\d]{1,6}-[\dX]$|^(?=(?:\d-?){13}$)97[89]-[\d]{1,5}-[\d]{1,7}-[\d]{1,6}-[\d]$')}
     end
 
     properties (Access = protected)

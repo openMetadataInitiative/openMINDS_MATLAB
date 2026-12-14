@@ -42,10 +42,12 @@ classdef ContentType < openminds.Node & openminds.internal.mixin.HasControlledIn
             {mustBeMinLength(definingSource, 1), mustBeListOfUniqueItems(definingSource)}
 
         % Enter a description of the content type specification. Leave blank if an official and public specification is linked under 'specification' for this content type.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a display label for this content type.
-        displayLabel (1,1) string
+        displayLabel (1,:) string ...
+            {mustBeScalarOrEmpty(displayLabel)}
 
         % Enter all file extensions associated with this content type.
         fileExtension (1,:) string ...
@@ -56,10 +58,12 @@ classdef ContentType < openminds.Node & openminds.internal.mixin.HasControlledIn
             {mustBeMinLength(isBasedOn, 1), mustBeListOfUniqueItems(isBasedOn)}
 
         % Enter the name of this content type following a IANA.org inspired convention.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifier (IRI) to the official specification of this content type. If no official and public specification is available, leave blank and enter the specification under 'description'.
-        specification (1,1) string
+        specification (1,:) string ...
+            {mustBeScalarOrEmpty(specification)}
 
         % Enter any synonyms of this content type.
         synonym (1,:) string ...

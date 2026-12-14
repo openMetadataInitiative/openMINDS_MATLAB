@@ -97,7 +97,8 @@ classdef CommonCoordinateSpaceVersion < openminds.Node & openminds.internal.mixi
 
     properties
         % Enter the official abbreviation of this common coordinate space version.
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Add the accessibility of the data for this research product version.
         accessibility (1,:) openminds.controlledterms.ProductAccessibility ...
@@ -128,7 +129,8 @@ classdef CommonCoordinateSpaceVersion < openminds.Node & openminds.internal.mixi
             {mustBeMinLength(defaultImage, 1), mustBeListOfUniqueItems(defaultImage)}
 
         % Enter a description (or abstract) of this research product version. Note that this version specific description will overwrite the description for the overarching dataset.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this research product version.
         digitalIdentifier (1,:) openminds.internal.mixedtype.commoncoordinatespaceversion.DigitalIdentifier ...
@@ -139,17 +141,20 @@ classdef CommonCoordinateSpaceVersion < openminds.Node & openminds.internal.mixi
             {mustBeScalarOrEmpty(fullDocumentation)}
 
         % Enter a descriptive full name (or title) for this research product version. Note that this version specific full name will overwrite the full name for the overarching dataset.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all funding information of this research product version.
         funding (1,:) openminds.core.miscellaneous.Funding ...
             {mustBeMinLength(funding, 1), mustBeListOfUniqueItems(funding)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product version.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product version. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add all common coordinate space versions that can be used alternatively to this common coordinate space version.
         isAlternativeVersionOf (1,:) openminds.sands.atlas.CommonCoordinateSpaceVersion ...
@@ -192,7 +197,8 @@ classdef CommonCoordinateSpaceVersion < openminds.Node & openminds.internal.mixi
             {mustBeScalarOrEmpty(repository)}
 
         % Enter a short name (or alias) for this research product version that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter all channels through which a user can receive support for handling this research product version.
         supportChannel (1,:) string ...
@@ -203,10 +209,12 @@ classdef CommonCoordinateSpaceVersion < openminds.Node & openminds.internal.mixi
             {mustBeMinLength(usedSpecimen, 1), mustBeListOfUniqueItems(usedSpecimen)}
 
         % Enter the version identifier of this research product version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description (or summary) of the novelties/peculiarities of this research product version in comparison to its preceding versions. If this research product version is the first version, you can enter the following disclaimer 'This is the first version of this research product'.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

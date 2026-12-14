@@ -26,10 +26,12 @@ classdef Protocol < openminds.Node
             {mustBeScalarOrEmpty(describedIn)}
 
         % Enter a description of this protocol.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive name for this protocol.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all stimulus types used with this protocol.
         stimulusType (1,:) openminds.internal.mixedtype.protocol.StimulusType ...

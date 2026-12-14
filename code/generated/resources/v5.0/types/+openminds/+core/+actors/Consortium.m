@@ -26,17 +26,20 @@ classdef Consortium < openminds.Node
             {mustBeScalarOrEmpty(contactInformation)}
 
         % Enter the full name of this consortium.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this consortium.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Add all membership records (one per member) for this consortium.
         memberships (1,:) openminds.core.miscellaneous.Membership ...
             {mustBeMinLength(memberships, 2), mustBeListOfUniqueItems(memberships)}
 
         % Enter a short name (or alias) for this consortium that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

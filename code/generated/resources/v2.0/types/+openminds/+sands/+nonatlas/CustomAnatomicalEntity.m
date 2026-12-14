@@ -20,7 +20,8 @@ classdef CustomAnatomicalEntity < openminds.Node
             {mustBeScalarOrEmpty(hasAnnotation)}
 
         % Enter a descriptive name for this custom anatomical entity.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add one or several relations of this custom anatomical entity to parcellation entities used in defined parcellation terminologies.
         relationAssessment (1,:) openminds.internal.mixedtype.customanatomicalentity.RelationAssessment ...

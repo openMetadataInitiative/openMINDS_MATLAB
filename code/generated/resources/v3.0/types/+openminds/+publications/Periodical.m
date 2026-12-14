@@ -16,14 +16,16 @@ classdef Periodical < openminds.Node
 
     properties
         % Enter the official (or most commonly used) abbreviation of the periodical (e.g., J. Physiol).
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Add the globally unique and persistent digital identifier of this periodical.
         digitalIdentifier (1,:) openminds.core.digitalidentifier.ISSN ...
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter the name (or title) of this periodical (e.g., Journal of Physiology).
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
     end
 
     properties (Access = protected)

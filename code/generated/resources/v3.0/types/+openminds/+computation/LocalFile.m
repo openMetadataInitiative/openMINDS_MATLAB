@@ -34,7 +34,8 @@ classdef LocalFile < openminds.Node
 
     properties
         % Enter a short content description for this local file instance.
-        contentDescription (1,1) string
+        contentDescription (1,:) string ...
+            {mustBeScalarOrEmpty(contentDescription)}
 
         % Add the file of which this is a copy.
         copyOf (1,:) openminds.core.data.File ...
@@ -53,10 +54,12 @@ classdef LocalFile < openminds.Node
             {mustBeScalarOrEmpty(hash)}
 
         % Enter the name of this local file instance.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the file system path (absolute path or relative to the working directory) to this local file instance.
-        path (1,1) string
+        path (1,:) string ...
+            {mustBeScalarOrEmpty(path)}
 
         % Add the special usage role of this local file instance.
         specialUsageRole (1,:) openminds.controlledterms.FileUsageRole ...

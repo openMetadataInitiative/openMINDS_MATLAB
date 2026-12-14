@@ -10,7 +10,8 @@ classdef ContactInformation < openminds.Node
 
     properties
         % Enter the email address of the party (e.g., of the person).
-        email (1,1) string
+        email (1,:) string ...
+            {mustBeScalarOrEmpty(email)}
     end
 
     properties (Access = protected)

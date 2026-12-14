@@ -31,7 +31,8 @@ classdef GridVolume < openminds.Node
 
     properties
         % Enter any additional remarks concerning this grid volume.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the coordinate space in which this grid volume exists.
         coordinateFramework (1,:) openminds.internal.mixedtype.gridvolume.CoordinateFramework ...
@@ -46,7 +47,8 @@ classdef GridVolume < openminds.Node
             {mustBeMinLength(dimension, 3), mustBeMaxLength(dimension, 3)}
 
         % Enter a descriptive name of this grid volume preferably matching the filename.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter number of planes in this grid volume.
         numberOfPlanes (1,:) int64 ...

@@ -31,7 +31,8 @@ classdef SlicingDevice < openminds.Node
 
     properties
         % Enter a short text describing this device.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the type of this device.
         deviceType (1,:) openminds.controlledterms.DeviceType ...
@@ -42,21 +43,24 @@ classdef SlicingDevice < openminds.Node
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a lookup label for this device that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Add the manufacturer (private or industrial) that constructed this device.
         manufacturer (1,:) openminds.internal.mixedtype.slicingdevice.Manufacturer ...
             {mustBeMinLength(manufacturer, 1), mustBeListOfUniqueItems(manufacturer)}
 
         % Enter a descriptive name for this device, preferably including the model name as defined by the manufacturer.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Add all parties that legally own this device.
         owner (1,:) openminds.internal.mixedtype.slicingdevice.Owner ...
             {mustBeMinLength(owner, 1), mustBeListOfUniqueItems(owner)}
 
         % Enter the serial number of this device.
-        serialNumber (1,1) string
+        serialNumber (1,:) string ...
+            {mustBeScalarOrEmpty(serialNumber)}
     end
 
     properties (Access = protected)

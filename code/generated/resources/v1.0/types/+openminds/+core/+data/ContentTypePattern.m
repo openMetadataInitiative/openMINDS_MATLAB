@@ -20,10 +20,12 @@ classdef ContentTypePattern < openminds.Node
             {mustBeScalarOrEmpty(contentType)}
 
         % Enter a lookup label for this content type pattern.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter a regular expression for the file names/extensions that defines the give content type.
-        regex (1,1) string
+        regex (1,:) string ...
+            {mustBeScalarOrEmpty(regex)}
     end
 
     properties (Access = protected)

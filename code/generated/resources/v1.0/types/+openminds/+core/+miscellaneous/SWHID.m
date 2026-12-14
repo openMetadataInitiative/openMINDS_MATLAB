@@ -10,8 +10,8 @@ classdef SWHID < openminds.Node
 
     properties
         % Enter the resolvable identifier (IRI) of the Software Heritage archive.
-        identifier (1,1) string ...
-            {mustMatchPattern(identifier, '^https://archive.softwareheritage.org/swh:1:(cnt|dir|rel|rev|snp):[0-9a-f]{40}(;(origin|visit|anchor|path|lines)=[^ \t\r\n\f]+)*$')}
+        identifier (1,:) string ...
+            {mustBeScalarOrEmpty(identifier), mustMatchPattern(identifier, '^https://archive.softwareheritage.org/swh:1:(cnt|dir|rel|rev|snp):[0-9a-f]{40}(;(origin|visit|anchor|path|lines)=[^ \t\r\n\f]+)*$')}
     end
 
     properties (Access = protected)

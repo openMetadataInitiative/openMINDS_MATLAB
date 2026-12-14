@@ -16,10 +16,12 @@ classdef WebResource < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this web resource.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Enter a short content description for this web resource.
-        contentDescription (1,1) string
+        contentDescription (1,:) string ...
+            {mustBeScalarOrEmpty(contentDescription)}
 
         % Add the expected content type of the document at this web resource.
         format (1,:) openminds.core.data.ContentType ...

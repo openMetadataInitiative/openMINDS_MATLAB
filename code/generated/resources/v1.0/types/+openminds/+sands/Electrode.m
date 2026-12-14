@@ -17,7 +17,8 @@ classdef Electrode < openminds.Node
             {mustBeMinLength(electrodeContact, 1), mustBeListOfUniqueItems(electrodeContact)}
 
         % Enter the identifier used for this electrode within the file it is stored in.
-        internalIdentifier (1,1) string
+        internalIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(internalIdentifier)}
     end
 
     properties (Access = protected)

@@ -13,10 +13,12 @@ classdef Hash < openminds.Node
 
     properties
         % Enter the algorithm used to generate this hash.
-        algorithm (1,1) string
+        algorithm (1,:) string ...
+            {mustBeScalarOrEmpty(algorithm)}
 
         % Enter the digest of this hash.
-        digest (1,1) string
+        digest (1,:) string ...
+            {mustBeScalarOrEmpty(digest)}
     end
 
     properties (Access = protected)

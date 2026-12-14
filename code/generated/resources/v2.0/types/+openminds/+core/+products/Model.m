@@ -51,8 +51,8 @@ classdef Model < openminds.Node
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % Enter a description (abstract) for this research product (max. 2000 characters, incl. spaces; no references). Note that this description should be fitting for all attached research product versions.
-        description (1,1) string ...
-            {mustBeValidStringLength(description, 0, 2000)}
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description), mustBeValidStringLength(description, 0, 2000)}
 
         % Add one or several developers (person or organization) that contributed to the code implementation of this model.
         developer (1,:) openminds.internal.mixedtype.model.Developer ...
@@ -63,7 +63,8 @@ classdef Model < openminds.Node
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name (title) for this research product.  Note that this full name should be fitting for all attached research product versions.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add one or several versions of this computational model.
         hasVersion (1,:) openminds.core.products.ModelVersion ...
@@ -74,15 +75,16 @@ classdef Model < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add the scope of this model version.
         scope (1,:) openminds.controlledterms.ModelScope ...
             {mustBeScalarOrEmpty(scope)}
 
         % Enter a short name (alias) for this research product (max. 30 characters; no space).
-        shortName (1,1) string ...
-            {mustBeValidStringLength(shortName, 0, 30)}
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName), mustBeValidStringLength(shortName, 0, 30)}
 
         % Add all study targets of this model version.
         studyTarget (1,:) openminds.internal.mixedtype.model.StudyTarget ...

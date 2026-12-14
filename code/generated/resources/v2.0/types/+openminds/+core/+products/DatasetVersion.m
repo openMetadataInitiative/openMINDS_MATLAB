@@ -110,8 +110,8 @@ classdef DatasetVersion < openminds.Node
             {mustBeMinLength(custodian, 1), mustBeListOfUniqueItems(custodian)}
 
         % If necessary, enter a version specific description (abstract) for this research product version (max. 2000 characters, incl. spaces; no references). If left blank, the research product version will inherit the 'description' of it's corresponding research product.
-        description (1,1) string ...
-            {mustBeValidStringLength(description, 0, 2000)}
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description), mustBeValidStringLength(description, 0, 2000)}
 
         % Add the globally unique and persistent digital identifier of this research product version.
         digitalIdentifier (1,:) openminds.core.miscellaneous.DOI ...
@@ -130,7 +130,8 @@ classdef DatasetVersion < openminds.Node
             {mustBeScalarOrEmpty(fullDocumentation)}
 
         % If necessary, enter a version specific descriptive full name (title) for this research product version. If left blank, the research product version will inherit the 'fullName' of it's corresponding research product.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all funding information of this research product version.
         funding (1,:) openminds.core.miscellaneous.Funding ...
@@ -141,7 +142,8 @@ classdef DatasetVersion < openminds.Node
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product version. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add the data that was used as input for this dataset version.
         inputData (1,:) openminds.internal.mixedtype.datasetversion.InputData ...
@@ -184,8 +186,8 @@ classdef DatasetVersion < openminds.Node
             {mustBeScalarOrEmpty(repository)}
 
         % Enter a short name (alias) for this research product version (max. 30 characters, no space).
-        shortName (1,1) string ...
-            {mustBeValidStringLength(shortName, 0, 30)}
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName), mustBeValidStringLength(shortName, 0, 30)}
 
         % Add one or several specimen (subjects and/or tissue samples) or specimen sets (subject groups and/or tissue sample collections) that were studied in this dataset.
         studiedSpecimen (1,:) openminds.internal.mixedtype.datasetversion.StudiedSpecimen ...
@@ -200,10 +202,12 @@ classdef DatasetVersion < openminds.Node
             {mustBeMinLength(type, 1), mustBeListOfUniqueItems(type)}
 
         % Enter the version identifier of this research product version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a summary/description of the novelties/peculiarities of this research product version in comparison to other versions of it's research product. If this research product version is the first released version, you can enter the following disclaimer 'This is the first version of this research product.'
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

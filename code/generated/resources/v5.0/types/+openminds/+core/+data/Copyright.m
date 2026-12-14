@@ -16,7 +16,8 @@ classdef Copyright < openminds.Node
 
     properties
         % Enter a statement describing the usage rights, such as 'All rights reserved.'.
-        customUsageClause (1,1) string
+        customUsageClause (1,:) string ...
+            {mustBeScalarOrEmpty(customUsageClause)}
 
         % Add all parties that hold this copyright.
         holder (1,:) openminds.internal.mixedtype.copyright.Holder ...

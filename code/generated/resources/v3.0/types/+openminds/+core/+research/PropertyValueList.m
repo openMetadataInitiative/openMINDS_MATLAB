@@ -13,7 +13,8 @@ classdef PropertyValueList < openminds.Node
 
     properties
         % Enter a lookup label for this property-value list that may help you to find this instance more easily.
-        lookupLabel (1,1) string
+        lookupLabel (1,:) string ...
+            {mustBeScalarOrEmpty(lookupLabel)}
 
         % Enter all numerical and string property-value pairs that belong to this property-value list.
         propertyValuePair (1,:) openminds.internal.mixedtype.propertyvaluelist.PropertyValuePair ...

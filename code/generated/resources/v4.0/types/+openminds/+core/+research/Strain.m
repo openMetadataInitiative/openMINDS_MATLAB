@@ -61,7 +61,8 @@ classdef Strain < openminds.Node
             {mustBeScalarOrEmpty(breedingType)}
 
         % Enter a short text describing this strain.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the 'Research Resource Identifier' (RRID) of this strain.
         digitalIdentifier (1,:) openminds.core.digitalidentifier.RRID ...
@@ -76,18 +77,20 @@ classdef Strain < openminds.Node
             {mustBeScalarOrEmpty(geneticStrainType)}
 
         % Enter the laboratory code assigned by the Institute of Laboratory Animal Research (ILAR) for the investigator or organization that has created this strain following the defined pattern (e.g., Aaa).
-        laboratoryCode (1,1) string ...
-            {mustMatchPattern(laboratoryCode, '^[A-Z]([a-z]?)+$')}
+        laboratoryCode (1,:) string ...
+            {mustBeScalarOrEmpty(laboratoryCode), mustMatchPattern(laboratoryCode, '^[A-Z]([a-z]?)+$')}
 
         % Enter the name of this strain.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifiers (IRIs) to the related ontological terms matching this strain.
         ontologyIdentifier (1,:) string ...
             {mustBeMinLength(ontologyIdentifier, 1), mustBeListOfUniqueItems(ontologyIdentifier)}
 
         % Enter a short description for the phenotype of this strain.
-        phenotype (1,1) string
+        phenotype (1,:) string ...
+            {mustBeScalarOrEmpty(phenotype)}
 
         % Add the species of this strain.
         species (1,:) openminds.controlledterms.Species ...

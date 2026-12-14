@@ -13,7 +13,8 @@ classdef NumericalProperty < openminds.Node
 
     properties
         % Enter a descriptive name for this numerical property.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter all quantitative values that are described by this numerical property.
         value (1,:) openminds.internal.mixedtype.numericalproperty.Value ...

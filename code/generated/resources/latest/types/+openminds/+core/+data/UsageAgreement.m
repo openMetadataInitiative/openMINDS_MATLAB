@@ -35,7 +35,8 @@ classdef UsageAgreement < openminds.Node
             {mustBeMinLength(authoringParty, 1), mustBeListOfUniqueItems(authoringParty)}
 
         % Enter the full name of this usage agreement.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the jurisdiction in which this usage agreement was issued.
         jurisdiction (1,:) openminds.internal.mixedtype.usageagreement.Jurisdiction ...
@@ -46,7 +47,8 @@ classdef UsageAgreement < openminds.Node
             {mustBeMinLength(modificationProfile, 1), mustBeListOfUniqueItems(modificationProfile)}
 
         % Enter a short name (or alias) for this usage agreement that could be used as a shortened display title (e.g., for web services with too little space to display the full name).
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Add all licenses or usage agreements that served as references in the creation of this usage agreement.
         source (1,:) openminds.internal.mixedtype.usageagreement.Source ...

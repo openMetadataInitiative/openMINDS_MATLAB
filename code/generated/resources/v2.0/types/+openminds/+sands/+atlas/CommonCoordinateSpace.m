@@ -59,31 +59,36 @@ classdef CommonCoordinateSpace < openminds.Node
             {mustBeScalarOrEmpty(digitalIdentifier)}
 
         % Enter a descriptive full name for this common coordinate space.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add the uniform resource locator (URL) to the homepage of this common coordinate space.
         homepage (1,:) openminds.core.miscellaneous.URL ...
             {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this common coordinate space. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add the native unit that is used for this common coordinate space.
         nativeUnit (1,:) openminds.controlledterms.UnitOfMeasurement ...
             {mustBeScalarOrEmpty(nativeUnit)}
 
         % Enter the identifier (IRI) of the related ontological term matching this common coordinate space.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Enter the date of first publication of this common coordinate space.
         releaseDate (1,:) datetime ...
             {mustBeScalarOrEmpty(releaseDate), mustBeValidDate(releaseDate)}
 
         % Enter a descriptive short name for this common coordinate space.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter the version identifier of this common coordinate space.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
     end
 
     properties (Access = protected)

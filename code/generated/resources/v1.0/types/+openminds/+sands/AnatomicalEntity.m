@@ -23,10 +23,12 @@ classdef AnatomicalEntity < openminds.Node
             {mustBeScalarOrEmpty(hasParent)}
 
         % Enter a descriptive name for this anatomical entity based on anatomical location or characteristics.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the internationalized resource identifier (IRI) pointing to the ontological term matching this anatomical entity.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Add one or several relations of this anatomical entity to other anatomical entities that are used elsewhere to describe (roughly) the same anatomical location.
         otherAnatomicalRelation (1,:) openminds.sands.AnatomicalEntityRelation ...

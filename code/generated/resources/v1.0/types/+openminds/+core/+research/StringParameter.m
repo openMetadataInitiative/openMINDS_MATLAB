@@ -13,10 +13,12 @@ classdef StringParameter < openminds.Node
 
     properties
         % Enter a descriptive name for this parameter.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter a text value for this parameter.
-        value (1,1) string
+        value (1,:) string ...
+            {mustBeScalarOrEmpty(value)}
     end
 
     properties (Access = protected)

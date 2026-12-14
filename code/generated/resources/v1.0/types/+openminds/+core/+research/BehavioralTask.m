@@ -16,13 +16,16 @@ classdef BehavioralTask < openminds.Node
 
     properties
         % Enter a description of this behavioral task.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Enter a descriptive full name for this behavioral task.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter a short name (alias) for this behavioral task.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
     end
 
     properties (Access = protected)

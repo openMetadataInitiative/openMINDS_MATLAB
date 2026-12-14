@@ -111,7 +111,8 @@ classdef ValidationTestVersion < openminds.Node
             {mustBeScalarOrEmpty(copyright)}
 
         % Enter a description (or abstract) of this research product version. This value overrides the inherited value from the version-independent product.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this research product version.
         digitalIdentifier (1,:) openminds.core.digitalidentifier.DOI ...
@@ -122,24 +123,28 @@ classdef ValidationTestVersion < openminds.Node
             {mustBeScalarOrEmpty(documentation)}
 
         % Add the entry point for this validation test version (e.g., the Python class name for a SciUnit test).
-        entryPoint (1,1) string
+        entryPoint (1,:) string ...
+            {mustBeScalarOrEmpty(entryPoint)}
 
         % Add the content type of this validation test version, or the content types of the files composing the validation test version.
         format (1,:) openminds.core.data.ContentType ...
             {mustBeScalarOrEmpty(format)}
 
         % Enter a descriptive full name (or title) for this research product version. This value overrides the inherited value from the version-independent product.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add all funding information of this research product version.
         funding (1,:) openminds.core.miscellaneous.Funding ...
             {mustBeMinLength(funding, 1), mustBeListOfUniqueItems(funding)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product version. This value overrides the inherited value from the version-independent product.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product version. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add the validation test version preceding this validation test version.
         isPrecededBy (1,:) openminds.computation.ValidationTestVersion ...
@@ -178,7 +183,8 @@ classdef ValidationTestVersion < openminds.Node
             {mustBeScalarOrEmpty(repository)}
 
         % Enter a short name (or alias) for this research product version that could be used as a shortened display title (e.g., for web services with too little space to display the full name). This value overrides the inherited value from the version-independent product.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter all channels through which a user can receive support for handling this research product version. This value overrides the inherited value from the version-independent product.
         supportChannel (1,:) string ...
@@ -189,10 +195,12 @@ classdef ValidationTestVersion < openminds.Node
             {mustBeMinLength(usageCondition, 1), mustBeListOfUniqueItems(usageCondition)}
 
         % Enter the version identifier of this research product version.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description (or summary) of the novelties/peculiarities of this research product version in comparison to its preceding versions. If this research product version is the first version, you can enter the following disclaimer 'This is the first version of this research product'.
-        versionSpecification (1,1) string
+        versionSpecification (1,:) string ...
+            {mustBeScalarOrEmpty(versionSpecification)}
     end
 
     properties (Access = protected)

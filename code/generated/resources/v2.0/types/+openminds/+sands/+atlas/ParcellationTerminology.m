@@ -35,7 +35,8 @@ classdef ParcellationTerminology < openminds.Node
             {mustBeMinLength(definedIn, 1), mustBeListOfUniqueItems(definedIn)}
 
         % Enter a descriptive full name for this parcellation terminology.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Add one or several alternative versions to this parcellation terminology.
         isAlternativeVersionOf (1,:) openminds.sands.atlas.BrainAtlasVersion ...
@@ -46,16 +47,20 @@ classdef ParcellationTerminology < openminds.Node
             {mustBeScalarOrEmpty(isNewVersionOf)}
 
         % Enter the identifier (IRI) of the related ontological term matching this parcellation terminology.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Enter a descriptive short name for this parcellation terminology.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter the version identifier of this parcellation terminology.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
 
         % Enter a short description of the novelties/peculiarities of this parcellation terminology.
-        versionInnovation (1,1) string
+        versionInnovation (1,:) string ...
+            {mustBeScalarOrEmpty(versionInnovation)}
     end
 
     properties (Access = protected)

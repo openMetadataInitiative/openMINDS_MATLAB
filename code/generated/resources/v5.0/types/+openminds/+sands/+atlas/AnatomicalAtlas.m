@@ -55,7 +55,8 @@ classdef AnatomicalAtlas < openminds.Node & openminds.internal.mixin.HasControll
 
     properties
         % Enter the official abbreviation of this anatomical atlas.
-        abbreviation (1,1) string
+        abbreviation (1,:) string ...
+            {mustBeScalarOrEmpty(abbreviation)}
 
         % Add all individual, organisational, or consortial contributions to this research product. Inherited by all product versions unless overridden at the version level.
         contribution (1,:) openminds.core.actors.Contribution ...
@@ -66,7 +67,8 @@ classdef AnatomicalAtlas < openminds.Node & openminds.internal.mixin.HasControll
             {mustBeMinLength(contributorAffiliation, 1), mustBeListOfUniqueItems(contributorAffiliation)}
 
         % Enter a description (or abstract) of this research product. Inherited by all product versions unless overridden at the version level.
-        description (1,1) string
+        description (1,:) string ...
+            {mustBeScalarOrEmpty(description)}
 
         % Add the globally unique and persistent digital identifier of this research product. Note that this digital identifier will be used to reference all attached research product versions.
         digitalIdentifier (1,:) openminds.internal.mixedtype.anatomicalatlas.DigitalIdentifier ...
@@ -77,31 +79,36 @@ classdef AnatomicalAtlas < openminds.Node & openminds.internal.mixin.HasControll
             {mustBeScalarOrEmpty(documentation)}
 
         % Enter a descriptive full name (or title) for this research product. Inherited by all product versions unless overridden at the version level.
-        fullName (1,1) string
+        fullName (1,:) string ...
+            {mustBeScalarOrEmpty(fullName)}
 
         % Enter the parcellation terminology of this anatomical atlas.
         hasTerminology (1,:) openminds.sands.atlas.ParcellationTerminology ...
             {mustBeScalarOrEmpty(hasTerminology)}
 
         % Enter the internationalized resource identifier (IRI) to the homepage of this research product. Inherited by all product versions unless overridden at the version level.
-        homepage (1,1) string
+        homepage (1,:) string ...
+            {mustBeScalarOrEmpty(homepage)}
 
         % Enter the preferred citation text for this research product. Leave blank if citation text can be extracted from the assigned digital identifier.
-        howToCite (1,1) string
+        howToCite (1,:) string ...
+            {mustBeScalarOrEmpty(howToCite)}
 
         % Add all relevant keywords to this research product either by adding controlled terms or by suggesting new terms. Inherited by all product versions unless overridden at the version level.
         keyword (1,:) openminds.internal.mixedtype.anatomicalatlas.Keyword ...
             {mustBeMinLength(keyword, 1), mustBeListOfUniqueItems(keyword)}
 
         % Enter the internationalized resource identifier (IRI) to the related ontological term matching this anatomical atlas.
-        ontologyIdentifier (1,1) string
+        ontologyIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(ontologyIdentifier)}
 
         % Add all further publications besides the documentation that provide the original context for the production of this research product (e.g., an original research article that used or produced the data of this research product). Inherited by all product versions unless overridden at the version level.
         relatedPublication (1,:) openminds.internal.mixedtype.anatomicalatlas.RelatedPublication ...
             {mustBeMinLength(relatedPublication, 1), mustBeListOfUniqueItems(relatedPublication)}
 
         % Enter a short name (or alias) for this research product that could be used as a shortened display title (e.g., for web services with too little space to display the full name). Inherited by all product versions unless overridden at the version level.
-        shortName (1,1) string
+        shortName (1,:) string ...
+            {mustBeScalarOrEmpty(shortName)}
 
         % Enter all channels through which a user can receive support for handling this research product. Inherited by all product versions unless overridden at the version level.
         supportChannel (1,:) string ...

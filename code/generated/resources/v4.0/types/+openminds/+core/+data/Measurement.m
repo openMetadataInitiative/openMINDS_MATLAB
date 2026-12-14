@@ -22,7 +22,8 @@ classdef Measurement < openminds.Node
 
     properties
         % Enter any additional remarks concerning this measurement.
-        additionalRemarks (1,1) string
+        additionalRemarks (1,:) string ...
+            {mustBeScalarOrEmpty(additionalRemarks)}
 
         % Add the quantity that was measured during this measurement.
         measuredQuantity (1,:) openminds.controlledterms.MeasuredQuantity ...

@@ -48,10 +48,12 @@ classdef Person < openminds.Node
             {mustBeMinLength(digitalIdentifier, 1), mustBeListOfUniqueItems(digitalIdentifier)}
 
         % Enter the family name of this person.
-        familyName (1,1) string
+        familyName (1,:) string ...
+            {mustBeScalarOrEmpty(familyName)}
 
         % Enter the given name of this person.
-        givenName (1,1) string
+        givenName (1,:) string ...
+            {mustBeScalarOrEmpty(givenName)}
     end
 
     properties (Access = protected)

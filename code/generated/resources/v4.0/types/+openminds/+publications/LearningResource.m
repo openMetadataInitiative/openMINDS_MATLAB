@@ -82,14 +82,16 @@ classdef LearningResource < openminds.Node
 
     properties
         % Enter the internationalized resource identifier (IRI) to this creative work.
-        IRI (1,1) string
+        IRI (1,:) string ...
+            {mustBeScalarOrEmpty(IRI)}
 
         % Add all research product (versions) this learning resource are about. Note that the learning resource should supplement the usage of the research product (versions) with e.g., instructions on their usage or additional information.
         about (1,:) openminds.internal.mixedtype.learningresource.About ...
             {mustBeMinLength(about, 1), mustBeListOfUniqueItems(about)}
 
         % Enter the abstract or a short description of the creative work.
-        abstract (1,1) string
+        abstract (1,:) string ...
+            {mustBeScalarOrEmpty(abstract)}
 
         % Add all parties that contributed to this creative work as authors.
         author (1,:) openminds.internal.mixedtype.learningresource.Author ...
@@ -132,7 +134,8 @@ classdef LearningResource < openminds.Node
             {mustBeMinLength(keyword, 1), mustBeListOfUniqueItems(keyword)}
 
         % Enter a description for the expected learning outcomes of this learning resource.
-        learningOutcome (1,1) string
+        learningOutcome (1,:) string ...
+            {mustBeScalarOrEmpty(learningOutcome)}
 
         % Add the license of this creative work.
         license (1,:) openminds.core.data.License ...
@@ -143,14 +146,16 @@ classdef LearningResource < openminds.Node
             {mustBeScalarOrEmpty(modificationDate), mustBeValidDate(modificationDate)}
 
         % Enter the name (or title) of this creative work.
-        name (1,1) string
+        name (1,:) string ...
+            {mustBeScalarOrEmpty(name)}
 
         % Enter the order in which this resource should appear, relative to other resources with the same topic.
         order (1,:) int64 ...
             {mustBeScalarOrEmpty(order)}
 
         % Enter any knowledge, skills, or abilities that are required to be able to use this learning resource.
-        prerequisite (1,1) string
+        prerequisite (1,:) string ...
+            {mustBeScalarOrEmpty(prerequisite)}
 
         % Enter the date on which this creative work was published, formatted as '2023-02-07'.
         publicationDate (1,:) datetime ...
@@ -165,14 +170,16 @@ classdef LearningResource < openminds.Node
             {mustBeScalarOrEmpty(requiredTime)}
 
         % Enter the name or a short description of the aspect of the research product that is covered by this tutorial
-        topic (1,1) string
+        topic (1,:) string ...
+            {mustBeScalarOrEmpty(topic)}
 
         % Add the type of this learning resource.
         type (1,:) openminds.controlledterms.LearningResourceType ...
             {mustBeScalarOrEmpty(type)}
 
         % Enter the version identifier of this creative work.
-        versionIdentifier (1,1) string
+        versionIdentifier (1,:) string ...
+            {mustBeScalarOrEmpty(versionIdentifier)}
     end
 
     properties (Access = protected)
