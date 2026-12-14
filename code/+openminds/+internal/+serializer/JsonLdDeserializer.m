@@ -14,9 +14,13 @@ classdef JsonLdDeserializer < openminds.base.Deserializer
 %       UnreadableNodePolicy="error");
 %   reads strictly: a node that cannot be read raises
 %   openMINDS:Deserializer:UnreadableNodes instead of being left out with
-%   a warning. A node is then also unreadable when it lacks a property
-%   its schema requires, or when a property holds a value of a JSON type
-%   the schema does not allow, such as a number for a string property.
+%   a warning. A node is then also unreadable when:
+%     - its @id is not an absolute IRI or a blank node identifier
+%     - its @type names no type of the active model
+%     - it lacks a property its schema requires
+%     - a property holds a value of a JSON type the schema does not
+%       allow, such as a number for a string property
+%     - a property links to a node of a type the property does not accept
 %
 %   See also openminds.internal.serializer.JsonLdSerializer
 
