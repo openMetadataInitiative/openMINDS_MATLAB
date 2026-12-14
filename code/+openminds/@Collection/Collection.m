@@ -667,17 +667,26 @@ classdef Collection < handle
         end
 
         function identifier = getBlankNodeIdentifier(obj)
-        % getBlankNodeIdentifier - A blank node identifier no node has
+        % getBlankNodeIdentifier - A blank node identifier no node of the collection has
         %
-        %   Each call gives a new identifier, also while the nodes that
-        %   earlier identifiers were given to are not yet in Nodes. An
-        %   identifier that is already a key of Nodes, such as one read
-        %   from a file, is passed over.
+        %   Each call on a collection object gives a new identifier, also
+        %   while the nodes that earlier identifiers were given to are not
+        %   yet in Nodes. An identifier of a node in Nodes, such as one
+        %   read from a file, or of a node that is being added, is passed
+        %   over. A collection loaded from a file starts counting again,
+        %   so it can give out the identifier of a node that was removed
+        %   before the file was saved.
             identifier = "";
-            while identifier == "" || (obj.NumNodes > 0 && isKey(obj.Nodes, identifier))
+            while identifier == "" || obj.isIdentifierTaken(identifier)
                 obj.NumBlankNodeIdentifiers = obj.NumBlankNodeIdentifiers + 1;
                 identifier = sprintf("_:%06d", obj.NumBlankNodeIdentifiers);
             end
+        end
+
+        function isTaken = isIdentifierTaken(obj, identifier)
+        % isIdentifierTaken - Whether a node in Nodes or a node being added has the identifier
+            isTaken = (obj.NumNodes > 0 && isKey(obj.Nodes, identifier)) ...
+                || any(cellfun(@(node) isequal(node.id, identifier), obj.NodesBeingAdded));
         end
     end
 

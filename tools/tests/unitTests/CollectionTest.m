@@ -255,9 +255,27 @@ classdef CollectionTest < matlab.unittest.TestCase
             testCase.verifyEqual(unnamed.id, "_:000002")
         end
 
+        function testIdentifierOfNodeBeingAddedIsPassedOver(testCase)
+        % A node is registered after its linked nodes, so a node that has
+        % the identifier "_:000001" is not in Nodes yet when its linked
+        % node is given an identifier.
+
+            parent = openminds.core.ContentType("name", "parent/type");
+            child = openminds.core.ContentType("name", "child/type");
+            parent.isBasedOn = child;
+            parent.id = "_:000001";
+            child.id = string.empty;
+
+            collection = openminds.Collection(parent);
+
+            testCase.verifyEqual(length(collection), 2)
+            testCase.verifyEqual(parent.id, "_:000001")
+            testCase.verifyEqual(child.id, "_:000002")
+        end
+
         function testRemovedNodeIdentifierIsNotGivenAgain(testCase)
-        % An identifier stays with the node it was given to, also after
-        % that node is removed from the collection.
+        % A collection does not give out an identifier twice, also after
+        % the node it was given to is removed.
 
             first = openminds.core.ContentType("name", "first/type");
             first.id = string.empty;
