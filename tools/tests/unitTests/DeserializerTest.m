@@ -1046,6 +1046,25 @@ classdef DeserializerTest < matlab.unittest.TestCase
             DeserializerTest.verifyStrictReadFails(testCase, document, "_:funding-1")
         end
 
+        function testDisallowedLinkIsNamedAsWrittenInStrictMode(testCase)
+        % The report names the target of a disallowed link by the
+        % identifier the link has in the document. The term this link
+        % names is not in the instance library, so the instance looked
+        % up for it has a generated identifier.
+
+            termIRI = "https://openminds.om-i.org/instances/unitOfMeasurement/notAUnit";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                '{"@id": "_:funding-1", "@type": "%sFunding", "funder": {"@id": "%s"}}', ...
+                DeserializerTest.TypeIRI, termIRI));
+
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                ["openMINDS:ControlledTerm:UnknownInstanceName", ...
+                "openMINDS:MixedTypeSet:ControlledInstanceNotFound"]))
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:funding-1", "links to """ + termIRI + """"])
+        end
+
         function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)
         % countryOfFormation accepts only a SovereignState, a controlled
         % term. A link from it to an IRI that is not an openMINDS

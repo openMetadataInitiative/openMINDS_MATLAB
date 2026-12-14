@@ -118,7 +118,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
                 acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
                 isAccepted = any(arrayfun(@(className) isa(target, className), acceptedClassNames));
                 if ~isAccepted
-                    obj.recordDisallowedLink(parentNode, propertyName, target, acceptedClassNames)
+                    obj.recordDisallowedLink(parentNode, propertyName, child, target, acceptedClassNames)
                     isDisallowed = true;
                     return
                 end
@@ -145,12 +145,17 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
         end
 
-        function recordDisallowedLink(obj, parentNode, propertyName, target, acceptedClassNames)
+        function recordDisallowedLink(obj, parentNode, propertyName, stub, target, acceptedClassNames)
         % recordDisallowedLink - Add a link to DisallowedLinks under its document node
+        %
+        %   The reason names the target by the identifier of the stub,
+        %   which is the identifier the link has in the document. An
+        %   instance looked up for a term the instance library does not
+        %   hold has a generated identifier.
 
             reason = string(sprintf(['the property "%s" of %s links to "%s", an ', ...
                 'instance of %s. The property accepts: %s'], ...
-                propertyName, class(parentNode), target.id, class(target), ...
+                propertyName, class(parentNode), stub.id, class(target), ...
                 strjoin(acceptedClassNames, ', ')));
 
             identifier = obj.DocumentNodeIds(end);
