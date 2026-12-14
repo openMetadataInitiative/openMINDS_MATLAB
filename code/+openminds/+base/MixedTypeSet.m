@@ -244,7 +244,7 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
             if openminds.utility.isInstanceIRI(stringValue)
                 [typeEnum, ~] = openminds.utility.parseInstanceIRI(stringValue);
                 mustBeOneOf(typeEnum.ClassName, obj(1).ALLOWED_TYPES)
-                instance = openminds.instanceFromIRI(stringValue);
+                instance = obj.initializeFromIdentifier(stringValue);
             else
                 % Check if we can create a controlled instance from it
                 for type = obj(1).ALLOWED_TYPES

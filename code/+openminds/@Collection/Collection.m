@@ -810,21 +810,12 @@ function instance = getLibraryInstance(identifier)
 %   type segment resolves to no openMINDS type, the type has no library
 %   instances, or the library has no instance of the type with that name.
 %   Any other error is rethrown.
-%
-%   Constructing a controlled term whose name the library does not have
-%   gives a term with a blank-node identifier and the warning
-%   openMINDS:ControlledTerm:UnknownInstanceName, because a user may
-%   define a term of their own. The warning is turned off for the lookup,
-%   and the blank-node identifier marks the instance as not found.
 
     notFoundIdentifiers = [ ...
         "openMINDS:ParseInstanceIRI:UnresolvedType", ...
         "openMINDS:HasControlledInstance:UnknownInstanceName"];
 
     instance = [];
-
-    warningState = warning("off", "openMINDS:ControlledTerm:UnknownInstanceName");
-    restoreWarning = onCleanup(@() warning(warningState));
 
     try
         [instanceType, ~] = openminds.utility.parseInstanceIRI(identifier);
@@ -833,15 +824,10 @@ function instance = getLibraryInstance(identifier)
         if isempty(openminds.internal.listControlledInstances(instanceType))
             return
         end
-        libraryInstance = openminds.instanceFromIRI(identifier);
+        instance = openminds.instanceFromIRI(identifier);
     catch ME
         if ~ismember(ME.identifier, notFoundIdentifiers)
             rethrow(ME)
         end
-        return
-    end
-
-    if ~startsWith(libraryInstance.id, "_:")
-        instance = libraryInstance;
     end
 end

@@ -1198,11 +1198,11 @@ classdef DeserializerTest < matlab.unittest.TestCase
 
         function testDisallowedLinkIsNamedAsWrittenInStrictMode(testCase)
         % The report names the target of a disallowed link by the
-        % identifier the link has in the document. The term this link
-        % names is not in the instance library, so the instance looked
-        % up for it has a generated identifier.
+        % identifier the link has in the document. This link uses the
+        % pre-v4 namespace, so the instance taken from the library has
+        % another identifier.
 
-            termIRI = "https://openminds.om-i.org/instances/unitOfMeasurement/notAUnit";
+            termIRI = "https://openminds.ebrains.eu/instances/unitOfMeasurement/second";
             document = DeserializerTest.collectionDocument(sprintf( ...
                 '{"@id": "_:funding-1", "@type": "%sFunding", "funder": {"@id": "%s"}}', ...
                 DeserializerTest.TypeIRI, termIRI));
@@ -1213,6 +1213,30 @@ classdef DeserializerTest < matlab.unittest.TestCase
 
             DeserializerTest.verifyStrictReadFails(testCase, document, ...
                 ["_:funding-1", "links to """ + termIRI + """"])
+        end
+
+        function testLinkToTermMissingFromLibraryInStrictMode(testCase)
+        % A link to a controlled term the library lacks, in a property
+        % that allows one type, names a node the reader cannot resolve.
+
+            termIRI = "https://openminds.om-i.org/instances/subjectAttribute/notInLibrary";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:state-1", "@type": "%sSubjectGroupState", ', ...
+                '"ageCategory": [{"@id": "https://openminds.om-i.org/instances/ageCategory/adult"}], ', ...
+                '"attribute": [{"@id": "%s"}]}'], ...
+                DeserializerTest.TypeIRI, termIRI));
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                "openMINDS:ControlledTerm:UnknownInstanceName"))
+
+            DeserializerTest.verifyStrictReadFails(testCase, document, ...
+                ["_:state-1", "attribute", termIRI])
+
+            instances = testCase.verifyWarning(@() testCase.deserialize(document), ...
+                "openMINDS:Deserializer:UnresolvedLinks");
+            testCase.assertNumElements(instances, 1)
+            attribute = instances{1}.attribute;
+            testCase.verifyEqual(attribute.id, termIRI)
+            testCase.verifyTrue(attribute.IsReference)
         end
 
         function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)

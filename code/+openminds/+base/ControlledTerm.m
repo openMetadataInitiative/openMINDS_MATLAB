@@ -124,10 +124,12 @@ classdef (Abstract) ControlledTerm < openminds.Node
                 isFound = obj.deserializeFromName(identifier);
 
                 % The library has no term of this name. The identifier
-                % still names a node: one in the same document, or a term
-                % of a newer library. It is kept, so the deserializer can
-                % wire a link to that node and saving writes the same
-                % identifier. A link is a reference to the node.
+                % still names a node: one in the same document, a term of
+                % a newer library, or a library term of another type,
+                % which the deserializer reports as a disallowed link. It
+                % is kept, so the deserializer can wire a link to that
+                % node and saving writes the same identifier. A link is a
+                % reference to the node.
                 if ~isFound && identifier ~= ""
                     obj.id = identifier;
                     obj.IsReference = openminds.base.ControlledTerm.isLink(structure);
