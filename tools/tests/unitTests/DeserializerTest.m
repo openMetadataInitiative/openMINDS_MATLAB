@@ -1049,8 +1049,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
         function testControlledTermLinkToDisallowedTypeInStrictMode(testCase)
         % countryOfFormation accepts only a SovereignState, a controlled
         % term. A link from it to an IRI that is not an openMINDS
-        % instance IRI is read as a term that keeps the IRI as its
-        % identifier and is not marked as a reference. It must still be
+        % instance IRI is read as a reference that keeps the IRI, and is
         % checked against the document node with that identifier.
 
             personId = "https://example.org/person-1";

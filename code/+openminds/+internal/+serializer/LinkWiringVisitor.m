@@ -65,7 +65,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             for i = 1:numel(children)
                 [children{i}, isDisallowed] = obj.wireChild(parentNode, propertyName, children{i});
 
-                % A child left in place names an instance the property
+                % A stub left in place names an instance the property
                 % does not accept. Visiting it would hand back that
                 % instance.
                 if ~isDisallowed
@@ -100,19 +100,20 @@ classdef LinkWiringVisitor < openminds.base.Visitor
         function [child, isDisallowed] = wireChild(obj, parentNode, propertyName, child)
         % wireChild - Swap a stub for the instance it names
         %
-        %   isDisallowed is true when the child is kept because the
+        %   isDisallowed is true when the stub is kept because the
         %   instance it names is of a type the property does not accept.
 
             isDisallowed = false;
+
+            if ~child.isReference()
+                return
+            end
 
             target = obj.findTarget(child);
             if isempty(target)
                 return
             end
 
-            % The check covers every child, not only stubs: a controlled
-            % term built from an IRI that is not an openMINDS instance IRI
-            % is not marked as a reference, yet names a node.
             if obj.CheckLinkTypes
                 acceptedClassNames = string(parentNode.LINKED_PROPERTIES.(propertyName));
                 isAccepted = any(arrayfun(@(className) isa(target, className), acceptedClassNames));
@@ -123,25 +124,22 @@ classdef LinkWiringVisitor < openminds.base.Visitor
                 end
             end
 
-            if child.isReference()
-                child = target;
-            end
+            child = target;
         end
 
-        function target = findTarget(obj, child)
-        % findTarget - The instance a child names, or [] if it is not known
+        function target = findTarget(obj, stub)
+        % findTarget - The instance a stub names, or [] if it is not known
 
-            identifier = char(child.id);
+            identifier = char(stub.id);
 
             if obj.InstancesById.isKey(identifier)
                 target = obj.InstancesById(identifier);
 
             % Not part of the document. A controlled instance can still be
             % resolved from the local library; anything else stays a stub
-            % for the caller to resolve. A child that names no document
-            % node and is not a stub is kept as it is.
-            elseif child.isReference() && openminds.utility.isInstanceIRI(child.id)
-                target = openminds.instanceFromIRI(child.id);
+            % for the caller to resolve.
+            elseif openminds.utility.isInstanceIRI(stub.id)
+                target = openminds.instanceFromIRI(stub.id);
             else
                 target = [];
             end
