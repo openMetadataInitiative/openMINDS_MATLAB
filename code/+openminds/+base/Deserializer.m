@@ -77,10 +77,18 @@ classdef (Abstract) Deserializer < handle
                 visitor.visit(instances{i});
             end
 
+            % Only a read with the "error" policy records disallowed links,
+            % and it gets here only if every node has an @id that is one
+            % text value or has none. Under the "warning" policy an @id
+            % can be a list, which has no single identifier to compare.
+            disallowedLinks = visitor.DisallowedLinks;
+            if isempty(disallowedLinks)
+                return
+            end
+
             % A node written without an @id was given a generated one,
             % which the caller cannot find in the document. It is named
             % as the first round names such a node.
-            disallowedLinks = visitor.DisallowedLinks;
             documentIdentifiers = string(cellfun( ...
                 @openminds.internal.utility.getStructIdentifier, rawStructs, ...
                 'UniformOutput', false));

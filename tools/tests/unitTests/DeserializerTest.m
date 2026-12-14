@@ -112,6 +112,23 @@ classdef DeserializerTest < matlab.unittest.TestCase
                 'The readable node should still be returned.')
         end
 
+        function testUntypedNodeWithListIdentifierIsReported(testCase)
+        % An @id written as a list gives the node no single identifier.
+        % Without a @type the node is reported like any other untyped
+        % node, and the rest of the document is still read.
+
+            document = DeserializerTest.collectionDocument( ...
+                '{"@id": ["_:untyped-1", "_:untyped-2"], "name": "no type here"}', ...
+                DeserializerTest.personNode("_:person-3", "Ada"));
+
+            instances = testCase.verifyWarning( ...
+                @() testCase.deserialize(document), ...
+                'openMINDS:Deserializer:UnreadableNodes');
+
+            testCase.verifyNumElements(instances, 1, ...
+                'The readable node should still be returned.')
+        end
+
         function testNodeWithSeveralTypesIsReported(testCase)
         % An instance has one type, so a node whose @type names several
         % cannot be turned into one.
