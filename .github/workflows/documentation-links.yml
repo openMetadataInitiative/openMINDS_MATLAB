@@ -1,0 +1,37 @@
+name: Documentation links
+
+# Runs the tests tagged "DocumentationLinks" in tools/tests, which read the
+# pages that openMINDS types link to on the openMINDS documentation site
+# (openminds-documentation.readthedocs.io). The Tests workflow leaves these
+# tests out, so a slow or unavailable documentation site does not hold up or
+# fail a pull request. This workflow runs them every Monday and on demand.
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  documentation-links:
+    name: Documentation links
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v6
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2026a
+          cache: true
+
+      - name: Run documentation link tests
+        uses: matlab-actions/run-command@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          command: |
+            addpath(genpath("tools"));
+            testToolbox(HasTag="DocumentationLinks", ExcludeTags=string.empty)
