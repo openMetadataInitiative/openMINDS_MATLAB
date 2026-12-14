@@ -314,9 +314,9 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
 
             className = openminds.enum.Types.fromAtType(typeName).ClassName;
             if ~any(strcmp(className, obj(1).ALLOWED_TYPES))
-                error('OPENMINDS_MATLAB:PropertyValidators:MustBeTypeOf', ...
-                    'A linked node of type %s was given where one of these types is allowed: %s', ...
-                    className, strjoin(obj(1).ALLOWED_TYPES, ', '))
+                error("OPENMINDS_MATLAB:PropertyValidators:MustBeTypeOf", ...
+                    "A link with the @type %s was given where one of these types is allowed: %s", ...
+                    className, strjoin(obj(1).ALLOWED_TYPES, ", "))
             end
         end
 
@@ -325,9 +325,9 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
         %
         %   typeName is the @type written with the link, or "" when the
         %   link has none. A link to an instance outside the library with a
-        %   @type is a reference of that type, after the type is checked
-        %   against the types the property allows. Without a @type it is a
-        %   reference of unknown type.
+        %   @type of the active model is a reference of that type, after
+        %   the type is checked against the types the property allows.
+        %   Without such a @type it is a reference of unknown type.
         %
         %   A link that carries only an identifier names a node that is not
         %   here. When the identifier is a controlled instance IRI, the node
@@ -359,9 +359,9 @@ classdef (Abstract) MixedTypeSet < openminds.internal.mixin.CustomInstanceDispla
                 end
             end
 
-            if typeName ~= ""
+            if typeName ~= "" && identifier ~= "" && isModelType(typeName)
                 className = obj.allowedClassName(typeName);
-                instance = feval(className, struct('at_id', identifier));
+                instance = feval(className, struct("at_id", identifier));
             else
                 instance = openminds.internal.MixedTypeReference(identifier);
             end
@@ -587,15 +587,36 @@ function typeName = linkTypeName(structure)
 % The @type of a decoded link or node, or "" when it names no one type.
 
     typeName = "";
-    if isfield(structure, 'at_type')
+    if isfield(structure, "at_type")
         value = structure.at_type;
-    elseif isfield(structure, 'x_type')
+    elseif isfield(structure, "x_type")
         value = structure.x_type;
     else
         return
     end
+
+    % A list of one type, ["..."], decodes to a cell or a string array
+    if iscell(value) && isscalar(value)
+        value = value{1};
+    end
     if (ischar(value) && isrow(value)) || (isstring(value) && isscalar(value))
         typeName = string(value);
+    end
+end
+
+function tf = isModelType(typeName)
+% True if a @type names a type of the active model.
+
+    try
+        openminds.enum.Types.fromAtType(typeName);
+        tf = true;
+    catch ME
+        knownIdentifiers = ["OPENMINDS_MATLAB:Types:UnknownAtType", ...
+            "OPENMINDS_MATLAB:Types:InvalidAtType"];
+        if ~any(ME.identifier == knownIdentifiers)
+            rethrow(ME)
+        end
+        tf = false;
     end
 end
 
