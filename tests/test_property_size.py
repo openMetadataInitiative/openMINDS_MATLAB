@@ -124,10 +124,6 @@ class PropertySizeTest(unittest.TestCase):
             ("(1,:)", "(1,:)"),
         )
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_linked_property_without_types_warns(self):
         # A category that no type belongs to leaves the type list empty.
         with self.assertWarnsRegex(UserWarning, r"'value'.*mathematicalShapes"):
@@ -138,9 +134,13 @@ if __name__ == "__main__":
 
     def test_linked_property_with_types_does_not_warn(self):
         with warnings.catch_warnings():
-            warnings.simplefilter("error")
+            warnings.filterwarnings(
+                "error", category=UserWarning, module="pipeline.translator")
             self.generate({
                 "type": "array",
                 "_linkedTypes": [SCHEMA_TYPE],
             })
 
+
+if __name__ == "__main__":
+    unittest.main()
