@@ -6,6 +6,7 @@ import glob
 import json
 import os
 import re
+import warnings
 from typing import List, Dict
 from collections import Counter
 from functools import lru_cache
@@ -180,6 +181,10 @@ class MATLABSchemaBuilder(object):
                 possible_types = []
             else:
                 possible_types = [type_name_map[property_info["type"]]]
+
+            if (has_linked_type or has_embedded_type) and not possible_types:
+                _warn_about_property_without_types(
+                    self.version, schema_short_name, openminds_property_name, property_info)
 
             # Resolve property dimension in matlab
             if allow_multiple:
@@ -727,6 +732,25 @@ def _get_default_display_label_method_expression(schema_short_name, property_nam
     else:
         print(f"No display label method found for {schema_short_name}.")
         return "str = obj.createLabelForMissingLabelDefinition();"
+
+
+def _warn_about_property_without_types(version, schema_short_name, property_name, property_info):
+    """Warn that a linked or embedded property lists no type.
+
+    The compiled schemas resolve a property's categories into its type list.
+    A category that no type belongs to, such as a misspelled one, leaves the
+    list empty, and the property is generated without a class.
+    """
+    categories = property_info.get("_belongsToCategory", [])
+    reason = (
+        f" Its categories ({', '.join(categories)}) name no type."
+        if categories else ""
+    )
+    warnings.warn(
+        f"The property '{property_name}' of '{schema_short_name}' ({version}) is a "
+        f"linked or embedded property with no type, and is generated without a "
+        f"class.{reason}"
+    )
 
 
 def _create_property_validator_functions(name, property_info):
