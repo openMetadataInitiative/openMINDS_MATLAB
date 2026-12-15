@@ -240,6 +240,16 @@ classdef InstanceTest < matlab.unittest.TestCase
                 "OPENMINDS_MATLAB:PropertyValidators:InvalidDate")
         end
 
+        function testDatetimeWithTimeIsWrittenAsDateOnDateProperty(testCase)
+        % A date property takes a datetime with a time of day and writes
+        % the date alone.
+            instance = openminds.core.DatasetVersion( ...
+                "releaseDate", datetime(2024, 3, 5, 10, 30, 0));
+
+            written = jsondecode(char(instance.serialize()));
+            testCase.verifyEqual(string(written.releaseDate), "2024-03-05")
+        end
+
         function testValueOfOtherClassIsAnError(testCase)
             testCase.verifyError( ...
                 @() openminds.core.DatasetVersion("releaseDate", 20240305), ...
