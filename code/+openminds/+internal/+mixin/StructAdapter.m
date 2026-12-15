@@ -152,14 +152,18 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 propertyNames = fieldNames(keep);
                 propertyValues = propertyValues(keep);
 
-                % A list of objects whose elements do not share the same
-                % fields, embedded or linked, decodes to a cell of structs,
-                % which a property declared with a single openMINDS type
-                % does not accept. Each element is built into an instance
-                % of that type.
-                isStructCell = cellfun(@(c) iscell(c) && all(cellfun(@isstruct, c)), propertyValues);
+                % An embedded or linked value arrives as a struct, a struct
+                % array, or, for a list whose elements do not share the
+                % same fields, a cell of structs. It is built into an
+                % instance of the property's class here rather than
+                % converted on assignment, because a conversion that fails
+                % raises MATLAB:validation:UnableToConvert in place of the
+                % error of the class constructor, which names the rule
+                % the value breaks.
+                isStructValue = cellfun(@(c) isstruct(c) ...
+                    || (iscell(c) && all(cellfun(@isstruct, c))), propertyValues);
                 % find returns a column here; for iterates over columns, so make it a row.
-                for iProp = reshape(find(isStructCell), 1, [])
+                for iProp = reshape(find(isStructValue), 1, [])
                     instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
                     if ~isempty(instances)
                         propertyValues{iProp} = instances;
@@ -203,18 +207,21 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
     
     methods (Access = protected)
         function instances = instancesFromStructs(obj, propertyName, structs)
-        % instancesFromStructs - Build a cell of structs into instances of a property's class
+        % instancesFromStructs - Build structs into an instance of a property's class
         %
-        %   Returns an array of instances of the class the property is
-        %   declared with, or empty when the property has no declared
-        %   class or the class is not an openMINDS type. A property that
-        %   accepts several types is declared with a mixed-type class and
-        %   is left to its own conversion.
+        %   structs is a struct array or a cell of structs. Returns what
+        %   the constructor of the class the property is declared with
+        %   makes of them, or empty when the property has no declared
+        %   class or the class is neither an openMINDS type nor a mixed
+        %   type set. The constructor is called as a conversion on
+        %   assignment would call it, with one exception: the
+        %   constructor of an openMINDS type is called once for each
+        %   element of a cell, because it does not take a cell.
 
             arguments
                 obj (1,1) openminds.internal.mixin.StructAdapter
                 propertyName (1,1) string
-                structs (1,:) cell
+                structs {mustBeStructOrCellOfStructs}
             end
 
             instances = [];
@@ -224,13 +231,18 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 return
             end
 
-            className = metaProperty.Validation.Class.Name;
-            if ~ismember("openminds.Node", superclasses(className))
-                return
+            propertyClass = metaProperty.Validation.Class;
+            className = propertyClass.Name;
+            if propertyClass <= ?openminds.Node
+                if iscell(structs)
+                    built = cellfun(@(s) feval(className, s), structs, UniformOutput=false);
+                    instances = [built{:}];
+                else
+                    instances = feval(className, structs);
+                end
+            elseif propertyClass <= ?openminds.base.MixedTypeSet
+                instances = feval(className, structs);
             end
-
-            built = cellfun(@(s) feval(className, s), structs, UniformOutput=false);
-            instances = [built{:}];
         end
     end
 
@@ -367,3 +379,11 @@ function mustBeSameLengthAs(S, obj)
             "Got %d and %d.", numel(S), numel(obj));
     end
 end
+
+function mustBeStructOrCellOfStructs(value)
+    if ~(isstruct(value) || (iscell(value) && all(cellfun(@isstruct, value))))
+        error("OPENMINDS_MATLAB:StructAdapter:NotStructs", ...
+            "Value must be a struct array or a cell of structs.")
+    end
+end
+
