@@ -187,6 +187,11 @@ classdef PropertyValidatorTest < matlab.unittest.TestCase
                 "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
         end
 
+        function testMustBeValidDateTakesDatetimeWithTime(testCase)
+        % The time of day of a datetime is left out when it is written.
+            testCase.verifyWarningFree(@() mustBeValidDate(datetime(2024, 3, 5, 10, 30, 0)))
+        end
+
         function testMustBeValidTimeRefusesUnreadableText(testCase)
             testCase.verifyError(@() mustBeValidTime("not a date"), ...
                 "OPENMINDS_MATLAB:PropertyValidators:InvalidDateTimeText")
