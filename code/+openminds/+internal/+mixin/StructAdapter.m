@@ -162,19 +162,34 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
                 % the value breaks.
                 isStructValue = cellfun(@(c) isstruct(c) ...
                     || (iscell(c) && all(cellfun(@isstruct, c))), propertyValues);
-                % find returns a column here; for iterates over columns, so make it a row.
-                for iProp = reshape(find(isStructValue), 1, [])
-                    instances = obj(i).instancesFromStructs(propertyNames{iProp}, propertyValues{iProp});
-                    if ~isempty(instances)
-                        propertyValues{iProp} = instances;
+
+                violations = emptyViolations();
+                for iProp = 1:numel(propertyNames)
+                    % The frame is opened before the value is built, so
+                    % that a violation of a node built without fromStruct
+                    % (a controlled term from the instance library) is
+                    % recorded for this property.
+                    if keepInvalidValues
+                        closeFrame = ValidationContext.openFrame();
+                    end
+
+                    value = propertyValues{iProp};
+                    if isStructValue(iProp)
+                        instances = obj(i).instancesFromStructs(propertyNames{iProp}, value);
+                        if ~isempty(instances)
+                            value = instances;
+                        end
+                    end
+                    set(obj(i), propertyNames{iProp}, value);
+
+                    if keepInvalidValues
+                        violations = [violations, recordsToViolations( ...
+                            propertyNames{iProp}, ValidationContext.frameRecords())]; %#ok<AGROW>
+                        delete(closeFrame)
                     end
                 end
-
                 if keepInvalidValues
-                    obj(i).SchemaViolations = setRecordingSchemaViolations( ...
-                        obj(i), propertyNames, propertyValues);
-                else
-                    set(obj(i), propertyNames', propertyValues');
+                    obj(i).SchemaViolations = violations;
                 end
 
                 identifier = []; % Todo: Should be handled by serializer
@@ -347,26 +362,18 @@ classdef StructAdapter < handle & matlab.mixin.SetGet
     end
 end
 
-function violations = setRecordingSchemaViolations(obj, propertyNames, propertyValues)
-%setRecordingSchemaViolations Set properties one by one, keeping values that break a schema rule
-%   Each assignment runs inside its own frame, so a violation is recorded
-%   for the property whose validator reported it.
-
-    import openminds.internal.validator.ValidationContext
-
+function violations = emptyViolations()
     violations = struct("Property", {}, "Identifier", {}, "Message", {});
-    for iProp = 1:numel(propertyNames)
-        closeFrame = ValidationContext.openFrame();
-        set(obj, propertyNames{iProp}, propertyValues{iProp});
-        records = ValidationContext.frameRecords();
-        delete(closeFrame)
+end
 
-        for iRecord = 1:numel(records)
-            violations(end+1) = struct( ...
-                "Property", string(propertyNames{iProp}), ...
-                "Identifier", records(iRecord).Identifier, ...
-                "Message", records(iRecord).Message); %#ok<AGROW>
-        end
+function violations = recordsToViolations(propertyName, records)
+% recordsToViolations - Turn the records of a frame into violations of a property
+    violations = emptyViolations();
+    for iRecord = 1:numel(records)
+        violations(iRecord) = struct( ...
+            "Property", string(propertyName), ...
+            "Identifier", records(iRecord).Identifier, ...
+            "Message", records(iRecord).Message);
     end
 end
 
@@ -386,4 +393,3 @@ function mustBeStructOrCellOfStructs(value)
             "Value must be a struct array or a cell of structs.")
     end
 end
-
