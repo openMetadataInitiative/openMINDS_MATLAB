@@ -186,8 +186,9 @@ function instance = takeFromLibrary(identifier)
 %   such a link as a reference when it saves, so the link stays a stub
 %   here and is written back unchanged. Any other error is rethrown.
 %
-%   Only a link to a type that has library instances warns: the IRI is
-%   then likely misspelled or newer than the library. A type without
+%   A link warns when its IRI names no openMINDS type, or names a type
+%   that has library instances but not this one: the IRI is then likely
+%   misspelled or newer than the library. A type without
 %   library instances, such as SingleColor, is linked by IRI in ordinary
 %   documents (one atlas version links 88 colours over 1,287 links), so a
 %   warning per link would bury the ones that matter.
