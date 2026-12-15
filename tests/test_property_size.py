@@ -12,6 +12,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import warnings
 
 from pipeline.translator import MATLABSchemaBuilder
 from pipeline.utils import initialise_jinja_templates
@@ -126,3 +127,20 @@ class PropertySizeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_linked_property_without_types_warns(self):
+        # A category that no type belongs to leaves the type list empty.
+        with self.assertWarnsRegex(UserWarning, r"'value'.*mathematicalShapes"):
+            self.generate({
+                "_linkedTypes": [],
+                "_belongsToCategory": ["mathematicalShapes"],
+            })
+
+    def test_linked_property_with_types_does_not_warn(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.generate({
+                "type": "array",
+                "_linkedTypes": [SCHEMA_TYPE],
+            })
+
