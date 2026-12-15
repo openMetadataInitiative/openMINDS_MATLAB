@@ -9,9 +9,13 @@ function downloadRepository(repositoryName, options)
 %       Owner - Name of repository owner
 %       TargetDirectory - Folder the repository folder is placed in
 %
-%   The commit is recorded only once the repository is in place, so a
-%   download that failed is retried on the next call rather than taken
-%   for the current commit.
+%   The download is skipped when the repository folder in TargetDirectory
+%   records the commit that is the tip of the branch. The commit is
+%   recorded inside the repository folder, before the folder is moved
+%   into place, so a folder that is missing, incomplete or made by
+%   anything other than a download is downloaded again.
+%
+%   See also isRecordedCommitCurrent, extractRepositoryArchive
 
     arguments
         repositoryName = "openMINDS"
@@ -26,13 +30,20 @@ function downloadRepository(repositoryName, options)
     import openminds.internal.extern.fex.filedownload.downloadFile
     import openminds.internal.utility.git.extractRepositoryArchive
     import openminds.internal.utility.git.getCurrentCommitID
-    import openminds.internal.utility.git.writeRecordedCommitID
     import openminds.internal.utility.git.isRecordedCommitCurrent
 
-    % Check if we already have the latest commit
-    if isRecordedCommitCurrent('RepositoryName', repositoryName, ...
-                      'BranchName', options.BranchName, ...
-                      'Owner', options.Owner)
+    repositoryFolder = openminds.internal.utility.git.getRepositoryFolder( ...
+        repositoryName, options.BranchName, targetDirectory);
+
+    % Read before the download, so that the record names a commit no
+    % later than the one downloaded. A branch that moves during the
+    % download is then downloaded again on the next call.
+    [~, commitDetails] = getCurrentCommitID(repositoryName, ...
+        BranchName=options.BranchName, Owner=options.Owner);
+
+    if isRecordedCommitCurrent(RepositoryName=repositoryName, ...
+            BranchName=options.BranchName, Owner=options.Owner, ...
+            RepositoryFolder=repositoryFolder, CommitID=commitDetails.CommitID)
         fprintf('Repository "%s" is already up to date. Skipping download.\n', repositoryName);
         return;
     end
@@ -52,12 +63,7 @@ function downloadRepository(repositoryName, options)
 
     fprintf('Extracting repository "%s" into local directory:\n%s... ', ...
         repositoryName, targetDirectory)
-    extractRepositoryArchive(tempZipFilepath, targetDirectory);
+    extractRepositoryArchive(tempZipFilepath, targetDirectory, ...
+        CommitDetails=commitDetails);
     fprintf('Done.\n')
-
-    % Save current commit ID and repository details
-    [~, commitDetails] = getCurrentCommitID(repositoryName, ...
-        "BranchName", options.BranchName, ...
-        "Owner", options.Owner);
-    writeRecordedCommitID(commitDetails)
 end
