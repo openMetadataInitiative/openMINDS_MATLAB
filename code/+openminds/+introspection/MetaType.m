@@ -64,6 +64,10 @@ classdef MetaType < handle
     end
 
     properties (Access = private)
+        % Names of every property in the property list of
+        % CachedMetaClassHandle, in its order. Read again whenever the
+        % handle is, because a class redefined in the session can add,
+        % remove or reorder properties.
         PropertyNamesAll (1,:) string
         CachedMetaClassHandle meta.class
 
@@ -93,7 +97,6 @@ classdef MetaType < handle
             
             % obj.countProperties()
             obj.PropertyNames = obj.getPublicProperties();
-            obj.PropertyNamesAll = string( {obj.MetaClassHandle.PropertyList.Name} );
             obj.SchemaNameOfProperty = obj.readPropertyNameMap();
             obj.RenamedPropertyNames = reshape( ...
                 string(fieldnames(obj.SchemaNameOfProperty)), 1, []);
@@ -113,6 +116,7 @@ classdef MetaType < handle
         function value = get.MetaClassHandle(obj)
             if isempty(obj.CachedMetaClassHandle) || ~isvalid(obj.CachedMetaClassHandle)
                 obj.CachedMetaClassHandle = meta.class.fromName(obj.ClassName);
+                obj.PropertyNamesAll = string({obj.CachedMetaClassHandle.PropertyList.Name});
             end
             value = obj.CachedMetaClassHandle;
         end
@@ -185,8 +189,11 @@ classdef MetaType < handle
     methods (Access = private)
         
         function metaProperty = getMetaProperty(obj, propertyName)
+            % The handle is read first, because reading it reads
+            % PropertyNamesAll again when the class was redefined.
+            metaClass = obj.MetaClassHandle;
             propertyIndex = obj.PropertyNamesAll == string(propertyName);
-            metaProperty = obj.MetaClassHandle.PropertyList(propertyIndex);
+            metaProperty = metaClass.PropertyList(propertyIndex);
         end
 
         function nameMap = readPropertyNameMap(obj)
