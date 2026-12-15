@@ -95,6 +95,37 @@ classdef MetaTypeTest < matlab.unittest.TestCase
             testCase.verifyTrue( metaType.isPropertyValueScalar('startDate') )
         end
 
+        function testPropertyLookupFollowsClassRedefinition(testCase)
+        % A class redefined in the session gets a new metaclass. A
+        % property is looked up in the property list of that metaclass,
+        % by the names in that list. Here the redefinition puts a property
+        % first, so the names of the first definition would select the
+        % scalar property "second" for "third".
+
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            import matlab.unittest.fixtures.PathFixture
+            folder = testCase.applyFixture(TemporaryFolderFixture).Folder;
+            className = "RedefinedClassFixture";
+            classFile = fullfile(folder, className + ".m");
+
+            % The class file is written before its folder is put on the
+            % path, so that MATLAB lists it when the folder is added.
+            writeClass(classFile, className, ...
+                ["second (1,1) double", "third (1,:) double"])
+            testCase.applyFixture(PathFixture(folder));
+            testCase.addTeardown(@() clear(className))
+
+            metaType = openminds.introspection.MetaType(className);
+            testCase.assertFalse(metaType.isPropertyValueScalar("third"))
+
+            writeClass(classFile, className, ...
+                ["first (1,:) double", "second (1,1) double", "third (1,:) double"])
+            clear(className)
+
+            testCase.assertNumElements(metaType.MetaClassHandle.PropertyList, 3)
+            testCase.verifyFalse(metaType.isPropertyValueScalar("third"))
+        end
+
         function testPropertyWithoutDeclaredClassIsNotMixedType(testCase)
         % Checking a property that has no declared class must answer the
         % question rather than error, and asking for its mixed type must
@@ -220,4 +251,11 @@ classdef MetaTypeTest < matlab.unittest.TestCase
             testCase.verifyEqual(embeddedContributionTypes, "openminds.core.actors.Contribution")
         end
     end
+end
+
+function writeClass(classFile, className, propertyDeclarations)
+% Write a class with the given property declarations to classFile.
+    classLines = ["classdef " + className, "    properties", "        " + propertyDeclarations, ...
+        "    end", "end"];
+    writelines(classLines, classFile)
 end
