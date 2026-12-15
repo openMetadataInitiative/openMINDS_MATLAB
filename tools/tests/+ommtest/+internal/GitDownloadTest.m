@@ -9,14 +9,55 @@ classdef GitDownloadTest < matlab.unittest.TestCase
 
     methods (Test)
         function testDownloadRepo(testCase)
+        % The downloaded folder records the commit it holds.
+            evalc('openminds.internal.utility.git.downloadRepository("TargetDirectory", pwd)');
 
-            % Download a repo without capturing output
-            commandStr = sprintf([...
-                'openminds.internal.utility.git.downloadRepository', ...
-                '("TargetDirectory", "%s")'], pwd );
-            evalc(commandStr);
+            repositoryFolder = fullfile(pwd, "openMINDS-main");
+            testCase.verifyTrue(isfolder(repositoryFolder))
+            testCase.verifyTrue(openminds.internal.utility.git.isRecordedCommitCurrent( ...
+                "RepositoryFolder", repositoryFolder))
+        end
 
-            testCase.verifyTrue(openminds.internal.utility.git.isRecordedCommitCurrent())
+        function testRepositoryIsDownloadedIntoEachTargetDirectory(testCase)
+        % A current copy in one folder does not stand in for a copy in
+        % another.
+            firstTarget = fullfile(pwd, "first");
+            secondTarget = fullfile(pwd, "second");
+            evalc('openminds.internal.utility.git.downloadRepository("TargetDirectory", firstTarget)');
+            evalc('openminds.internal.utility.git.downloadRepository("TargetDirectory", secondTarget)');
+
+            testCase.verifyTrue(isfolder(fullfile(secondTarget, "openMINDS-main")))
+        end
+
+        function testFolderWithoutRecordIsNotCurrent(testCase)
+        % A missing folder, and a folder that no download made, are not
+        % current. GitHub is not asked, so this runs offline.
+            import openminds.internal.utility.git.isRecordedCommitCurrent
+
+            repositoryFolder = fullfile(pwd, "repo-main");
+            testCase.verifyFalse(isRecordedCommitCurrent( ...
+                "RepositoryName", "repo", "RepositoryFolder", repositoryFolder))
+
+            writeRepositoryFolder(repositoryFolder, "file.txt")
+            testCase.verifyFalse(isRecordedCommitCurrent( ...
+                "RepositoryName", "repo", "RepositoryFolder", repositoryFolder))
+        end
+
+        function testArchiveIsExtractedWithItsRecord(testCase)
+            import openminds.internal.utility.git.extractRepositoryArchive
+            import openminds.internal.utility.git.isRecordedCommitCurrent
+
+            commitDetails = struct("CommitID", "0123456789abcdef0123456789abcdef01234567", ...
+                "RepositoryName", "repo", "BranchName", "main", "Owner", "owner");
+            zipFilePath = writeRepositoryArchive(pwd, "repo-main", "new.txt");
+
+            repositoryFolder = extractRepositoryArchive(zipFilePath, ...
+                fullfile(pwd, "Repositories"), CommitDetails=commitDetails);
+
+            testCase.verifyTrue(isRecordedCommitCurrent("RepositoryName", "repo", ...
+                "RepositoryFolder", repositoryFolder, "CommitID", commitDetails.CommitID))
+            testCase.verifyFalse(isRecordedCommitCurrent("RepositoryName", "repo", ...
+                "RepositoryFolder", repositoryFolder, "CommitID", "fedcba9876543210fedcba9876543210fedcba98"))
         end
 
         function testArchiveReplacesThePreviousCopy(testCase)
