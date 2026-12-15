@@ -8,7 +8,10 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %   connected graph.
 %
 %   A stub naming a controlled instance that is not part of the document
-%   is resolved from the local instance library instead.
+%   is resolved from the local instance library instead. A stub naming an
+%   instance the library does not have stays a stub and is written back as
+%   a link. When the library has other instances of that type, the warning
+%   openMINDS:LinkWiringVisitor:ControlledInstanceNotFound says so.
 %
 %   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
 %   the type of each instance a link names with the types its property
@@ -139,7 +142,7 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             % resolved from the local library; anything else stays a stub
             % for the caller to resolve.
             elseif openminds.utility.isInstanceIRI(stub.id)
-                target = openminds.instanceFromIRI(stub.id);
+                target = takeFromLibrary(stub.id);
             else
                 target = [];
             end
@@ -171,4 +174,53 @@ classdef LinkWiringVisitor < openminds.base.Visitor
             end
         end
     end
+end
+
+function instance = takeFromLibrary(identifier)
+% takeFromLibrary - The library instance an instance IRI names, or [] if the library has none
+%
+%   A document can link to an instance IRI the local library does not
+%   have: the IRI names no openMINDS type, names a type without library
+%   instances, or names an instance the library lacks, as for an instance
+%   added to openMINDS after the library was downloaded. Collection keeps
+%   such a link as a reference when it saves, so the link stays a stub
+%   here and is written back unchanged. Any other error is rethrown.
+%
+%   A link warns when its IRI names no openMINDS type, or names a type
+%   that has library instances but not this one: the IRI is then likely
+%   misspelled or newer than the library. A type without
+%   library instances, such as SingleColor, is linked by IRI in ordinary
+%   documents (one atlas version links 88 colours over 1,287 links), so a
+%   warning per link would bury the ones that matter.
+%
+%   A controlled term whose name the library does not have is still
+%   built from the IRI, with the warning
+%   openMINDS:ControlledTerm:UnknownInstanceName, as before.
+
+    notFoundIdentifiers = [ ...
+        "openMINDS:ParseInstanceIRI:UnresolvedType", ...
+        "openMINDS:HasControlledInstance:UnknownInstanceName"];
+
+    instance = [];
+
+    try
+        [instanceType, ~] = openminds.utility.parseInstanceIRI(identifier);
+        % instanceFromIRI calls fromName on the type's class, which only
+        % a type with library instances has.
+        if isempty(openminds.internal.listControlledInstances(instanceType))
+            return
+        end
+        instance = openminds.instanceFromIRI(identifier);
+        return
+    catch ME
+        if ~ismember(ME.identifier, notFoundIdentifiers)
+            rethrow(ME)
+        end
+        reason = ME.message;
+    end
+
+    warning('openMINDS:LinkWiringVisitor:ControlledInstanceNotFound', ...
+        ['The instance library has no instance with the identifier "%s", ', ...
+        'so the link is kept as a reference to a node that is not in the ', ...
+        'document. %s'], identifier, reason)
 end

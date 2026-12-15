@@ -229,6 +229,51 @@ classdef DeserializerTest < matlab.unittest.TestCase
             testCase.verifyTrue(instances{1}.contactInformation.isReference(), ...
                 'A reference the document does not define stays unresolved.')
         end
+
+        function testLinkToInstanceMissingFromLibraryStaysReference(testCase)
+        % A link can name an openMINDS instance IRI that the local library
+        % does not have, for example one added to openMINDS after the
+        % library was downloaded, or a misspelled IRI in the library's own
+        % data. The link stays a reference, with a warning, and is
+        % written back as it was read.
+
+            frameworkIRI = "https://openminds.om-i.org/instances/commonCoordinateFrameworkVersion/notInTheLibrary";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:atlas-version-1", "@type": "%sAnatomicalAtlasVersion", ', ...
+                 '"shortName": "Atlas", "coordinateFramework": {"@id": "%s"}}'], ...
+                DeserializerTest.TypeIRI, frameworkIRI));
+
+            instances = testCase.verifyWarning(@() testCase.deserialize(document), ...
+                'openMINDS:LinkWiringVisitor:ControlledInstanceNotFound');
+
+            testCase.assertNumElements(instances, 1)
+            atlasVersion = instances{1};
+            testCase.verifyTrue(atlasVersion.coordinateFramework.isReference())
+            testCase.verifyEqual(atlasVersion.coordinateFramework.id, frameworkIRI)
+
+            written = string(openminds.internal.serializer.JsonLdSerializer().serialize(atlasVersion));
+            testCase.verifySubstring(written, char(frameworkIRI), ...
+                'The link is written back with the identifier it was read with.')
+        end
+
+        function testLinkToInstanceOfTypeWithoutLibraryStaysReference(testCase)
+        % An instance IRI can name a type that has no library instances.
+        % Such a type has no fromName to look the instance up with, so
+        % the link stays a reference. Documents link such types by IRI
+        % routinely, so there is no warning.
+
+            contactIRI = "https://openminds.om-i.org/instances/contactInformation/ada";
+            document = DeserializerTest.collectionDocument(sprintf( ...
+                ['{"@id": "_:person-1", "@type": "%sPerson", "givenName": "Ada", ', ...
+                 '"contactInformation": [{"@id": "%s"}]}'], ...
+                DeserializerTest.TypeIRI, contactIRI));
+
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
+
+            testCase.assertNumElements(instances, 1)
+            testCase.verifyTrue(instances{1}.contactInformation.isReference())
+            testCase.verifyEqual(instances{1}.contactInformation.id, contactIRI)
+        end
     end
 
     methods (Test) % Embedded lists
