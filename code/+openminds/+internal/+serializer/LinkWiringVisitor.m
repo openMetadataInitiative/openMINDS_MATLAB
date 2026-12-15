@@ -9,9 +9,9 @@ classdef LinkWiringVisitor < openminds.base.Visitor
 %
 %   A stub naming a controlled instance that is not part of the document
 %   is resolved from the local instance library instead. A stub naming an
-%   instance the library does not have stays a stub, with the warning
-%   openMINDS:LinkWiringVisitor:ControlledInstanceNotFound, and is written
-%   back as a link.
+%   instance the library does not have stays a stub and is written back as
+%   a link. When the library has other instances of that type, the warning
+%   openMINDS:LinkWiringVisitor:ControlledInstanceNotFound says so.
 %
 %   visitor = LinkWiringVisitor(instances, CheckLinkTypes=true) compares
 %   the type of each instance a link names with the types its property
@@ -186,6 +186,12 @@ function instance = takeFromLibrary(identifier)
 %   such a link as a reference when it saves, so the link stays a stub
 %   here and is written back unchanged. Any other error is rethrown.
 %
+%   Only a link to a type that has library instances warns: the IRI is
+%   then likely misspelled or newer than the library. A type without
+%   library instances, such as SingleColor, is linked by IRI in ordinary
+%   documents (one atlas version links 88 colours over 1,287 links), so a
+%   warning per link would bury the ones that matter.
+%
 %   A controlled term whose name the library does not have is still
 %   built from the IRI, with the warning
 %   openMINDS:ControlledTerm:UnknownInstanceName, as before.
@@ -200,11 +206,11 @@ function instance = takeFromLibrary(identifier)
         [instanceType, ~] = openminds.utility.parseInstanceIRI(identifier);
         % instanceFromIRI calls fromName on the type's class, which only
         % a type with library instances has.
-        if ~isempty(openminds.internal.listControlledInstances(instanceType))
-            instance = openminds.instanceFromIRI(identifier);
+        if isempty(openminds.internal.listControlledInstances(instanceType))
             return
         end
-        reason = sprintf('The library has no instances of %s.', string(instanceType));
+        instance = openminds.instanceFromIRI(identifier);
+        return
     catch ME
         if ~ismember(ME.identifier, notFoundIdentifiers)
             rethrow(ME)

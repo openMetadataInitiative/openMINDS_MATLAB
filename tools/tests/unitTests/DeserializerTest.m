@@ -259,7 +259,8 @@ classdef DeserializerTest < matlab.unittest.TestCase
         function testLinkToInstanceOfTypeWithoutLibraryStaysReference(testCase)
         % An instance IRI can name a type that has no library instances.
         % Such a type has no fromName to look the instance up with, so
-        % the link stays a reference, with a warning.
+        % the link stays a reference. Documents link such types by IRI
+        % routinely, so there is no warning.
 
             contactIRI = "https://openminds.om-i.org/instances/contactInformation/ada";
             document = DeserializerTest.collectionDocument(sprintf( ...
@@ -267,8 +268,7 @@ classdef DeserializerTest < matlab.unittest.TestCase
                  '"contactInformation": [{"@id": "%s"}]}'], ...
                 DeserializerTest.TypeIRI, contactIRI));
 
-            instances = testCase.verifyWarning(@() testCase.deserialize(document), ...
-                'openMINDS:LinkWiringVisitor:ControlledInstanceNotFound');
+            instances = testCase.verifyWarningFree(@() testCase.deserialize(document));
 
             testCase.assertNumElements(instances, 1)
             testCase.verifyTrue(instances{1}.contactInformation.isReference())
