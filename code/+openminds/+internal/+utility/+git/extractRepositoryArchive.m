@@ -81,7 +81,11 @@ end
 function writeRecord(repositoryFolder, commitDetails)
 % writeRecord - Write the commit record into a repository folder
     recordPath = openminds.internal.utility.git.getRepositoryRecordPath(repositoryFolder);
-    fileId = fopen(recordPath, "w", "n", "UTF-8");
+    [fileId, message] = fopen(recordPath, "w", "n", "UTF-8");
+    if fileId == -1
+        error('OPENMINDS:Git:RecordNotWritten', ...
+            'The commit record "%s" could not be written: %s', recordPath, message)
+    end
     fileCleanup = onCleanup(@() fclose(fileId));
     fwrite(fileId, jsonencode(commitDetails, PrettyPrint=true), "char");
 end

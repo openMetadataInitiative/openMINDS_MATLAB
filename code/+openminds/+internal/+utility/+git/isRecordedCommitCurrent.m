@@ -14,7 +14,8 @@ function tf = isRecordedCommitCurrent(options)
 %
 %   The commit is read from the record that downloadRepository writes
 %   into the repository folder. A folder that is missing or has no record
-%   is not current, and GitHub is not asked for the branch tip.
+%   is not current, and GitHub is not asked for the branch tip. So is a
+%   folder whose record cannot be read.
 
     arguments
         options.RepositoryName (1,1) string = "openMINDS"
@@ -28,25 +29,44 @@ function tf = isRecordedCommitCurrent(options)
 
     repositoryFolder = options.RepositoryFolder;
     if ismissing(repositoryFolder)
-        % GitHub names the folder in a branch archive after the repository
-        % and the branch, with each "/" of the branch replaced by "-".
-        repositoryFolder = fullfile( ...
-            openminds.internal.utility.git.getRepositoryTargetRootFolder(), ...
-            options.RepositoryName + "-" + replace(options.BranchName, "/", "-"));
+        repositoryFolder = openminds.internal.utility.git.getRepositoryFolder( ...
+            options.RepositoryName, options.BranchName);
     end
 
-    recordPath = openminds.internal.utility.git.getRepositoryRecordPath(repositoryFolder);
-    if ~isfile(recordPath)
+    recordedCommitID = readRecord(repositoryFolder);
+    if ismissing(recordedCommitID)
         tf = false;
         return
     end
-    record = jsondecode(fileread(recordPath));
 
     commitID = options.CommitID;
     if ismissing(commitID)
         commitID = getCurrentCommitID(options.RepositoryName, ...
-            'BranchName', options.BranchName, 'Owner', options.Owner);
+            BranchName=options.BranchName, Owner=options.Owner);
     end
 
-    tf = strcmp(record.CommitID, commitID);
+    tf = recordedCommitID == string(commitID);
+end
+
+function commitID = readRecord(repositoryFolder)
+% readRecord - Commit recorded in a repository folder, or missing
+%
+%   A record that cannot be read is treated as no record, so that the
+%   folder is downloaded again and the record rewritten.
+
+    commitID = missing;
+    recordPath = openminds.internal.utility.git.getRepositoryRecordPath(repositoryFolder);
+    if ~isfile(recordPath)
+        return
+    end
+
+    try
+        record = jsondecode(fileread(recordPath));
+    catch
+        % Not JSON, for example a file cut short by an interrupted write.
+        return
+    end
+    if isstruct(record) && isfield(record, "CommitID")
+        commitID = string(record.CommitID);
+    end
 end

@@ -15,7 +15,7 @@ classdef GitDownloadTest < matlab.unittest.TestCase
             repositoryFolder = fullfile(pwd, "openMINDS-main");
             testCase.verifyTrue(isfolder(repositoryFolder))
             testCase.verifyTrue(openminds.internal.utility.git.isRecordedCommitCurrent( ...
-                "RepositoryFolder", repositoryFolder))
+                RepositoryFolder=repositoryFolder))
         end
 
         function testRepositoryIsDownloadedIntoEachTargetDirectory(testCase)
@@ -36,11 +36,16 @@ classdef GitDownloadTest < matlab.unittest.TestCase
 
             repositoryFolder = fullfile(pwd, "repo-main");
             testCase.verifyFalse(isRecordedCommitCurrent( ...
-                "RepositoryName", "repo", "RepositoryFolder", repositoryFolder))
+                RepositoryName="repo", RepositoryFolder=repositoryFolder))
 
             writeRepositoryFolder(repositoryFolder, "file.txt")
             testCase.verifyFalse(isRecordedCommitCurrent( ...
-                "RepositoryName", "repo", "RepositoryFolder", repositoryFolder))
+                RepositoryName="repo", RepositoryFolder=repositoryFolder))
+
+            % A record cut short by an interrupted write.
+            writeTextFile(openminds.internal.utility.git.getRepositoryRecordPath(repositoryFolder), "{")
+            testCase.verifyFalse(isRecordedCommitCurrent( ...
+                RepositoryName="repo", RepositoryFolder=repositoryFolder))
         end
 
         function testArchiveIsExtractedWithItsRecord(testCase)
@@ -54,10 +59,10 @@ classdef GitDownloadTest < matlab.unittest.TestCase
             repositoryFolder = extractRepositoryArchive(zipFilePath, ...
                 fullfile(pwd, "Repositories"), CommitDetails=commitDetails);
 
-            testCase.verifyTrue(isRecordedCommitCurrent("RepositoryName", "repo", ...
-                "RepositoryFolder", repositoryFolder, "CommitID", commitDetails.CommitID))
-            testCase.verifyFalse(isRecordedCommitCurrent("RepositoryName", "repo", ...
-                "RepositoryFolder", repositoryFolder, "CommitID", "fedcba9876543210fedcba9876543210fedcba98"))
+            testCase.verifyTrue(isRecordedCommitCurrent(RepositoryName="repo", ...
+                RepositoryFolder=repositoryFolder, CommitID=commitDetails.CommitID))
+            testCase.verifyFalse(isRecordedCommitCurrent(RepositoryName="repo", ...
+                RepositoryFolder=repositoryFolder, CommitID="fedcba9876543210fedcba9876543210fedcba98"))
         end
 
         function testArchiveReplacesThePreviousCopy(testCase)
