@@ -1,8 +1,18 @@
 function mustBeValidDate(value)
-% mustBeValidDate - Check that datetime value only contains date values
+% mustBeValidDate - Check that text for a date property names a date only
+%
+%   A datetime value passes whatever its time of day: a date property is
+%   written as the date alone, with formatIsoDateTime(..., DateOnly=true),
+%   so datetime("now") can be assigned to one.
 %
 %   Text is checked as the datetime the property's set method reads from
-%   it, because property validation runs before the set method.
+%   it, because property validation runs before the set method. Text with
+%   a time of day is refused, because it is not a date in the schema's
+%   sense (format "date").
+
+    if isdatetime(value)
+        return
+    end
 
     value = openminds.internal.utility.convertToDatetime(value);
 
@@ -12,5 +22,5 @@ function mustBeValidDate(value)
 
     assert( all(value.Hour == 0 & value.Minute == 0 & value.Second == 0), ...
         'OPENMINDS_MATLAB:PropertyValidators:InvalidDate', ...
-        'Value must be a datetime value without time information')
+        'Text for a date must name a date without a time of day, such as "2024-03-05"')
 end
