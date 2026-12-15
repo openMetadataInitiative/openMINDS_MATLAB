@@ -122,6 +122,7 @@ classdef MetaTypeTest < matlab.unittest.TestCase
                 ["first (1,:) double", "second (1,1) double", "third (1,:) double"])
             clear(className)
 
+            testCase.assertNumElements(metaType.MetaClassHandle.PropertyList, 3)
             testCase.verifyFalse(metaType.isPropertyValueScalar("third"))
         end
 
@@ -254,7 +255,7 @@ end
 
 function writeClass(classFile, className, propertyDeclarations)
 % Write a class with the given property declarations to classFile.
-    lines = ["classdef " + className, "    properties", "        " + propertyDeclarations, ...
+    classLines = ["classdef " + className, "    properties", "        " + propertyDeclarations, ...
         "    end", "end"];
-    writelines(lines, classFile)
+    writelines(classLines, classFile)
 end

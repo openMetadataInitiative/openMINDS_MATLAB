@@ -47,6 +47,11 @@ classdef MetaType < handle
 %       This constructor builds a new object each time. Prefer
 %       openminds.introspection.fromInstance or openminds.introspection.fromClassName, which
 %       return cached objects and are cheaper when called repeatedly.
+%       When the class is redefined in the session, the methods that
+%       check a property, such as isPropertyValueScalar, read the new
+%       definition. PropertyNames, RenamedPropertyNames and
+%       RequiredPropertyNames keep the values of the definition the
+%       object was built from.
 %
 %   See also openminds.introspection.fromInstance, openminds.introspection.fromClassName
 
